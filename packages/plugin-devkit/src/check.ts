@@ -40,6 +40,7 @@ export const HIGH_RISK_PERMISSIONS = [
   "renderer.extension",
   "provider.register",
   "provider.oauth",
+  "provider.usage",
   "desktop.control",
   "project.create",
   "session.read",
