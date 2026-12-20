@@ -141,12 +141,10 @@ test("collapsing a project resets its expanded session history", () => {
   );
 });
 
-test("global search stays on the conversation topbar, not the sidebar header", () => {
+test("global search has no header button in the sidebar or conversation topbar", () => {
   assert.doesNotMatch(sidebarSource, /onOpenSearch|IconSearch|nav\.search/);
   assert.doesNotMatch(sidebarSource, /sidebar-session-search|toggleSearch/);
-  assert.match(topbarSource, /onOpenSearch/);
-  assert.match(topbarSource, /<IconSearch/);
-  assert.match(topbarSource, /ariaLabel=\{t\("nav\.search"\)\}/);
+  assert.doesNotMatch(topbarSource, /onOpenSearch|IconSearch|nav\.search/);
 });
 
 test("project rows expose press-and-move title drag and keyboard reorder behavior", () => {

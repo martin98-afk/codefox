@@ -42,8 +42,6 @@ async function withTopbar(work) {
           createElement(ConversationTopbar, {
             sidebarCollapsed: false,
             onToggleSidebar() {},
-            onNewTask() {},
-            onOpenSearch() {},
           }),
         ),
       );

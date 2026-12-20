@@ -57,8 +57,6 @@ async function renderTopbar(server, session, locale = "en") {
       createElement(ConversationTopbar, {
         sidebarCollapsed: false,
         onToggleSidebar() {},
-        onNewTask() {},
-        onOpenSearch() {},
       }),
     ),
   );

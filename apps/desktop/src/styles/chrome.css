@@ -943,6 +943,11 @@
   background: var(--ds-tile);
 }
 
+/* Without a session-context entry the action pill has nothing to hold. */
+.conversation-topbar .ct-actions:empty {
+  display: none;
+}
+
 /* Keep the sole work-panel toggle anchored to the viewport while the in-flow
  * panel changes MainPane width. AppShell ownership keeps it available on every
  * non-Settings route and above the panel header throughout both animations. */
@@ -979,6 +984,39 @@
 .app-work-panel-toggle[aria-pressed="false"] .app-work-panel-toggle-icon > svg:last-child,
 .app-work-panel-toggle[aria-pressed="true"] .app-work-panel-toggle-icon > svg:first-child {
   opacity: 0;
+}
+
+/* Windows/Linux draw their window controls at the far right. The panel toggle
+ * sits flush against minimize as the leading cell of the same 40x46 button
+ * row: flat corners, the same 55% ink, full-cell hover and 12px glyph as a
+ * .window-control-btn. The geometry tokens stay untouched so the panel
+ * header's reserved lane and the top bar's right clamp keep landing exactly
+ * one gap left of the toggle. */
+:root[data-platform="win32"] .app-work-panel-toggle,
+:root[data-platform="linux"] .app-work-panel-toggle {
+  top: 0;
+  right: var(--ds-window-controls-width);
+  width: 40px;
+  height: var(--ds-toolbar-height);
+  border-radius: 0;
+  color: color-mix(in oklab, var(--ds-text-primary) 55%, transparent);
+}
+
+:root[data-platform="win32"] .app-work-panel-toggle:hover:not(:disabled),
+:root[data-platform="linux"] .app-work-panel-toggle:hover:not(:disabled) {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+:root[data-platform="win32"] .app-work-panel-toggle[aria-pressed="true"],
+:root[data-platform="linux"] .app-work-panel-toggle[aria-pressed="true"] {
+  color: var(--ds-text-primary);
+}
+
+:root[data-platform="win32"] .app-work-panel-toggle-icon,
+:root[data-platform="linux"] .app-work-panel-toggle-icon {
+  width: 12px;
+  height: 12px;
 }
 
 :root[data-platform="win32"],
@@ -1350,9 +1388,9 @@
   width: var(--ds-window-controls-width);
   height: var(--ds-toolbar-height);
   box-sizing: border-box;
-  padding-left: 8px;
-  /* Paint a separate full hit band so page content cannot show through the
-   * controls and panel actions cannot read as part of the same button group. */
+  /* Three 40px cells split the band; the work-panel toggle beside it is the
+   * fourth cell of the same row. Paint a full hit band so page content cannot
+   * show through the controls. */
   background: var(--ds-bg-primary);
   /* Continuous with the adjacent titlebar: no side seam (D297). */
 }

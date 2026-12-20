@@ -1173,6 +1173,7 @@ export function useAppShellRuntime() {
 
   return {
     t,
+    platform,
     ready,
     page,
     activeSessionId,

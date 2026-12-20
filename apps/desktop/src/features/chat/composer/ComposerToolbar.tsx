@@ -272,7 +272,10 @@ export function ComposerToolbar({
               showToast(error instanceof Error ? error.message : String(error), { variant: "error" });
             })}
           >
-            <IconStop size={14} />
+            <span className="composer-stop-glyph" aria-hidden="true">
+              <span className="composer-stop-glyph-glow" />
+              <span className="composer-stop-glyph-square" />
+            </span>
           </TooltipButton>
         ) : revisingPlan ? (
           <TooltipButton
@@ -305,7 +308,7 @@ export function ComposerToolbar({
             }
             onClick={() => void submit()}
           >
-            <IconArrowUp size={15} />
+            <IconArrowUp size={20} aria-hidden="true" />
           </TooltipButton>
         )}
       </div>

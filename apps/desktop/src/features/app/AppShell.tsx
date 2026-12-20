@@ -62,6 +62,7 @@ const WorkPanel = lazy(() =>
 export function AppShell() {
   const {
     t,
+    platform,
     ready,
     page,
     activeSessionId,
@@ -127,6 +128,12 @@ export function AppShell() {
     requestedPanelWidth: requestedWorkPanelWidth,
     maximized: workPanelMaximized,
   }).panelWidth;
+  /* Windows/Linux draw the window controls as 12px glyphs; the panel toggle
+     joins that button group, so it takes the same glyph metrics there. */
+  const workPanelToggleIcon =
+    platform === "darwin"
+      ? { size: 15, strokeWidth: 1.75 }
+      : { size: 12, strokeWidth: 1.5 };
 
   // A boot that never reaches the shell gets a surface it can act on instead of
   // a window that only knows how to wait (issue #831). Rendered as a direct child
@@ -200,8 +207,6 @@ export function AppShell() {
                 <ConversationTopbar
                   sidebarCollapsed={sidebarCollapsed}
                   onToggleSidebar={toggleSidebar}
-                  onNewTask={() => void runMenuCommand("newTask")}
-                  onOpenSearch={() => setSearchOpen(true)}
                 />
               ) : (
                 <div
@@ -342,8 +347,8 @@ export function AppShell() {
             onClick={togglePresentedWorkPanel}
           >
             <span className="app-work-panel-toggle-icon" aria-hidden>
-              <IconPanel size={15} />
-              <IconPanelOpen size={15} />
+              <IconPanel {...workPanelToggleIcon} />
+              <IconPanelOpen {...workPanelToggleIcon} />
             </span>
           </TooltipButton>
         </div>

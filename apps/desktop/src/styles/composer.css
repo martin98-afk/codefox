@@ -190,7 +190,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 10px 12px 0;
+  padding: 16px 16px 0;
   min-height: 44px;
 }
 
@@ -422,7 +422,7 @@
 
 .composer-input {
   width: 100%;
-  min-height: 3lh;
+  min-height: 1lh;
   max-height: 7lh;
   overflow-y: hidden;
   resize: none;
@@ -758,6 +758,118 @@
 .send-btn:active:not(:disabled),
 .stop-btn:active:not(:disabled) {
   transform: scale(0.94);
+}
+
+/* DriFox parity: the composer's send/stop action is the primary target and
+   rides larger than the 28px chrome buttons around it. The corners stay
+   rounded-square like the composer shell: 20px here would clamp to an 18px
+   radius on a 36px square and turn the button into a circle. */
+.composer-right .send-btn,
+.composer-right .stop-btn {
+  height: 36px;
+  width: 36px;
+  flex: 0 0 36px;
+  border-radius: var(--radius-md-plus);
+}
+
+/* DriFox's stop-mode glyph: a square that breathes and morphs toward a circle
+   while a radial glow pulses with it. 2.5s breath cycle; the morph runs at
+   0.7× the frequency and the glow leads the scale by a quarter phase. */
+.composer-stop-glyph {
+  --composer-stop-radius-square: 0%;
+  --composer-stop-radius-mid: 25%;
+  --composer-stop-radius-circle: 50%;
+  position: relative;
+  display: inline-flex;
+  width: 17px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+}
+
+.composer-stop-glyph-glow,
+.composer-stop-glyph-square {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.composer-stop-glyph-glow {
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, currentColor 55%, transparent) 0%,
+    color-mix(in oklab, currentColor 25%, transparent) 30%,
+    color-mix(in oklab, currentColor 7%, transparent) 60%,
+    transparent 100%
+  );
+  opacity: 1;
+  transform: scale(2);
+  animation: composer-stop-glow 2.5s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.composer-stop-glyph-square {
+  border-radius: var(--composer-stop-radius-mid);
+  background: currentColor;
+  transform: scale(1);
+  animation:
+    composer-stop-breathe 2.5s cubic-bezier(0.37, 0, 0.63, 1) infinite,
+    composer-stop-morph 3.5714286s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@keyframes composer-stop-glow {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(2);
+  }
+  25% {
+    opacity: 0.5;
+    transform: scale(1.824);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+  75% {
+    opacity: 0.5;
+    transform: scale(1.376);
+  }
+}
+
+@keyframes composer-stop-breathe {
+  0%,
+  50%,
+  100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.14);
+  }
+  75% {
+    transform: scale(0.86);
+  }
+}
+
+@keyframes composer-stop-morph {
+  0%,
+  50%,
+  100% {
+    border-radius: var(--composer-stop-radius-mid);
+  }
+  25% {
+    border-radius: var(--composer-stop-radius-circle);
+  }
+  75% {
+    border-radius: var(--composer-stop-radius-square);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-stop-glyph-glow,
+  .composer-stop-glyph-square {
+    animation: none;
+  }
 }
 
 .nav-item {

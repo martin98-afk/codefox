@@ -172,7 +172,7 @@ function Harness() {
   return chat ? <div className="demo-workspace">
     {!maximized && <main className="main-pane">
       <Profiler id="header" onRender={() => { headerCommits++; }}>
-        <ConversationTopbar sidebarCollapsed={false} onToggleSidebar={() => {}} onNewTask={() => {}} onOpenSearch={() => {}} />
+        <ConversationTopbar sidebarCollapsed={false} onToggleSidebar={() => {}} />
       </Profiler>
       <div className="chat-surface"><ConversationWidthHandles /><div className="session-panes">{ids.map((id, n) => <SessionPane key={id} sessionId={id} visible={n === 0} />)}</div><Composer variant="docked" /></div>
     </main>}
@@ -239,7 +239,7 @@ async function begin() {
   const releaseEmpty = holdNext(IPC.invoke.sessionContextFiles);
   flushSync(() => createRoot(document.getElementById("root")!).render(<Harness />));
   await until(() => !holds.has(IPC.invoke.sessionContextFiles), "Initial selected-session read started");
-  const outside = first('.ct-actions button[aria-label="Search"]')!;
+  const outside = first('.ct-lead .ct-icon-btn')!;
   outside.focus();
   check(!surface() && !trigger(), "No partial or empty context");
   check(!calls.some(call => call.channel === IPC.invoke.sessionGitContext), "Closed session skips git checkout probe");
@@ -492,7 +492,7 @@ async function dismissal() {
   check(!button(surface(), en.common.close), "The card folds away instead of offering Close");
   press(button(surface(), copy.collapse)); check(!surface() && retainedSurface()?.hidden && document.activeElement === toggle, "Collapse hides while retaining ownership and returns focus");
   await open(); escape(); await tick(); check(surface(), "Escape does not close the card");
-  const outside = first('.ct-actions button[aria-label="Search"]')!;
+  const outside = first('.ct-lead .ct-icon-btn')!;
   outside.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); outside.focus(); await tick();
   check(surface() && document.activeElement === outside, "Outside click and focus movement leave the card open");
   press(toggle); check(!surface() && retainedSurface()?.hidden, "The header toggle collapses the card");
@@ -536,7 +536,7 @@ async function ownership() {
 async function autoReveal() {
   select(demo);
   await until(() => trigger() && retainedSurface(), "Historical entry and snapshot are ready");
-  const outside = first('.ct-actions button[aria-label="Search"]')!;
+  const outside = first('.ct-lead .ct-icon-btn')!;
   outside.focus();
   const hint = () => contextListener?.({ sessionId: demo, cards: [{ pluginId: notes.pluginId, id: notes.id }] });
   const original = generation;
