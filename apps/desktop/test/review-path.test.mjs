@@ -10,19 +10,19 @@ const BS = String.fromCharCode(92);
 
 test("workspace-relative review paths resolve against the recorded root", () => {
   assert.equal(
-    reviewChangeAbsolutePath({ path: "src/app.ts", root: "F:/PI-Desktop" }),
-    "F:/PI-Desktop/src/app.ts",
+    reviewChangeAbsolutePath({ path: "src/app.ts", root: "F:/CodeFox" }),
+    "F:/CodeFox/src/app.ts",
   );
   assert.equal(
-    reviewChangeAbsolutePath({ path: "src" + BS + "app.ts", root: "F:" + BS + "PI-Desktop" + BS }),
-    "F:" + BS + "PI-Desktop" + BS + "src" + BS + "app.ts",
+    reviewChangeAbsolutePath({ path: "src" + BS + "app.ts", root: "F:" + BS + "CodeFox" + BS }),
+    "F:" + BS + "CodeFox" + BS + "src" + BS + "app.ts",
   );
 });
 
 test("absolute review paths are returned untouched for every root kind", () => {
   const windows = "C:" + BS + "temp" + BS + "out.txt";
   for (const path of ["D:/ACE_Data/season.yaml", windows, "/etc/hosts"]) {
-    assert.equal(reviewChangeAbsolutePath({ path, root: "F:/PI-Desktop" }), path);
+    assert.equal(reviewChangeAbsolutePath({ path, root: "F:/CodeFox" }), path);
   }
 });
 
@@ -30,8 +30,8 @@ test("a missing recorded root never invents a location", () => {
   assert.equal(reviewChangeAbsolutePath({ path: "src/app.ts" }), "src/app.ts");
   assert.equal(reviewChangeAbsolutePath({ path: "src/app.ts", root: "" }), "src/app.ts");
   assert.equal(
-    reviewChangeAbsolutePath({ path: "src" + BS + "app.ts", root: "F:" + BS + "PI-Desktop" }),
-    "F:" + BS + "PI-Desktop" + BS + "src" + BS + "app.ts",
+    reviewChangeAbsolutePath({ path: "src" + BS + "app.ts", root: "F:" + BS + "CodeFox" }),
+    "F:" + BS + "CodeFox" + BS + "src" + BS + "app.ts",
   );
 });
 

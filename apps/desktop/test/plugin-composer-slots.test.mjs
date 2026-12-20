@@ -16,13 +16,14 @@ import { parseProbe, probed, propsProbe, slotMounts, slotSsr } from "./helpers/s
 /** The toolbar's own controls below, by label. */
 // Live Voice's idle entry is conditional on the feature setting and therefore
 // is not a permanent host slot in this disabled-by-default fixture.
-// Every label-driven trigger states its control and its current value.
+// CodeFox composer: model + usage rings on the left, action buttons on the right.
 const HOST_LEFT = [
-  "chat.addFiles",
+  "chat.model: Model. chat.reasoningLevel: Off",
+  "context",
   "settings.mode: settings.modeAgent",
   "chat.permissionMode",
 ];
-const HOST_RIGHT = ["context", "chat.model: Model. chat.reasoningLevel: Off", "chat.send"];
+const HOST_RIGHT = ["chat.addFiles", "chat.send"];
 
 async function composer(t, toolbarProps = {}) {
   const ssr = await slotSsr(t);

@@ -165,7 +165,7 @@ pub trait Desktop: Send + Sync {
         }
         // Windows has no `getppid`, but the parent is the Electron process all
         // the same: it is the one that spawned this sidecar and the only other
-        // process that draws PI-Desktop windows.
+        // process that draws CodeFox windows.
         #[cfg(windows)]
         if let Some(parent) = super::windows::parent_process_id() {
             pids.push(parent as i32);

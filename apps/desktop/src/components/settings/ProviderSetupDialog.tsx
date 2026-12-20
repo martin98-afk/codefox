@@ -508,6 +508,7 @@ export function ProviderSetupDialog({
             editing={editing}
             saving={saving}
             serviceLabel={namedPreset ? t(namedPreset.labelKey) : t("settings.presetCustomEndpoint")}
+            apiKeyUrl={namedPreset?.apiKeyUrl}
             serviceBaseUrl={namedPreset?.baseUrl ?? ""}
             onChangeService={() => setChoosing(true)}
             apiKeyRef={apiKeyRef}

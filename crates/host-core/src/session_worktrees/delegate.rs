@@ -281,7 +281,7 @@ async fn reattach(
             "worktree",
             "lock",
             "--reason",
-            "PI-Desktop subagent",
+            "CodeFox subagent",
             &row.path,
         ],
     )
@@ -395,7 +395,7 @@ pub async fn create_delegate_worktree(
                 "worktree",
                 "lock",
                 "--reason",
-                &format!("PI-Desktop subagent {delegation_id}"),
+                &format!("CodeFox subagent {delegation_id}"),
                 &root_text,
             ],
         )

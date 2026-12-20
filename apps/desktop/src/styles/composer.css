@@ -2009,3 +2009,76 @@
     transition: none;
   }
 }
+
+/* CodeFox composer design (DriFox parity): model + usage rings left, actions right. */
+.composer-left {
+  flex: 1 1 auto;
+}
+
+.composer-left .context-inspector {
+  display: inline-flex;
+  align-items: center;
+}
+
+.composer-left .context-inspector .context-inspector-trigger {
+  gap: 0;
+  min-height: 22px;
+  padding: 2px 4px;
+}
+
+.composer-left .context-inspector .context-inspector-ring-value {
+  display: none;
+}
+
+.composer-left .context-inspector .context-inspector-ring {
+  width: 22px;
+  height: 22px;
+}
+
+.plan-balance-ring {
+  display: inline-flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--ds-text-secondary);
+}
+
+.plan-balance-ring > svg {
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
+.plan-balance-ring-track,
+.plan-balance-ring-arc {
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.plan-balance-ring-track {
+  stroke: color-mix(in oklab, var(--ds-text-primary) 13%, transparent);
+}
+
+.plan-balance-ring-arc {
+  stroke-linecap: round;
+}
+
+.plan-balance-ring-rolling {
+  stroke: #5aa9ff;
+}
+
+.plan-balance-ring-weekly {
+  stroke: #9b59b6;
+}
+
+.plan-balance-ring-monthly {
+  stroke: #2ecc71;
+}
+
+.composer-shell:focus-within {
+  box-shadow:
+    0 0 0 1.5px var(--ds-accent),
+    0 7px 24px color-mix(in oklab, var(--ds-text-primary) 9%, transparent);
+}

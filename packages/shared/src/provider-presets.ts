@@ -21,6 +21,8 @@ export type NamedEndpointPreset = {
   discoveryStyle?: DiscoveryStyle;
   /** i18n key under `settings`. */
   labelKey: string;
+  /** Console page where the user creates an API key (opened from the setup dialog). */
+  apiKeyUrl?: string;
   aliases?: readonly string[];
   /** Completions thinking/tool-stream flags for Zhipu / Z.AI hosts. */
   zhipuCompat?: boolean;
@@ -34,6 +36,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.openai.com/v1",
     apiStyle: "responses",
     labelKey: "settings.presetOpenai",
+    apiKeyUrl: "https://platform.openai.com/api-keys",
   },
   {
     id: "anthropic",
@@ -42,6 +45,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.anthropic.com",
     apiStyle: "anthropic_messages",
     labelKey: "settings.presetAnthropic",
+    apiKeyUrl: "https://console.anthropic.com/settings/keys",
   },
   {
     id: "google",
@@ -50,6 +54,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
     apiStyle: "google_generative_ai",
     labelKey: "settings.presetGoogle",
+    apiKeyUrl: "https://aistudio.google.com/app/apikey",
     aliases: ["gemini"],
   },
   {
@@ -59,6 +64,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://openrouter.ai/api/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetOpenrouter",
+    apiKeyUrl: "https://openrouter.ai/keys",
   },
   {
     id: "groq",
@@ -67,6 +73,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.groq.com/openai/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetGroq",
+    apiKeyUrl: "https://console.groq.com/keys",
   },
   {
     id: "xai",
@@ -75,6 +82,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.x.ai/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetXai",
+    apiKeyUrl: "https://console.x.ai/",
   },
   {
     id: "mistral",
@@ -83,6 +91,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.mistral.ai/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetMistral",
+    apiKeyUrl: "https://console.mistral.ai/api-keys",
   },
   {
     id: "togetherai",
@@ -91,6 +100,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.together.xyz/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetTogether",
+    apiKeyUrl: "https://api.together.ai/settings/api-keys",
     aliases: ["together"],
   },
   {
@@ -100,6 +110,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.fireworks.ai/inference/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetFireworks",
+    apiKeyUrl: "https://fireworks.ai/account/api-keys",
     aliases: ["fireworks"],
   },
   {
@@ -135,6 +146,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.deepseek.com",
     apiStyle: "chat_completions",
     labelKey: "settings.presetDeepseek",
+    apiKeyUrl: "https://platform.deepseek.com/api_keys",
   },
   {
     id: "alibaba-cn",
@@ -143,6 +155,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetAlibabaCn",
+    apiKeyUrl: "https://bailian.console.aliyun.com/?apiKey=1",
     aliases: ["dashscope", "qwen"],
   },
   {
@@ -152,6 +165,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.moonshot.cn/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetMoonshotCn",
+    apiKeyUrl: "https://platform.moonshot.cn/console/api-keys",
     aliases: ["moonshot"],
   },
   {
@@ -161,6 +175,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://open.bigmodel.cn/api/paas/v4",
     apiStyle: "chat_completions",
     labelKey: "settings.presetZhipuApi",
+    apiKeyUrl: "https://open.bigmodel.cn/apikey/platform",
     aliases: ["zhipu", "bigmodel"],
     zhipuCompat: true,
   },
@@ -171,6 +186,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://open.bigmodel.cn/api/coding/paas/v4",
     apiStyle: "chat_completions",
     labelKey: "settings.presetZhipuCodingPlan",
+    apiKeyUrl: "https://open.bigmodel.cn/apikey/platform",
     aliases: ["zai-coding-cn"],
     zhipuCompat: true,
   },
@@ -181,6 +197,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.siliconflow.cn/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetSiliconflowCn",
+    apiKeyUrl: "https://cloud.siliconflow.cn/account/ak",
   },
   {
     id: "volcengine",
@@ -189,6 +206,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://ark.cn-beijing.volces.com/api/v3",
     apiStyle: "chat_completions",
     labelKey: "settings.presetVolcengine",
+    apiKeyUrl: "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
     aliases: ["doubao", "ark"],
   },
   {
@@ -198,6 +216,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.minimaxi.com/anthropic/v1",
     apiStyle: "anthropic_messages",
     labelKey: "settings.presetMinimaxCn",
+    apiKeyUrl: "https://platform.minimaxi.com/user-center/basic-information/interface-key",
     aliases: ["minimax"],
   },
   {
@@ -207,6 +226,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.minimaxi.com/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetMinimaxCnOpenai",
+    apiKeyUrl: "https://platform.minimaxi.com/user-center/basic-information/interface-key",
     aliases: ["minimax-openai", "minimax-compatible"],
   },
   {
@@ -218,6 +238,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     // Subscription plan: generation on /messages, model list with a Bearer token.
     discoveryStyle: "openai_models",
     labelKey: "settings.presetStepfunPlan",
+    apiKeyUrl: "https://platform.stepfun.com/interface-key",
   },
   {
     id: "xiaomi",
@@ -252,6 +273,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://inference.baseten.co/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetBaseten",
+    apiKeyUrl: "https://app.baseten.co/settings/keys",
   },
   {
     id: "cerebras",
@@ -260,6 +282,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.cerebras.ai/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetCerebras",
+    apiKeyUrl: "https://cloud.cerebras.ai/",
   },
   {
     id: "huggingface",
@@ -268,6 +291,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://router.huggingface.co/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetHuggingface",
+    apiKeyUrl: "https://huggingface.co/settings/tokens",
     aliases: ["hugging-face", "hf"],
   },
   {
@@ -285,6 +309,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.minimax.io/anthropic/v1",
     apiStyle: "anthropic_messages",
     labelKey: "settings.presetMinimaxIntl",
+    apiKeyUrl: "https://platform.minimax.io/user-center/basic-information/interface-key",
   },
   {
     id: "moonshotai",
@@ -293,6 +318,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.moonshot.ai/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetMoonshotIntl",
+    apiKeyUrl: "https://platform.moonshot.ai/console/api-keys",
   },
   {
     id: "nvidia",
@@ -301,6 +327,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://integrate.api.nvidia.com/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetNvidia",
+    apiKeyUrl: "https://build.nvidia.com/",
     aliases: ["nim"],
   },
   {
@@ -319,6 +346,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://ai-gateway.vercel.sh/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetVercelGateway",
+    apiKeyUrl: "https://vercel.com/dashboard",
     aliases: ["vercel-ai-gateway"],
   },
   {
@@ -328,6 +356,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetAlibabaTokenPlan",
+    apiKeyUrl: "https://bailian.console.aliyun.com/",
     aliases: ["qwen-token-plan", "qwen-token-plan-individual"],
   },
   {
@@ -337,6 +366,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetAlibabaTokenPlanCn",
+    apiKeyUrl: "https://bailian.console.aliyun.com/",
     aliases: ["qwen-token-plan-cn", "qwen-token-plan-individual-cn"],
   },
   {
@@ -524,7 +554,7 @@ function mentionsDeepSeek(value: string | undefined): boolean {
  * produced no thinking (#223 / D389). OpenCode and third-party relays for the
  * same model family reject empty echoes and require a non-empty value (#296).
  * pi-ai auto-detects only `provider === "deepseek"` or a `deepseek.com` URL;
- * PI-Desktop stores a UUID as `model.provider`, so aggregators and custom
+ * CodeFox stores a UUID as `model.provider`, so aggregators and custom
  * gateways never match. Detect the family from vendorKey, URL, model id, or
  * catalog family without changing `thinkingFormat`.
  */

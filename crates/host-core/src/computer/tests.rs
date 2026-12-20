@@ -233,7 +233,7 @@ fn click_uid(uid: &str) -> Action {
 #[test]
 fn our_own_windows_are_never_targetable() {
     let desktop = FakeDesktop::new(vec![
-        target(OWN_PID, "com.pi-desktop", "PI-Desktop", "self-window"),
+        target(OWN_PID, "com.pi-desktop", "CodeFox", "self-window"),
         target(99, "com.example.app", "Example", "other-window"),
     ]);
     let listed = policy::list_targets(&desktop, &Denylist::default()).expect("targets");

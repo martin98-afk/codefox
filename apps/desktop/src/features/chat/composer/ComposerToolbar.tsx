@@ -26,6 +26,7 @@ import {
 import { LiveVoiceControls } from "../../voice/live/LiveVoiceControls";
 import { ComputerUseIndicator } from "../../computer-use/ComputerUseIndicator";
 import { ComposerModelPicker } from "./ComposerModelPicker";
+import { PlanBalanceRing } from "./PlanBalanceRing";
 import type { useComposerModelMenu } from "./hooks/useComposerModelMenu";
 import { useLiveSubagentsPassive, useLiveSubagentsStore } from "../subagents/live-subagents-store";
 
@@ -121,25 +122,22 @@ export function ComposerToolbar({
   return (
     <div className="composer-toolbar">
       <div className="composer-left">
-        <div className="composer-plus">
-          <TooltipButton
-            type="button"
-            className="icon-btn icon-btn-square"
-            tooltip={t("chat.addFiles")}
-            ariaLabel={t("chat.addFiles")}
-            disabled={controlsBlocked || pasting || !attachmentsAllowed}
-            onClick={() => {
-              setPermissionOpen(false);
-              void pickAndAttach();
-            }}
-          >
-            <IconPlus size={15} aria-hidden="true" />
-          </TooltipButton>
-        </div>
-        {localToolsAllowed ? <LiveVoiceControls t={t} workSessionId={workSessionId} /> : null}
-        {localToolsAllowed ? (
-          <ComputerUseIndicator sessionId={workSessionId ?? null} abort={abort} />
-        ) : null}
+        <ComposerModelPicker
+          t={t}
+          controller={modelMenu}
+          modelLabel={modelLabel}
+          thinkingLabel={thinkingLabel}
+          fastMode={modelFastMode}
+          thinkingLevel={thinkingLevel}
+          selectedProviderId={providerId}
+          selectedModelId={modelId}
+          controlsBlocked={controlsBlocked}
+          onCloseOtherMenus={() => setPermissionOpen(false)}
+          onOpenModelSettings={() => useAppStore.getState().setSettingsTab("agent")}
+        />
+        {contextUsage ? <ContextUsageInspector {...contextUsage} /> : null}
+        <PlanBalanceRing />
+        <ModelSwitchIndicator sessionId={workSessionId} />
         <ComposerModePicker
           t={t}
           mode={mode}
@@ -195,21 +193,25 @@ export function ComposerToolbar({
 
       <div className="composer-right">
         {localToolsAllowed ? <ComposerControlSlots side="right" /> : null}
-        {contextUsage ? <ContextUsageInspector {...contextUsage} /> : null}
-        <ModelSwitchIndicator sessionId={workSessionId} />
-        <ComposerModelPicker
-          t={t}
-          controller={modelMenu}
-          modelLabel={modelLabel}
-          thinkingLabel={thinkingLabel}
-          fastMode={modelFastMode}
-          thinkingLevel={thinkingLevel}
-          selectedProviderId={providerId}
-          selectedModelId={modelId}
-          controlsBlocked={controlsBlocked}
-          onCloseOtherMenus={() => setPermissionOpen(false)}
-          onOpenModelSettings={() => useAppStore.getState().setSettingsTab("agent")}
-        />
+        <div className="composer-plus">
+          <TooltipButton
+            type="button"
+            className="icon-btn icon-btn-square"
+            tooltip={t("chat.addFiles")}
+            ariaLabel={t("chat.addFiles")}
+            disabled={controlsBlocked || pasting || !attachmentsAllowed}
+            onClick={() => {
+              setPermissionOpen(false);
+              void pickAndAttach();
+            }}
+          >
+            <IconPlus size={15} aria-hidden="true" />
+          </TooltipButton>
+        </div>
+        {localToolsAllowed ? <LiveVoiceControls t={t} workSessionId={workSessionId} /> : null}
+        {localToolsAllowed ? (
+          <ComputerUseIndicator sessionId={workSessionId ?? null} abort={abort} />
+        ) : null}
         {composerTransforms.map((transform) => {
           const key = `${transform.pluginId}/${transform.id}`;
           const isActive = activeTransformKey === key;

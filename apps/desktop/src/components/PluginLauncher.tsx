@@ -168,13 +168,15 @@ export function PluginLauncher() {
     let disposed = false;
     let mediaQuery: MediaQueryList | undefined;
     let onSystemThemeChange: (() => void) | undefined;
-    const applyTheme = (preference: string) => {
+    const applyTheme = (preference: string | undefined) => {
       if (disposed) return;
       document.documentElement.dataset.theme = isThemeColorScheme(preference)
         ? preference
-        : window.matchMedia("(prefers-color-scheme: light)").matches
-          ? "light"
-          : "dark";
+        : preference === "system"
+          ? window.matchMedia("(prefers-color-scheme: light)").matches
+            ? "light"
+            : "dark"
+          : "light";
     };
 
     void api
@@ -183,12 +185,12 @@ export function PluginLauncher() {
         if (disposed) return;
         setKeybindings(settings.keybindings);
         applyTheme(settings.theme);
-        if (isThemeColorScheme(settings.theme)) return;
+        if (settings.theme !== "system") return;
         mediaQuery = window.matchMedia("(prefers-color-scheme: light)");
         onSystemThemeChange = () => applyTheme(settings.theme);
         mediaQuery.addEventListener("change", onSystemThemeChange);
       })
-      .catch(() => applyTheme("system"));
+      .catch(() => applyTheme("light"));
 
     return () => {
       disposed = true;
@@ -255,9 +257,11 @@ export function PluginLauncher() {
         setKeybindings(settings.keybindings);
         document.documentElement.dataset.theme = isThemeColorScheme(settings.theme)
           ? settings.theme
-          : window.matchMedia("(prefers-color-scheme: light)").matches
-            ? "light"
-            : "dark";
+          : settings.theme === "system"
+            ? window.matchMedia("(prefers-color-scheme: light)").matches
+              ? "light"
+              : "dark"
+            : "light";
       })
       .catch(() => undefined);
     inputRef.current?.focus();

@@ -7,6 +7,7 @@ import {
 import { Composer } from "./Composer";
 import { HomeMascotLogo } from "./HomeMascotLogo";
 import { HomeProjectSwitcher } from "./HomeProjectSwitcher";
+import { WelcomePluginCards } from "./WelcomePluginCards";
 import { IconX } from "./icons";
 import { TooltipButton } from "./ui";
 import { SessionPane } from "./SessionPane";
@@ -202,6 +203,7 @@ export const ChatSurface = memo(function ChatSurface({
                   )}
                 </h1>
               </div>
+              <WelcomePluginCards />
             </div>
           </div>
           <div className="home-composer-wrap">

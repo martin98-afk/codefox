@@ -271,6 +271,27 @@
   min-width: 0;
 }
 
+.provider-get-key-link {
+  align-self: flex-end;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ds-accent);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-normal);
+  cursor: pointer;
+}
+
+.provider-get-key-link:hover {
+  text-decoration: underline;
+}
+
+.provider-get-key-link:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--ds-accent) 48%, transparent);
+  outline-offset: 2px;
+}
+
 .provider-setup-key-control {
   display: flex;
   align-items: center;

@@ -10,7 +10,7 @@ fn a_desktop_grant_binds_the_frontmost_usable_window() {
     // Our own window is in front, which is exactly the case the automatic
     // grant must not take: "the whole desktop" never includes us.
     let desktop = FakeDesktop::new(vec![
-        target(OWN_PID, "com.pi-desktop", "PI-Desktop", "self-window"),
+        target(OWN_PID, "com.pi-desktop", "CodeFox", "self-window"),
         target(99, "com.example.app", "Example", "front"),
         target(98, "com.other.app", "Other", "back"),
     ]);
@@ -89,7 +89,7 @@ fn an_automatic_grant_skips_a_window_whose_tree_cannot_be_opened() {
 #[test]
 fn a_desktop_grant_refuses_when_every_window_is_refused() {
     let desktop = FakeDesktop::new(vec![
-        target(OWN_PID, "com.pi-desktop", "PI-Desktop", "self-window"),
+        target(OWN_PID, "com.pi-desktop", "CodeFox", "self-window"),
         target(31, "com.apple.keychainaccess", "Keychain Access", "kc"),
     ]);
     let error = policy::create_grant(
@@ -219,7 +219,7 @@ fn a_window_that_cannot_be_read_does_not_become_the_bound_one() {
 fn a_rebind_re_applies_every_refusal() {
     let desktop = FakeDesktop::new(vec![
         target(5, "com.example.app", "Example", "w1"),
-        target(OWN_PID, "com.pi-desktop", "PI-Desktop", "self-window"),
+        target(OWN_PID, "com.pi-desktop", "CodeFox", "self-window"),
         target(31, "com.apple.keychainaccess", "Keychain Access", "kc"),
         target(7, "com.secret.notes", "Secret Notes", "notes"),
         RawTarget {

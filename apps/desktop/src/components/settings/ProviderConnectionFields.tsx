@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import type { CatalogApiStyle } from "@pi-desktop/shared";
 import { Field, Input, TooltipButton } from "../ui";
 import { IconTrash } from "../icons";
+import { api } from "../../lib/api";
 import { SettingsMenuSelect } from "./SettingsMenuSelect";
 import { ServiceMonogram } from "./ServiceMonogram";
 import { endpointLabel } from "./service-catalog";
@@ -25,6 +26,8 @@ export type ProviderConnectionFieldsProps = {
   serviceLabel: string;
   /** Optional hint for a key that belongs to a Host-owned plugin row. */
   apiKeyHint?: string;
+  /** Console page that issues this service's API key; hides the link when absent. */
+  apiKeyUrl?: string;
   /** Endpoint the named preset talks to; empty on a custom endpoint. */
   serviceBaseUrl: string;
   /** Hides service switching when the manifest owns this provider row. */
@@ -57,6 +60,7 @@ export function ProviderConnectionFields({
   saving,
   serviceLabel,
   apiKeyHint,
+  apiKeyUrl,
   serviceBaseUrl,
   lockedService = false,
   onChangeService,
@@ -118,6 +122,17 @@ export function ProviderConnectionFields({
 
         {named ? (
           <div className="provider-setup-key">
+            {apiKeyUrl ? (
+              <button
+                type="button"
+                className="provider-get-key-link"
+                onClick={() => {
+                  void api.browserOpenExternal(apiKeyUrl).catch(() => undefined);
+                }}
+              >
+                {t("settings.getApiKey")}
+              </button>
+            ) : null}
             <Field label={t("settings.apiKey")} hint={apiKeyHint ?? keyHint}>
               <Input
                 ref={apiKeyRef}

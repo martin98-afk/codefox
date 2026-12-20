@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createElement } from "react";
+import { composerToolbar } from "./helpers/composer-toolbar.mjs";
+import { slotSsr } from "./helpers/slot-ssr.mjs";
+
+async function renderToolbar(t, overrides = {}) {
+  const ssr = await slotSsr(t);
+  const render = await composerToolbar(t, ssr, overrides);
+  return { html: render(), ssr };
+}
+
+test("composer keeps the model and usage rings on the left, actions on the right", async (t) => {
+  const { html } = await renderToolbar(t);
+  const rightStart = html.indexOf('<div class="composer-right">');
+  assert.ok(rightStart >= 0, "toolbar renders a right-hand action group");
+  const left = html.slice(0, rightStart);
+  const right = html.slice(rightStart);
+
+  assert.match(left, /aria-label="chat\.model: Model\. chat\.reasoningLevel: Off"/);
+  assert.match(left, /context-inspector-trigger/);
+  assert.match(left, /class="plan-balance-ring"/);
+
+  assert.doesNotMatch(right, /aria-label="chat\.model: Model/);
+  assert.doesNotMatch(right, /context-inspector-trigger/);
+  assert.match(right, /aria-label="chat\.addFiles"/);
+  assert.match(right, /aria-label="chat\.send"/);
+  assert.ok(
+    right.indexOf('aria-label="chat.addFiles"') < right.indexOf('aria-label="chat.send"'),
+    "attach sits before the primary send action",
+  );
+});
+
+test("plan balance ring renders one arc per available quota layer", async (t) => {
+  const ssr = await slotSsr(t);
+  const { PlanBalanceRing } = await ssr.load("/src/features/chat/composer/PlanBalanceRing.tsx");
+  const empty = ssr.render(createElement(PlanBalanceRing), { sessionId: null });
+  assert.match(empty, /class="plan-balance-ring"/);
+  assert.equal((empty.match(/plan-balance-ring-track/g) ?? []).length, 3);
+  assert.doesNotMatch(empty, /plan-balance-ring-arc/);
+
+  const filled = ssr.render(
+    createElement(PlanBalanceRing, {
+      usage: { rollingPercent: 40, weeklyPercent: 70, monthlyPercent: 10 },
+    }),
+    { sessionId: null },
+  );
+  assert.equal((filled.match(/plan-balance-ring-arc/g) ?? []).length, 3);
+});

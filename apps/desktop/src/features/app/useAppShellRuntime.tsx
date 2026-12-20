@@ -588,7 +588,7 @@ export function useAppShellRuntime() {
   }, [ready, projectPath]);
 
   useEffect(() => {
-    const preference = settings?.theme ?? "system";
+    const preference = settings?.theme ?? "light";
     const pluginTheme = preference.startsWith("plugin:")
       ? pluginThemes.find((entry) => entry.id === preference)
       : undefined;
@@ -598,7 +598,9 @@ export function useAppShellRuntime() {
       ? pluginTheme.base
       : isThemeColorScheme(preference)
         ? preference
-        : "system";
+        : preference === "system"
+          ? "system"
+          : "light";
 
     const mq = window.matchMedia("(prefers-color-scheme: light)");
     const apply = () => {

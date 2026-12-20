@@ -1,4 +1,4 @@
-// PI-Desktop LAN WebUI. Plain DOM only: every value is set with textContent.
+// CodeFox LAN WebUI. Plain DOM only: every value is set with textContent.
 "use strict";
 
 (() => {

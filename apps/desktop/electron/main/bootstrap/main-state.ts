@@ -97,7 +97,7 @@ export class MainProcessState {
 
   updaterLocale = "en";
   pluginPanelTheme: PluginPanelTheme = nativeTheme.shouldUseDarkColors ? "dark" : "light";
-  appThemePreference = "system";
+  appThemePreference = "light";
   /** Appearance type scale the app paints; plugins read it via `getAppearance`. */
   fontScale = DEFAULT_FONT_SCALE;
   broadcastAppearanceSignature = "";

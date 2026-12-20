@@ -1,4 +1,4 @@
 provider: github
-owner: vastsa
-repo: PI-Desktop
+owner: martin98-afk
+repo: codefox
 updaterCacheDirName: '@pi-desktopdesktop-updater'

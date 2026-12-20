@@ -654,9 +654,11 @@ export function createApplicationLifecycle({
 
   function applyNativeThemeSource(settings?: { theme?: unknown } | null) {
     const preference = settings?.theme;
-    let next: "system" | "light" | "dark" = "system";
+    let next: "system" | "light" | "dark" = "light";
     if (isThemeColorScheme(preference)) {
       next = preference;
+    } else if (preference === "system") {
+      next = "system";
     } else if (typeof preference === "string" && preference.startsWith("plugin:")) {
       const pluginTheme = plugins.getThemes().find((theme) => theme.id === preference);
       if (pluginTheme?.base === "light" || pluginTheme?.base === "dark") {
@@ -705,9 +707,11 @@ export function createApplicationLifecycle({
   function applyAppThemePreference(preference: unknown) {
     appearanceState.appThemePreference = isThemeColorScheme(preference)
       ? preference
-      : typeof preference === "string" && preference.startsWith("plugin:")
-        ? preference
-        : "system";
+      : preference === "system"
+        ? "system"
+        : typeof preference === "string" && preference.startsWith("plugin:")
+          ? preference
+          : "light";
     applyNativeThemeSource({ theme: preference });
     if (isThemeColorScheme(preference)) {
       appearanceState.pluginPanelTheme = preference;

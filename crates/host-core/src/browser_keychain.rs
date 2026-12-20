@@ -1,7 +1,7 @@
 //! Reads the Keychain secret Google Chrome uses to encrypt its cookie store.
 //!
 //! The read runs inside the signed host binary rather than through
-//! `/usr/bin/security`, so the macOS consent prompt names PI-Desktop's own
+//! `/usr/bin/security`, so the macOS consent prompt names CodeFox's own
 //! host and an "Always Allow" grant is bound to this binary's code signature
 //! instead of to a system tool every local process can run. The service and
 //! account are fixed: callers cannot use this to read other Keychain items.

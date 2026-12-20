@@ -109,13 +109,13 @@ function highlight(box) {
 function comparisonHtml(title, pair, revisions, images) {
   const figures = ["Before", "After"].map((side, index) => `<figure>
     <figcaption>${side} <code>${revisions[index].slice(0, 12)}</code></figcaption>
-    <div class="capture"><img alt="${side} · PI-Desktop" src="data:image/png;base64,${images[index].toString("base64")}">${pair.boxes[index].map(highlight).join("")}</div>
+    <div class="capture"><img alt="${side} · CodeFox" src="data:image/png;base64,${images[index].toString("base64")}">${pair.boxes[index].map(highlight).join("")}</div>
   </figure>`).join("\n");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} · PI-Desktop</title>
+<title>${title} · CodeFox</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f7f8;color:#1d2024;font:15px system-ui,sans-serif}
 main{max-width:2600px;margin:auto;padding:clamp(14px,2vw,32px)}header,fieldset,figcaption{display:flex;align-items:center;gap:12px}
@@ -137,7 +137,7 @@ main:not(:has(#both:checked)) section{grid-template-columns:minmax(0,1440px);jus
 <div class="controls"><label><input type="checkbox" id="highlight" checked> Highlight</label>
 <fieldset aria-label="View"><label><input type="radio" name="view" id="both" checked>Compare</label>
 <label><input type="radio" name="view" id="before">Before</label><label><input type="radio" name="view" id="after">After</label></fieldset></div></header>
-<section>${figures}</section><footer>PI-Desktop · Electron captures with synthetic data. Only the pictured state is shown.</footer>
+<section>${figures}</section><footer>CodeFox · Electron captures with synthetic data. Only the pictured state is shown.</footer>
 </main></body></html>`;
 }
 

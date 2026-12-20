@@ -20,7 +20,7 @@ import { switchWorkPanelSession } from "../../apps/desktop/src/stores/slices/wor
 const VIEW_REF = "pi.file-manager/manager";
 const FM = pluginWorkPanelTab("pi.file-manager", "manager");
 const REVIEW = toolWorkPanelTab("review");
-const VIEW_META = { pluginId: "pi.file-manager", viewId: "manager", ref: VIEW_REF, title: "Files", pluginName: "PI-Desktop", order: 0 };
+const VIEW_META = { pluginId: "pi.file-manager", viewId: "manager", ref: VIEW_REF, title: "Files", pluginName: "CodeFox", order: 0 };
 
 declare global {
   var fileManagerProjectTabProbe: () => Promise<{ ok: true; checks: string[] }>;
