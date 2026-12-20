@@ -1580,12 +1580,38 @@
     height var(--motion-duration-normal) var(--motion-ease-out);
 }
 
+/* Cache hit rate tiers: the water colour reads at a glance — high hits green,
+   middling amber, poor red. */
+.context-inspector-ring-water[data-level="high"] {
+  fill: color-mix(in oklab, var(--ds-success) 34%, transparent);
+}
+
+.context-inspector-ring-water[data-level="medium"] {
+  fill: color-mix(in oklab, var(--ds-warning) 34%, transparent);
+}
+
+.context-inspector-ring-water[data-level="low"] {
+  fill: color-mix(in oklab, var(--ds-error) 34%, transparent);
+}
+
 /* The bright line on top is the water surface. */
 .context-inspector-ring-waterline {
   fill: currentColor;
   transition:
     y var(--motion-duration-normal) var(--motion-ease-out),
     height var(--motion-duration-normal) var(--motion-ease-out);
+}
+
+.context-inspector-ring-waterline[data-level="high"] {
+  fill: var(--ds-success);
+}
+
+.context-inspector-ring-waterline[data-level="medium"] {
+  fill: var(--ds-warning);
+}
+
+.context-inspector-ring-waterline[data-level="low"] {
+  fill: var(--ds-error);
 }
 
 .context-inspector-ring-track {

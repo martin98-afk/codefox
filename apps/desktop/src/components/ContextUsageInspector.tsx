@@ -15,7 +15,7 @@ import {
 } from "@pi-desktop/shared";
 import { useAppStore } from "../stores/app-store";
 import { formatToolDuration } from "../lib/tool-display";
-import { SegmentedControl, TooltipButton } from "./ui";
+import { SegmentedControl } from "./ui";
 import { UsageDetails } from "../features/chat/context-usage/UsageDetails";
 import {
   aggregateToolTokenUsage,
@@ -58,6 +58,20 @@ function contextCacheRate(usage: MessageUsage): number | undefined {
     usage.cacheReadTokens ?? 0,
     usage.cacheWriteTokens ?? 0,
   );
+}
+
+/**
+ * Cache hit rate tiers drive the water colour so the level reads at a glance:
+ * high hits fill green, middling amber, poor red. `undefined` keeps the water
+ * hidden (no cache buckets reported).
+ */
+function contextCacheRateLevel(
+  rate: number | undefined,
+): "high" | "medium" | "low" | undefined {
+  if (rate === undefined) return undefined;
+  if (rate >= 80) return "high";
+  if (rate >= 50) return "medium";
+  return "low";
 }
 
 export function ContextUsageInspector({
@@ -185,8 +199,9 @@ export function ContextUsageInspector({
   );
   // The ring keeps one accent color in every state: capacity pressure is a
   // popover figure, not a reason to repaint the trigger. The water level in
-  // the center carries the cache hit rate instead.
+  // the center carries the cache hit rate instead, coloured by its tier.
   const cacheRate = contextCacheRate(usage);
+  const cacheLevel = contextCacheRateLevel(cacheRate);
   const waterRatio = cacheRate === undefined ? 0 : Math.min(1, Math.max(0, cacheRate / 100));
   // The water level reads as a liquid column anchored to the bottom of the
   // inner circle. Its half-width follows the chord of the circle at the top
@@ -562,12 +577,11 @@ export function ContextUsageInspector({
         ref={anchorRef}
         className="context-inspector-anchor"
       >
-        <TooltipButton
+        <button
           ref={triggerRef}
           type="button"
           className="context-inspector-trigger"
-          tooltip={t("chat.usageContextAria", ariaArguments)}
-          ariaLabel={t("chat.usageContextAria", ariaArguments)}
+          aria-label={t("chat.usageContextAria", ariaArguments)}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
@@ -588,6 +602,7 @@ export function ContextUsageInspector({
               <>
                 <rect
                   className="context-inspector-ring-water"
+                  data-level={cacheLevel}
                   x={CONTEXT_RING_VIEWPORT / 2 - waterHalfWidth}
                   y={waterTop}
                   width={waterHalfWidth * 2}
@@ -596,6 +611,7 @@ export function ContextUsageInspector({
                 />
                 <rect
                   className="context-inspector-ring-waterline"
+                  data-level={cacheLevel}
                   x={CONTEXT_RING_VIEWPORT / 2 - waterHalfWidth + 0.4}
                   y={waterTop}
                   width={Math.max(0, waterHalfWidth * 2 - 0.8)}
@@ -626,7 +642,7 @@ export function ContextUsageInspector({
           <span className="context-inspector-ring-value">
             {display.percent}%
           </span>
-        </TooltipButton>
+        </button>
       </span>
       {!open && hovered && hoverPosition && typeof document !== "undefined"
         ? portalToBody(

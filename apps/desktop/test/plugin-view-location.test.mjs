@@ -199,6 +199,6 @@ test("pi.browser keeps its own location channel", () => {
     body,
     /\.\.\.\(isBrowserView \|\| !location \? \{\} : \{ location, requestId, restoreOnly: payload\?\.restoreOnly \}\),/,
   );
-  assert.match(body, /browserHost\.setChromeSession\(sessionId,.*location\)/);
+  assert.match(body, /if \(isBrowserView\) \{\s*browserHost\.setChromeSession\(sessionId \|\| undefined,[\s\S]*?location\);/);
   assert.doesNotMatch(body, /browserHost\.navigate\(/);
 });

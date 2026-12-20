@@ -10,6 +10,7 @@ const { api } = await import("../src/lib/api.ts");
 const view = tabs.FILE_MANAGER_PLUGIN_TAB;
 const manager = tabs.pluginWorkPanelTab(view.pluginId, view.viewId);
 const session = (id, projectPath, source) => ({ id, projectPath, source });
+const startPage = (tabs) => tabs.length === 1 && tabs[0].kind === "new";
 function setup() {
   let state = { activeSessionId: "B", workPanelOpen: false, activeWorkPanelTabId: null,
     workPanelTabs: [], workPanelContexts: {}, workPanelFileRequest: null, pluginViews: [view],
@@ -44,14 +45,16 @@ test("a project gets a plain File Manager entry once per session, not a shared d
   assert.equal(get().workPanelOpen, true);
   get().closeOtherWorkPanelTabs("review");
   select("A");
-  assert.deepEqual(get().workPanelTabs, []);
+  assert.ok(startPage(get().workPanelTabs), "closing every tab leaves the start page");
   select("C", session("C", "/project"));
   assert.deepEqual(get().workPanelTabs, [manager]);
   assert.equal(get().workPanelOpen, false);
-  for (const id of ["D", "T", "R", "A"]) {
+  for (const id of ["D", "T", "R"]) {
     select(id);
     assert.deepEqual(get().workPanelTabs, []);
   }
+  select("A");
+  assert.ok(startPage(get().workPanelTabs));
   get().openWorkPanelTab(manager);
   get().openWorkPanelTab(manager);
   assert.deepEqual(get().workPanelTabs, [manager]);
@@ -70,5 +73,5 @@ test("a direct file reveal enables the default, but a late catalog seeds only wh
   assert.deepEqual(get().workPanelTabs, [manager]);
   get().closeWorkPanelTab(manager.id);
   select("B"); select("A");
-  assert.deepEqual(get().workPanelTabs, []);
+  assert.ok(startPage(get().workPanelTabs));
 });

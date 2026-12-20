@@ -90,7 +90,11 @@ test("a failed request remains retryable; a new click has independent identity",
   h.get().acknowledgePluginViewOpen("A", retry.id, retry.openRequest.id);
   h.get().closeWorkPanelTab(retry.id);
   h.get().acknowledgePluginViewOpen("A", retry.id, retry.openRequest.id);
-  assert.equal(h.get().workPanelTabs.length, 0, "late success must not resurrect a closed tab");
+  assert.equal(
+    h.get().workPanelTabs.some((tab) => tab.id === retry.id),
+    false,
+    "late success must not resurrect a closed tab",
+  );
 });
 
 test("cold identity and reserved path characters round trip together", () => {

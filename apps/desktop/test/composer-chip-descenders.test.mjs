@@ -33,11 +33,12 @@ test("model chip label avoids leading-none under truncation", () => {
 test("model menu options show the complete wire id without truncation", () => {
   assert.match(
     composerSource,
-    /const optionTitle = model\.modelId;/,
+    /model\.modelId !== optionDisplayName \? model\.modelId : ""/,
   );
-  assert.match(composerSource, /title=\{optionTitle\}/);
+  assert.match(composerSource, /<Tooltip[\s\S]*?label=\{info\}/);
   const optionBlock =
-    composerSource.match(/const optionTitle[\s\S]*?<\/button>/)?.[0] ?? "";
+    composerSource.match(/function ModelRow[\s\S]*?<\/button>/)?.[0] ?? "";
+  assert.ok(optionBlock.length > 0, "model row implementation not found");
   assert.doesNotMatch(optionBlock, /max-w-\[170px\]|font-mono text-text-secondary/);
 });
 

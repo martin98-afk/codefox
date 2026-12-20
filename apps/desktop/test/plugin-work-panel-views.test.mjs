@@ -278,8 +278,7 @@ test("the view list is filtered by permission, scope, and entry existence", () =
     openBody,
     /isBrowserView = pluginId === BROWSER_PLUGIN_ID && viewId === BROWSER_VIEW_ID/,
   );
-  assert.match(openBody, /isBrowserView && sessionId/);
-  assert.match(openBody, /browserHost\.setChromeSession\(sessionId,.*location\)/);
+  assert.match(openBody, /if \(isBrowserView\) \{\s*browserHost\.setChromeSession\(sessionId \|\| undefined,[\s\S]*?location\);/);
 });
 
 test("opening a different project refreshes the scope-filtered view list", () => {

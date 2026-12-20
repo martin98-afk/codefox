@@ -52,8 +52,9 @@ test("image tokens stay in the prompt so the image keeps its place", () => {
   // and sends the image block at that position; only the bytes travel detached.
   assert.match(
     submitHook,
-    /const inlineContent = serializeInlineComposerFileReferences\(rawText, activeFileReferences\);/,
+    /const rawInlineContent = serializeInlineComposerFileReferences\(rawText, activeFileReferences\);/,
   );
+  assert.match(submitHook, /const inlineContent = \[rawInlineContent, \.\.\.contextContent\]/);
   assert.match(submitHook, /const serializedContent = serializeComposerFileReferences\(rawText, activeFileReferences\);/);
   assert.doesNotMatch(submitHook, /detachImageTokens/);
   assert.match(submitHook, /const submittedDraft = draft\.draftSnapshot\(rawText\);/);

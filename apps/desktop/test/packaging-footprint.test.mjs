@@ -223,7 +223,6 @@ test("packaging keeps only shipped locales and excludes non-runtime artifacts", 
       to: "models.dev",
     },
   ]);
-  assert.doesNotMatch(JSON.stringify(packageJson.build), /node-pty/);
 });
 
 test("macOS targets follow the native architecture selected by the runner", () => {
@@ -272,7 +271,7 @@ test("macOS DMG remains a two-icon install and artifacts omit first-launch guida
   assert.equal(dmgBackgroundRetina.readUInt32BE(20), 880);
 });
 
-test("packaging keeps voice native payloads unpacked and excludes removed PTY payloads", () => {
+test("packaging keeps voice and terminal native payloads unpacked", () => {
   assert.deepEqual(packageJson.build.asar, { smartUnpack: false });
   assert.deepEqual(packageJson.build.asarUnpack, [
     "node_modules/transcribe-cpp/**/*.node",
@@ -283,6 +282,12 @@ test("packaging keeps voice native payloads unpacked and excludes removed PTY pa
     "node_modules/@koromix/**/*.node",
     "node_modules/@picovoice/pvrecorder-node/**/*.node",
     "node_modules/@picovoice/pvrecorder-node/**/lib/**",
+    // Terminal tabs load the optional node-pty native module at runtime.
+    "node_modules/node-pty/**/*.node",
+    "node_modules/node-pty/**/*.dll",
+    "node_modules/node-pty/**/*.exe",
+    "node_modules/node-pty/prebuilds/**",
+    "node_modules/node-pty/build/Release/**",
   ]);
   assert.doesNotMatch(JSON.stringify(packageJson.build.files), /node-pty/);
   assert.doesNotMatch(JSON.stringify(packageJson.build.extraResources), /node-pty/);

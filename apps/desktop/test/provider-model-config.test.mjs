@@ -45,8 +45,9 @@ test("model configuration places AI services before Jev and image generation", (
   const image = pageSource.indexOf("<ImageGenerationModelRow");
 
   assert.ok(services >= 0, "the AI services section is present");
-  assert.ok(catalogStatus > services, "catalog actions stay with AI services");
-  assert.ok(jev > catalogStatus, "Jev follows AI services");
+  assert.ok(catalogStatus >= 0, "the catalog status row is present");
+  assert.ok(catalogStatus < services, "the catalog status row stays pinned above AI services");
+  assert.ok(jev > services, "Jev follows AI services");
   assert.ok(image > jev, "image generation follows Jev");
 });
 
