@@ -28,6 +28,7 @@ export function PlanBalanceRing({ usage }: { usage?: PlanBalanceUsage | null }) 
     usage?.weeklyPercent ?? null,
     usage?.monthlyPercent ?? null,
   ];
+  if (percents.every((value) => value == null)) return null;
   const label = usage?.title ?? t("chat.planBalanceEmpty");
   return (
     <span

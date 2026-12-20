@@ -135,7 +135,9 @@ export function ComposerToolbar({
           onCloseOtherMenus={() => setPermissionOpen(false)}
           onOpenModelSettings={() => useAppStore.getState().setSettingsTab("agent")}
         />
-        {contextUsage ? <ContextUsageInspector {...contextUsage} /> : null}
+        {contextUsage && (contextUsage.usage?.totalTokens ?? 0) > 0 ? (
+          <ContextUsageInspector {...contextUsage} />
+        ) : null}
         <PlanBalanceRing />
         <ModelSwitchIndicator sessionId={workSessionId} />
         <ComposerModePicker

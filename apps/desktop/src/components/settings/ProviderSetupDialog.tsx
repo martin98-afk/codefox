@@ -104,6 +104,8 @@ export type ProviderSetupDialogProps = {
   /** The dialog is configuring a row selected from the plugin catalog. */
   pluginCatalogSetup?: boolean;
   pluginCatalogPluginName?: string;
+  /** Render the setup flow inside the Settings page instead of a floating modal. */
+  inline?: boolean;
 };
 
 export function ProviderSetupDialog({
@@ -119,6 +121,7 @@ export function ProviderSetupDialog({
   onPickPluginProvider,
   pluginCatalogSetup = false,
   pluginCatalogPluginName,
+  inline = false,
 }: ProviderSetupDialogProps) {
   const { t } = useTranslation();
   const [imageModelDraft, setImageModelDraft] = useState<string[] | undefined>();
@@ -598,6 +601,78 @@ export function ProviderSetupDialog({
     <JevServiceForm onClose={onClose} onConfigured={() => onJevConfigured?.()} />
   );
 
+  const setupBody = chooserOpen ? chooserView : pluginCatalogSetup ? (
+    provider ? (
+      <PluginProviderKeySetupForm
+        provider={provider}
+        pluginName={pluginCatalogPluginName ?? provider.ownerPluginId ?? ""}
+        onClose={onClose}
+        onSaved={(saved) => onSaved(saved, saved.models)}
+      />
+    ) : (
+      <div className="provider-setup-body">
+        <p role="alert">{t("settings.providerUnavailable")}</p>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          {t("settings.cancel")}
+        </Button>
+      </div>
+    )
+  ) : jevService ? jevView : formView;
+
+  const advancedOverlay = advancedOpen && (named || custom) ? (
+    <OverlayBackdrop
+      className="overlay provider-advanced-overlay"
+      role="presentation"
+      onClick={(event) => {
+        event.stopPropagation();
+        if (event.target === event.currentTarget) setAdvancedOpen(false);
+      }}
+    >
+      <div
+        className="dialog provider-advanced-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="provider-advanced-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="provider-advanced-head">
+          <h4 id="provider-advanced-title" className="provider-advanced-title">
+            {t("settings.advancedSettings")}
+          </h4>
+          <Button variant="ghost" size="sm" onClick={() => setAdvancedOpen(false)}>
+            {t("settings.close")}
+          </Button>
+        </div>
+        <div className="provider-advanced-body">
+          <div className="provider-setup-advanced">
+            {named ? (
+              <Field label={t("settings.name")}>
+                <Input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </Field>
+            ) : null}
+            <ProviderHeadersEditor pairs={headerPairs} onChange={setHeaderPairs} />
+          </div>
+        </div>
+      </div>
+    </OverlayBackdrop>
+  ) : null;
+
+  if (inline) {
+    return (
+      <div
+        className="provider-setup-inline"
+        role="region"
+        aria-labelledby="provider-setup-title"
+      >
+        {setupBody}
+        {advancedOverlay}
+      </div>
+    );
+  }
+
   return portalOverlay(
     <OverlayBackdrop
       className="overlay provider-setup-overlay"
@@ -614,65 +689,9 @@ export function ProviderSetupDialog({
         aria-labelledby="provider-setup-title"
         onClick={(event) => event.stopPropagation()}
       >
-        {chooserOpen ? chooserView : pluginCatalogSetup ? (
-          provider ? (
-            <PluginProviderKeySetupForm
-              provider={provider}
-              pluginName={pluginCatalogPluginName ?? provider.ownerPluginId ?? ""}
-              onClose={onClose}
-              onSaved={(saved) => onSaved(saved, saved.models)}
-            />
-          ) : (
-            <div className="provider-setup-body">
-              <p role="alert">{t("settings.providerUnavailable")}</p>
-              <Button variant="ghost" size="sm" onClick={onClose}>
-                {t("settings.cancel")}
-              </Button>
-            </div>
-          )
-        ) : jevService ? jevView : formView}
+        {setupBody}
       </div>
-
-      {advancedOpen && (named || custom) ? (
-        <OverlayBackdrop
-          className="overlay provider-advanced-overlay"
-          role="presentation"
-          onClick={(event) => {
-            event.stopPropagation();
-            if (event.target === event.currentTarget) setAdvancedOpen(false);
-          }}
-        >
-          <div
-            className="dialog provider-advanced-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="provider-advanced-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="provider-advanced-head">
-              <h4 id="provider-advanced-title" className="provider-advanced-title">
-                {t("settings.advancedSettings")}
-              </h4>
-              <Button variant="ghost" size="sm" onClick={() => setAdvancedOpen(false)}>
-                {t("settings.close")}
-              </Button>
-            </div>
-            <div className="provider-advanced-body">
-              <div className="provider-setup-advanced">
-                {named ? (
-                  <Field label={t("settings.name")}>
-                    <Input
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                    />
-                  </Field>
-                ) : null}
-                <ProviderHeadersEditor pairs={headerPairs} onChange={setHeaderPairs} />
-              </div>
-            </div>
-          </div>
-        </OverlayBackdrop>
-      ) : null}
+      {advancedOverlay}
     </OverlayBackdrop>
   );
 }

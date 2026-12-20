@@ -489,7 +489,54 @@ export function ModelConfigPage() {
         </div>
 
         <div className="settings-panel model-provider-panel">
-          {providers.length === 0 ? (
+          {setupFor !== null ? (
+            <ProviderSetupDialog
+              inline
+              key={setupFor}
+              provider={editingProvider}
+              pluginCatalogSetup={isPluginCatalogSetupForProvider(
+                pluginCatalogSetup,
+                editingProvider,
+              )}
+              pluginCatalogPluginName={pluginCatalogSetup?.pluginName}
+              initialDraft={copyDraft}
+              initialService={jevSetup ? JEV_SERVICE : undefined}
+              onClose={() => {
+                setSetupFor(null);
+                setCopyDraft(null);
+                setPluginCatalogSetup(null);
+                setJevSetup(false);
+              }}
+              imageModelIds={editingProvider
+                ? imageGenerationCandidates
+                    .filter((binding) => binding.providerId === editingProvider.id)
+                    .map((binding) => binding.modelId)
+                : undefined}
+              onSaved={afterSaved}
+              onJevConfigured={() => {
+                setSetupFor(null);
+                setCopyDraft(null);
+                setJevSetup(false);
+                // The card is already mounted: tell it the key it read has changed.
+                setJevStatusRevision((revision) => revision + 1);
+              }}
+              vendors={vendors}
+              onPickSubscription={(vendor) => {
+                setSetupFor(null);
+                setCopyDraft(null);
+                setPluginCatalogSetup(null);
+                // Started here, not in the dialog: a click happens once, where
+                // StrictMode would run a mount effect twice and open two browsers.
+                startLogin(vendor);
+              }}
+              onPickPluginProvider={(providerId, pluginName) => {
+                setPluginCatalogSetup({ providerId, pluginName });
+                setCopyDraft(null);
+                setJevSetup(false);
+                setSetupFor(providerId);
+              }}
+            />
+          ) : providers.length === 0 ? (
             <div className="model-provider-empty">
               <div className="model-provider-empty-icon" aria-hidden>
                 <IconServer size={18} />
@@ -596,54 +643,6 @@ export function ModelConfigPage() {
           />
         </div>
       </section>
-
-      {setupFor !== null ? (
-        <ProviderSetupDialog
-          key={setupFor}
-          provider={editingProvider}
-          pluginCatalogSetup={isPluginCatalogSetupForProvider(
-            pluginCatalogSetup,
-            editingProvider,
-          )}
-          pluginCatalogPluginName={pluginCatalogSetup?.pluginName}
-          initialDraft={copyDraft}
-          initialService={jevSetup ? JEV_SERVICE : undefined}
-          onClose={() => {
-            setSetupFor(null);
-            setCopyDraft(null);
-            setPluginCatalogSetup(null);
-            setJevSetup(false);
-          }}
-          imageModelIds={editingProvider
-            ? imageGenerationCandidates
-                .filter((binding) => binding.providerId === editingProvider.id)
-                .map((binding) => binding.modelId)
-            : undefined}
-          onSaved={afterSaved}
-          onJevConfigured={() => {
-            setSetupFor(null);
-            setCopyDraft(null);
-            setJevSetup(false);
-            // The card is already mounted: tell it the key it read has changed.
-            setJevStatusRevision((revision) => revision + 1);
-          }}
-          vendors={vendors}
-          onPickSubscription={(vendor) => {
-            setSetupFor(null);
-            setCopyDraft(null);
-            setPluginCatalogSetup(null);
-            // Started here, not in the dialog: a click happens once, where
-            // StrictMode would run a mount effect twice and open two browsers.
-            startLogin(vendor);
-          }}
-          onPickPluginProvider={(providerId, pluginName) => {
-            setPluginCatalogSetup({ providerId, pluginName });
-            setCopyDraft(null);
-            setJevSetup(false);
-            setSetupFor(providerId);
-          }}
-        />
-      ) : null}
 
       {editingAccount ? (
         <VendorAccountDialog

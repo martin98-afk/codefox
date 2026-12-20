@@ -1782,6 +1782,13 @@
   line-height: var(--leading-tight);
 }
 
+.service-monogram-img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
 .model-provider-row-copy {
   display: flex;
   flex: 1 1 0;

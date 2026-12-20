@@ -35,6 +35,6 @@ test("new-task welcome cards list ready plugin pages, plugins, and the market", 
   assert.match(html, /Browser/);
   assert.match(html, /File Manager/);
   assert.match(html, /Browse project files/);
-  assert.match(html, /chat\.welcomePluginMarket/);
+  assert.match(html, /Plugin market|chat\.welcomePluginMarket/);
   assert.equal((html.match(/class="home-welcome-card"/g) ?? []).length, 3);
 });

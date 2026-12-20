@@ -19,7 +19,6 @@ test("composer keeps the model and usage rings on the left, actions on the right
 
   assert.match(left, /aria-label="chat\.model: Model\. chat\.reasoningLevel: Off"/);
   assert.match(left, /context-inspector-trigger/);
-  assert.match(left, /class="plan-balance-ring"/);
 
   assert.doesNotMatch(right, /aria-label="chat\.model: Model/);
   assert.doesNotMatch(right, /context-inspector-trigger/);
@@ -31,13 +30,25 @@ test("composer keeps the model and usage rings on the left, actions on the right
   );
 });
 
+test("usage rings stay hidden when there is no usage data", async (t) => {
+  const zero = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+  const { html } = await renderToolbar(t, {
+    contextUsage: {
+      usage: zero,
+      turnUsage: zero,
+      contextWindow: 200_000,
+      tools: [],
+    },
+  });
+  assert.doesNotMatch(html, /context-inspector-trigger/);
+  assert.doesNotMatch(html, /plan-balance-ring/);
+});
+
 test("plan balance ring renders one arc per available quota layer", async (t) => {
   const ssr = await slotSsr(t);
   const { PlanBalanceRing } = await ssr.load("/src/features/chat/composer/PlanBalanceRing.tsx");
   const empty = ssr.render(createElement(PlanBalanceRing), { sessionId: null });
-  assert.match(empty, /class="plan-balance-ring"/);
-  assert.equal((empty.match(/plan-balance-ring-track/g) ?? []).length, 3);
-  assert.doesNotMatch(empty, /plan-balance-ring-arc/);
+  assert.equal(empty, "", "no data hides the ring");
 
   const filled = ssr.render(
     createElement(PlanBalanceRing, {
@@ -45,5 +56,6 @@ test("plan balance ring renders one arc per available quota layer", async (t) =>
     }),
     { sessionId: null },
   );
+  assert.equal((filled.match(/plan-balance-ring-track/g) ?? []).length, 3);
   assert.equal((filled.match(/plan-balance-ring-arc/g) ?? []).length, 3);
 });
