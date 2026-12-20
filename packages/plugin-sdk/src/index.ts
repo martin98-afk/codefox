@@ -192,6 +192,12 @@ export type PluginManifest = {
      * and may be localized.
      */
     providers?: PluginProviderContrib[];
+    /**
+     * Usage/quota fetchers for configured providers. Requires the
+     * `provider.usage` permission; each entry scopes which provider rows may
+     * hand their API key to this plugin's `onProviderUsage` hook.
+     */
+    providerUsage?: PluginProviderUsageContrib[];
     settings?: PluginSettingContrib[];
     themes?: PluginThemeContrib[];
     /** A host-rendered, image-card theme selector in Settings → Extensions. */
@@ -653,6 +659,52 @@ export type PluginProviderOAuthRequest = {
 export type PluginProviderOAuthContext = {
   /** Aborted when the user cancels sign-in, the plugin unloads, or the call times out. */
   signal: AbortSignal;
+};
+
+/** One used-percent window of a provider's coding-plan quota. */
+export type PluginProviderUsageWindow = {
+  /** 0..100; values above 100 are clamped by the host. */
+  percent: number;
+  /** Seconds until this window resets; negative values clamp to 0. */
+  resetSec: number;
+};
+
+/** Quota windows returned by `onProviderUsage`; null hides the composer ring. */
+export type PluginProviderUsageResult = {
+  rolling?: PluginProviderUsageWindow | null;
+  weekly?: PluginProviderUsageWindow | null;
+  monthly?: PluginProviderUsageWindow | null;
+} | null;
+
+/** A usage fetcher scope: at least one matcher must be present. */
+export type PluginProviderUsageContrib = {
+  /** Plugin-local id matching [a-zA-Z][a-zA-Z0-9_-]{0,63}, unique per plugin. */
+  id: string;
+  /** Configured provider row ids this fetcher serves. */
+  providerIds?: string[];
+  /** Configured provider `vendorKey` values this fetcher serves. */
+  vendorKeys?: string[];
+  /** Absolute http(s) prefixes of provider base URLs this fetcher serves. */
+  baseUrlPrefixes?: string[];
+};
+
+/** Runtime context for a provider usage callback. */
+export type PluginProviderUsageContext = {
+  /** Aborted when the call times out, the plugin unloads, or the host cancels. */
+  signal: AbortSignal;
+};
+
+/** Request handed to `onProviderUsage`; carries the provider API key only after its scope matched. */
+export type PluginProviderUsageRequest = {
+  /** Plugin-local usage contribution id. */
+  contributionId: string;
+  provider: {
+    id: string;
+    vendorKey?: string;
+    baseUrl?: string;
+  };
+  /** Provider API key; empty when the provider stores no API-key secret. */
+  apiKey: string;
 };
 
 /** Upper bound on the model list of one contributed provider. */
@@ -1669,6 +1721,11 @@ export type PluginModule = PluginContextCardHooks & {
     request: PluginProviderOAuthRequest,
     context: PluginProviderOAuthContext,
   ) => Promise<PluginProviderOAuthCredential> | PluginProviderOAuthCredential;
+  /** Fetches coding-plan usage for a matched `contributes.providerUsage` entry. */
+  onProviderUsage?: (
+    request: PluginProviderUsageRequest,
+    context: PluginProviderUsageContext,
+  ) => Promise<PluginProviderUsageResult> | PluginProviderUsageResult;
   /** Optional fixed-channel operations for an isolated plugin panel. */
   onPanelInvoke?: (channel: string, payload: unknown) => Promise<unknown> | unknown;
   /**
@@ -1721,6 +1778,7 @@ export const PLUGIN_PERMISSIONS = [
   "renderer.extension",
   "provider.register",
   "provider.oauth",
+  "provider.usage",
   "desktop.control",
   "models.list",
   "project.create",
@@ -1893,6 +1951,16 @@ export function validateManifest(raw: unknown): {
   ) {
     return { ok: false, error: "OAuth providers require the provider.oauth permission" };
   }
+  if (!contributesError) {
+    const providerUsageError = validateProviderUsageContribs(m.contributes?.providerUsage);
+    if (providerUsageError) return { ok: false, error: providerUsageError };
+    if (
+      (m.contributes?.providerUsage?.length ?? 0) > 0 &&
+      !(m.permissions ?? []).includes("provider.usage")
+    ) {
+      return { ok: false, error: "contributes.providerUsage requires the provider.usage permission" };
+    }
+  }
   if (
     !contributesError &&
     m.contributes?.windowAppearance !== undefined &&
@@ -1958,6 +2026,41 @@ export function validateManifest(raw: unknown): {
  * Structural checks for the contribution shapes the host activates. Paths are
  * only checked for shape here; existence is verified by the host.
  */
+const PROVIDER_USAGE_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/;
+
+function validateProviderUsageContribs(raw: unknown): string | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) return "contributes.providerUsage must be an array";
+  const ids = new Set<string>();
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      return "contributes.providerUsage entries must be objects";
+    }
+    const record = entry as Record<string, unknown>;
+    if (typeof record.id !== "string" || !PROVIDER_USAGE_ID_PATTERN.test(record.id)) {
+      return "contributes.providerUsage entries need an id matching [a-zA-Z][a-zA-Z0-9_-]{0,63}";
+    }
+    if (ids.has(record.id)) return `duplicate provider usage id "${record.id}"`;
+    ids.add(record.id);
+    let matchers = 0;
+    for (const key of ["providerIds", "vendorKeys", "baseUrlPrefixes"] as const) {
+      const value = record[key];
+      if (value === undefined) continue;
+      if (!Array.isArray(value) || value.some((item) => typeof item !== "string" || !item.trim())) {
+        return `contributes.providerUsage ${record.id}.${key} must be an array of non-empty strings`;
+      }
+      if (value.length > 0) matchers += 1;
+      if (key === "baseUrlPrefixes" && value.some((item) => !/^https?:\/\//.test(item.trim()))) {
+        return `contributes.providerUsage ${record.id}.baseUrlPrefixes must be http(s) URLs`;
+      }
+    }
+    if (matchers === 0) {
+      return `contributes.providerUsage ${record.id} needs providerIds, vendorKeys, or baseUrlPrefixes`;
+    }
+  }
+  return undefined;
+}
+
 export function validateContributions(
   contributes: PluginManifest["contributes"],
 ): string | undefined {

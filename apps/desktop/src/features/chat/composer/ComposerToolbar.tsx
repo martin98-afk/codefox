@@ -26,7 +26,7 @@ import {
 import { LiveVoiceControls } from "../../voice/live/LiveVoiceControls";
 import { ComputerUseIndicator } from "../../computer-use/ComputerUseIndicator";
 import { ComposerModelPicker } from "./ComposerModelPicker";
-import { PlanBalanceRing } from "./PlanBalanceRing";
+import { PlanBalanceRing, type PlanBalanceUsage } from "./PlanBalanceRing";
 import type { useComposerModelMenu } from "./hooks/useComposerModelMenu";
 import { useLiveSubagentsPassive, useLiveSubagentsStore } from "../subagents/live-subagents-store";
 
@@ -59,6 +59,8 @@ export type ComposerToolbarProps = {
   /** The selected model asks for OpenAI's priority tier (ADR 0334). */
   modelFastMode?: boolean;
   contextUsage: ContextUsage | null;
+  /** Coding-plan quota windows; omitted or all-null keeps the ring hidden. */
+  planBalanceUsage?: PlanBalanceUsage | null;
   value: string;
   modelReady: boolean;
   revisingPlan?: boolean;
@@ -102,6 +104,7 @@ export function ComposerToolbar({
   thinkingLabel,
   modelFastMode = false,
   contextUsage,
+  planBalanceUsage,
   value,
   modelReady,
   revisingPlan,
@@ -138,7 +141,7 @@ export function ComposerToolbar({
         {contextUsage && (contextUsage.usage?.totalTokens ?? 0) > 0 ? (
           <ContextUsageInspector {...contextUsage} />
         ) : null}
-        <PlanBalanceRing />
+        <PlanBalanceRing usage={planBalanceUsage} />
         <ModelSwitchIndicator sessionId={workSessionId} />
         <ComposerModePicker
           t={t}

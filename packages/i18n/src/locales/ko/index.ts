@@ -3040,6 +3040,7 @@ importConfirm: "가져온 확장은 에이전트 프로세스 안에서 에이�
       "agent.extension": "에이전트 안에서 코드 실행",
       "renderer.extension": "채팅 슬롯에 UI 그리기",
       "provider.register": "모델 목록에 프로바이더 추가",
+      "provider.usage": "Query the provider plan usage",
       "provider.oauth": "OAuth로 프로바이더 로그인",
       "desktop.control": "데스크톱 제어",
       "models.list": "인증된 모델 목록 표시",
@@ -3097,6 +3098,8 @@ importConfirm: "가져온 확장은 에이전트 프로세스 안에서 에이�
       "renderer.extension": "이 플러그인의 렌더러 모듈을 앱 창에 로드하여 메시지 작업 표시줄, 응답 추가 영역, 도구 카드, 코드 블록 렌더러, 작성기 컨트롤 등 UI 슬롯 구성 요소를 그립니다. 모듈은 CodeFox과 같은 문서에서 실행됩니다. 신뢰하는 코드만 활성화하세요.",
       "provider.register":
         "이 플러그인이 정의한 프로바이더를 설정의 프로바이더 목록에 추가합니다. 플러그인은 엔드포인트와 모델을 제공하며, API 키는 CodeFox에 남습니다.",
+      "provider.usage":
+        "Lets this plugin receive the API key of a configured provider it declared a usage scope for and call that provider's usage endpoint to show plan quota. Only providers matched by the plugin's declared scope are shared; no session content is exposed.",
       "provider.oauth":
         "이 플러그인이 선언된 프로바이더의 OAuth 로그인과 토큰 갱신을 수행하도록 허용합니다. CodeFox은 토큰을 암호화하지만 신뢰하는 콜백은 토큰을 읽을 수 있습니다. 호스트가 중개하는 네트워크 접근에는 net.fetch와 선언된 도메인이 필요하며, 플러그인 프로세스는 운영체제 샌드박스가 아닙니다. 신뢰하는 코드에만 허용하세요.",
       "desktop.control":

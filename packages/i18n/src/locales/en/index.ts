@@ -3050,6 +3050,7 @@ importConfirm: "Imported extensions run inside the agent process with the same a
       "renderer.extension": "Draw UI in chat slots",
       "provider.register": "Add providers to the model list",
       "provider.oauth": "Sign in to a provider with OAuth",
+      "provider.usage": "Query the provider plan usage",
       "desktop.control": "Control the desktop",
       "models.list": "List authenticated models",
       "session.read": "Read the current conversation sent to the model",
@@ -3110,6 +3111,8 @@ importConfirm: "Imported extensions run inside the agent process with the same a
         "Loads this plugin's renderer module into the app window to draw UI slot components (message action bars, entry extras, tool cards, code-block renderers, composer controls). The module runs in the same document as CodeFox. Enable only code you trust.",
       "provider.register":
         "Adds the providers this plugin defines to Settings' provider list. The plugin supplies the endpoint and models; your API key stays in CodeFox.",
+      "provider.usage":
+        "Lets this plugin receive the API key of a configured provider it declared a usage scope for and call that provider's usage endpoint to show plan quota. Only providers matched by the plugin's declared scope are shared; no session content is exposed.",
       "provider.oauth":
         "Lets this plugin run OAuth login and refresh for its declared provider. CodeFox encrypts the tokens, but the trusted callback can read them. Host-mediated network access still requires net.fetch and declared domains; plugin entry code is not an OS sandbox, so grant this only to code you trust.",
       "desktop.control":

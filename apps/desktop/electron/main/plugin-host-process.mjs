@@ -634,6 +634,14 @@ async function handleInit(message) {
     error.code = "PLUGIN_INVALID";
     throw error;
   }
+  const usageContribs = Array.isArray(manifest?.contributes?.providerUsage)
+    ? manifest.contributes.providerUsage
+    : [];
+  if (usageContribs.length > 0 && typeof pluginModule?.onProviderUsage !== "function") {
+    const error = new Error("Provider usage fetchers require an onProviderUsage hook");
+    error.code = "PLUGIN_INVALID";
+    throw error;
+  }
   if (pluginModule?.onLoad) await pluginModule.onLoad();
   return { pluginId };
 }
@@ -731,6 +739,26 @@ async function handleParentCall(method, payload, invocationId, callId) {
       }
       if (typeof callId !== "string" || !callId || parentCallControllers.has(callId)) {
         const error = new Error("provider OAuth requires a unique parent call ID");
+        error.code = "INVALID_ARGUMENT";
+        throw error;
+      }
+      const controller = new AbortController();
+      parentCallControllers.set(callId, controller);
+      try {
+        return await handle(payload ?? {}, { signal: controller.signal });
+      } finally {
+        parentCallControllers.delete(callId);
+      }
+    }
+    case "provider.usage": {
+      const handle = pluginModule?.onProviderUsage;
+      if (typeof handle !== "function") {
+        const error = new Error("plugin does not expose provider usage operations");
+        error.code = "UNSUPPORTED";
+        throw error;
+      }
+      if (typeof callId !== "string" || !callId || parentCallControllers.has(callId)) {
+        const error = new Error("provider usage requires a unique parent call ID");
         error.code = "INVALID_ARGUMENT";
         throw error;
       }

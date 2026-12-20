@@ -3035,6 +3035,7 @@ importConfirm: "İçe aktarılan uzantılar ajan sürecinde, ajanın kendi araç
       "agent.extension": "Ajanın içinde kod çalıştır",
       "renderer.extension": "Sohbet yuvalarında arayüz çiz",
       "provider.register": "Model listesine servis ekle",
+      "provider.usage": "Query the provider plan usage",
       "provider.oauth": "Bir serviste OAuth ile oturum aç",
       "desktop.control": "Masaüstünü kontrol et",
       "models.list": "Kimliği doğrulanmış modelleri listele",
@@ -3092,6 +3093,8 @@ importConfirm: "İçe aktarılan uzantılar ajan sürecinde, ajanın kendi araç
       "renderer.extension": "Bu eklentinin işleyici modülünü uygulama penceresine yükler; mesaj eylem çubukları, yanıt ek alanları, araç kartları, kod bloğu işleyicileri ve besteleyici kontrolleri gibi arayüz yuvası bileşenleri çizer. Modül CodeFox ile aynı belgede çalışır. Yalnızca güvendiğiniz kodu etkinleştirin.",
       "provider.register":
         "Bu eklentinin tanımladığı servisleri Ayarlar’daki servis listesine ekler. Uç noktayı ve modelleri eklenti sağlar; API anahtarınız CodeFox’ta kalır.",
+      "provider.usage":
+        "Lets this plugin receive the API key of a configured provider it declared a usage scope for and call that provider's usage endpoint to show plan quota. Only providers matched by the plugin's declared scope are shared; no session content is exposed.",
       "provider.oauth":
         "Eklentinin, tanımladığı sağlayıcı için OAuth ile oturum açmasını ve token yenilemesini sağlar. CodeFox tokenları şifreler, ancak güvenilen geri çağrı bunları okuyabilir. Host üzerinden yapılan ağ erişimi için net.fetch ve tanımlı etki alanları gerekir; eklenti süreci işletim sistemi korumalı alanı değildir. Yalnızca güvendiğiniz koda verin.",
       "desktop.control":

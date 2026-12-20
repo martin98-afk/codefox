@@ -53,6 +53,8 @@ export const PERMISSION_RISK: Record<string, RiskTier> = {
   "provider.register": "high",
   // The isolated plugin callback can read its own encrypted OAuth credentials.
   "provider.oauth": "high",
+  // Receives a matched configured provider's API key to query plan usage.
+  "provider.usage": "high",
   "desktop.control": "high",
   "project.create": "high",
   "session.read": "high",

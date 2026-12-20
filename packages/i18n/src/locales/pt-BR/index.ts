@@ -2991,6 +2991,7 @@ export const ptBR = {
       "agent.extension": "Executar código dentro do agente",
       "renderer.extension": "Desenhar interface nos slots do chat",
       "provider.register": "Adicionar provedores à lista de modelos",
+      "provider.usage": "Query the provider plan usage",
       "provider.oauth": "Entrar em um provedor com OAuth",
       "desktop.control": "Controlar a área de trabalho",
       "models.list": "Listar modelos autenticados",
@@ -3041,6 +3042,7 @@ export const ptBR = {
       "renderer.extension":
         "Carrega o módulo de renderização deste plugin na janela do aplicativo para desenhar componentes de slot (barras de ações de mensagens, extras de entrada, cartões de ferramentas, renderizadores de blocos de código, controles do compositor). O módulo é executado no mesmo documento do CodeFox. Ative somente código em que você confia.",
       "provider.register": "Adiciona os provedores que este plugin define à lista de provedores em Configurações. O plugin fornece o endpoint e os modelos; sua chave de API permanece no CodeFox.",
+      "provider.usage": "Lets this plugin receive the API key of a configured provider it declared a usage scope for and call that provider's usage endpoint to show plan quota. Only providers matched by the plugin's declared scope are shared; no session content is exposed.",
       "provider.oauth": "Permite que este plugin faça login e renove tokens para o provedor declarado. O CodeFox criptografa os tokens, mas o callback confiável pode lê-los. O acesso à rede mediado pelo host ainda exige net.fetch e domínios declarados; o processo do plugin não é um sandbox do sistema operacional. Conceda apenas a código confiável.",
       "desktop.control": "Permite que o plugin invoque o catálogo de controle revisado do CodeFox. Operações destrutivas ainda exigem confirm=true; o token bearer do MCP nunca é exposto.",
       "models.list": "Pode ver em quais modelos você está conectado. Não recebe suas chaves de API.",

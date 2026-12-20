@@ -3016,6 +3016,7 @@ sklm: {
       "renderer.extension": "在聊天插槽绘制界面",
       "provider.register": "将服务添加到模型列表",
       "provider.oauth": "通过 OAuth 登录 Provider",
+      "provider.usage": "查询供应商套餐用量",
       "desktop.control": "控制桌面操作",
       "models.list": "列出已登录的模型",
       "session.read": "读取当前发给模型的对话",
@@ -3065,6 +3066,7 @@ sklm: {
       "agent.extension": "在 agent 进程内运行 ExtensionAPI 模块，拥有与 agent 自身工具相同的权限。只启用你信任的代码。",
       "renderer.extension": "把该插件的渲染模块加载进应用窗口，在消息操作栏、回复追加区、工具卡、代码块、输入区等插槽绘制界面。模块与 CodeFox 同文档运行，只启用你信任的代码。",
       "provider.register": "把此插件定义的服务添加到设置的服务列表。接口地址和模型由插件提供，API 密钥则留在 CodeFox 中。",
+      "provider.usage": "允许插件接收其声明作用域内已配置供应商的 API 密钥，并请求该供应商的用量接口以展示套餐配额。只共享符合插件声明作用域的供应商，不暴露任何会话内容。",
       "provider.oauth": "允许插件为自己声明的 Provider 执行 OAuth 登录和令牌刷新。CodeFox 会加密令牌，但受信任的回调可以读取令牌。宿主代理的网络访问仍需 net.fetch 和域名白名单；插件进程并非操作系统沙箱，只应授予可信代码。",
       "desktop.control":
         "允许插件调用经过审查的 CodeFox 操作目录；破坏性操作仍需 confirm=true，插件永远拿不到 MCP bearer token。",

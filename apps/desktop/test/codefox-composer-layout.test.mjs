@@ -59,3 +59,12 @@ test("plan balance ring renders one arc per available quota layer", async (t) =>
   assert.equal((filled.match(/plan-balance-ring-track/g) ?? []).length, 3);
   assert.equal((filled.match(/plan-balance-ring-arc/g) ?? []).length, 3);
 });
+
+test("plan balance ring appears in the toolbar when usage data is supplied", async (t) => {
+  const { html } = await renderToolbar(t, {
+    planBalanceUsage: { rollingPercent: 40, weeklyPercent: 70, monthlyPercent: null },
+  });
+  const left = html.slice(0, html.indexOf('<div class="composer-right">'));
+  assert.match(left, /plan-balance-ring/);
+  assert.equal((left.match(/plan-balance-ring-arc/g) ?? []).length, 2);
+});

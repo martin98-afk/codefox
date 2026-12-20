@@ -39,6 +39,7 @@ import { PlanApprovalBar } from "./PlanApprovalBar";
 import { TaskDock } from "./TaskDock";
 import { ModeRunStatusBar } from "../features/modes/ModeRunStatusBar";
 import { useSessionModeRun } from "../features/modes/use-session-mode-run";
+import { usePlanBalanceUsage } from "../features/chat/composer/usePlanBalanceUsage";
 import { GoalBar, useSessionGoal } from "../features/goals/GoalBar";
 import {
   COMPOSER_MAX_VISIBLE_ROWS,
@@ -421,6 +422,7 @@ export function Composer({
     discovered: providers.flatMap((candidate) => providerModels[candidate.id] ?? []),
   });
   const provider = providers.find(candidate => candidate.id === selectedModel.providerId);
+  const planBalanceUsage = usePlanBalanceUsage(provider?.id);
   const modelId = selectedModel.modelId;
   const selectedModelCatalog = provider ? providerModels[provider.id] : undefined;
   const catalogThinkingProvider = thinkingProviderForModel(
@@ -723,6 +725,7 @@ export function Composer({
             thinkingLabel={thinkingLabel}
             modelFastMode={sessionFastModeActive(provider, modelId, activeSession ?? draftConfiguration)}
             contextUsage={composerContextUsage ?? null}
+            planBalanceUsage={planBalanceUsage}
             value={value}
             modelReady={modelReady}
             revisingPlan={Boolean(revisionPlan)}

@@ -1093,6 +1093,17 @@ export const api = {
       input,
     ),
   testProvider: (id: string) => invoke(IPC.invoke.providersTest, id),
+  /** Coding-plan usage snapshot for one configured provider (composer usage ring). */
+  providerUsage: (providerId: string) =>
+    invoke<{
+      ok: boolean;
+      error?: string;
+      usage?: {
+        rolling?: { percent: number; resetSec: number } | null;
+        weekly?: { percent: number; resetSec: number } | null;
+        monthly?: { percent: number; resetSec: number } | null;
+      } | null;
+    }>(IPC.invoke.providersUsage, { providerId }),
   /**
    * Discover models from the provider's own endpoint. Saved providers pass
    * providerId (stored secret is reused); the setup form may pass raw config

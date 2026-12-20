@@ -338,6 +338,8 @@ export const IPC = {
      */
     providersSetSecret: "pi-desktop/providers/setSecret",
     providersTest: "pi-desktop/providers/testConnection",
+    /** Coding-plan usage snapshot for one configured provider (DriFox usage ring). */
+    providersUsage: "pi-desktop/providers/usage",
     /**
      * Check a TypeSafe key before the Jev settings row keeps it.
      *

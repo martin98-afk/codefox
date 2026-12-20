@@ -80,6 +80,9 @@ import {
   type PluginProviderOAuthPrompt,
   type PluginProviderOAuthRequest,
   type PluginProviderContrib,
+  type PluginProviderUsageContrib,
+  type PluginProviderUsageRequest,
+  type PluginProviderUsageWindow,
   type PluginRevealViewInput,
   type PluginProjectInfo,
   type PluginServiceContrib,
@@ -748,6 +751,76 @@ export const PLUGIN_COMPLETE_TIMEOUT_MS = 90_000;
 const PLUGIN_PANEL_TIMEOUT_MS = 30_000;
 /** OAuth login may wait for browser or device approval by the user. */
 const PLUGIN_PROVIDER_OAUTH_TIMEOUT_MS = 5 * 60_000;
+/** Usage fetch is one short HTTP round trip; plugins cap it lower themselves. */
+const PLUGIN_PROVIDER_USAGE_TIMEOUT_MS = 20_000;
+
+export type PluginProviderUsageWindows = {
+  rolling: PluginProviderUsageWindow | null;
+  weekly: PluginProviderUsageWindow | null;
+  monthly: PluginProviderUsageWindow | null;
+};
+
+export type PluginProviderUsageQuery = {
+  providerId: string;
+  vendorKey?: string;
+  baseUrl?: string;
+  apiKey?: string;
+};
+
+export type PluginProviderUsageFetchResult = {
+  pluginId: string;
+  contributionId: string;
+  usage: PluginProviderUsageWindows;
+};
+
+/** Matches a plugin's declared usage scope against a configured provider row. */
+export function providerUsageScopeMatches(
+  contribution: PluginProviderUsageContrib,
+  query: Pick<PluginProviderUsageQuery, "providerId" | "vendorKey" | "baseUrl">,
+): boolean {
+  const providerIds = contribution.providerIds ?? [];
+  const vendorKeys = contribution.vendorKeys ?? [];
+  const prefixes = contribution.baseUrlPrefixes ?? [];
+  if (providerIds.length === 0 && vendorKeys.length === 0 && prefixes.length === 0) return false;
+  if (providerIds.length > 0 && !providerIds.includes(query.providerId)) return false;
+  if (vendorKeys.length > 0) {
+    const vendor = (query.vendorKey ?? "").toLowerCase();
+    if (!vendor || !vendorKeys.some((key) => key.toLowerCase() === vendor)) return false;
+  }
+  if (prefixes.length > 0) {
+    const baseUrl = query.baseUrl ?? "";
+    if (!baseUrl || !prefixes.some((prefix) => baseUrl.startsWith(prefix))) return false;
+  }
+  return true;
+}
+
+function normalizeProviderUsageWindow(value: unknown): PluginProviderUsageWindow | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const percent =
+    typeof record.percent === "number" && Number.isFinite(record.percent)
+      ? Math.min(100, Math.max(0, record.percent))
+      : null;
+  const resetSec =
+    typeof record.resetSec === "number" && Number.isFinite(record.resetSec)
+      ? Math.max(0, Math.floor(record.resetSec))
+      : null;
+  if (percent === null || resetSec === null) return null;
+  return { percent, resetSec };
+}
+
+/** Keep only the three known windows with finite, clamped numbers. */
+export function normalizeProviderUsageResult(value: unknown): PluginProviderUsageWindows | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const windows: PluginProviderUsageWindows = {
+    rolling: normalizeProviderUsageWindow(record.rolling),
+    weekly: normalizeProviderUsageWindow(record.weekly),
+    monthly: normalizeProviderUsageWindow(record.monthly),
+  };
+  if (!windows.rolling && !windows.weekly && !windows.monthly) return null;
+  return windows;
+}
 const PANEL_SKILL_CHANNELS = new Set([
   "skill.list",
   "skill.read",
@@ -2057,6 +2130,78 @@ export class PluginRuntime {
     }
   }
 
+  /**
+   * Query coding-plan usage from the first loaded provider-usage plugin whose
+   * declared scope matches. Only a matched plugin receives the provider API key.
+   */
+  async queryProviderUsage(
+    query: PluginProviderUsageQuery,
+    signal?: AbortSignal,
+  ): Promise<PluginProviderUsageFetchResult | null> {
+    const candidates = [...this.loaded.values()]
+      .filter(
+        (loaded) =>
+          !loaded.disposing &&
+          Boolean(loaded.child) &&
+          loaded.permissions.has("provider.usage"),
+      )
+      .sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));
+    for (const loaded of candidates) {
+      const contributions = (loaded.manifest.contributes?.providerUsage ?? []) as PluginProviderUsageContrib[];
+      const contribution = contributions.find((entry) => providerUsageScopeMatches(entry, query));
+      if (!contribution) continue;
+      const request: PluginProviderUsageRequest = {
+        contributionId: contribution.id,
+        provider: {
+          id: query.providerId,
+          ...(query.vendorKey ? { vendorKey: query.vendorKey } : {}),
+          ...(query.baseUrl ? { baseUrl: query.baseUrl } : {}),
+        },
+        apiKey: query.apiKey ?? "",
+      };
+      try {
+        const value = await this.sendToChild(
+          loaded,
+          { t: "call", method: "provider.usage", payload: request },
+          PLUGIN_PROVIDER_USAGE_TIMEOUT_MS,
+          signal,
+        );
+        if (this.loaded.get(loaded.manifest.id) !== loaded || loaded.disposing) {
+          throw apiError("PLUGIN_UNLOADED", "provider usage plugin runtime changed");
+        }
+        if (value === null || value === undefined) continue;
+        const usage = normalizeProviderUsageResult(value);
+        if (!usage) {
+          throw apiError("INVALID_ARGUMENT", "provider usage result must contain rolling, weekly, or monthly windows");
+        }
+        this.services.audit?.({
+          pluginId: loaded.manifest.id,
+          api: "provider.usage",
+          operation: "query",
+          providerId: query.providerId,
+          contributionId: contribution.id,
+          ok: true,
+          ts: Date.now(),
+        });
+        return { pluginId: loaded.manifest.id, contributionId: contribution.id, usage };
+      } catch (error) {
+        const code = (error as { code?: string } | null | undefined)?.code;
+        this.services.audit?.({
+          pluginId: loaded.manifest.id,
+          api: "provider.usage",
+          operation: "query",
+          providerId: query.providerId,
+          contributionId: contribution.id,
+          ok: false,
+          errorCode: code ?? "PLUGIN_USAGE_FAILED",
+          ts: Date.now(),
+        });
+        if (signal?.aborted || code === "PLUGIN_UNLOADED") throw error;
+        return null;
+      }
+    }
+    return null;
+  }
   /**
    * Read a persisted declared variable without exposing the plugin's private
    * settings record. Host-rendered scenic destinations use this only after

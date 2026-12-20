@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "id": "pi.provider-usage",
+  "name": "Provider Usage",
+  "version": "1.0.0",
+  "description": "Fetches coding-plan usage for configured providers so the composer shows plan balance rings.",
+  "i18n": {
+    "en": {
+      "name": "Provider Usage",
+      "description": "Fetches coding-plan usage for configured providers so the composer shows plan balance rings.",
+      "safetyNotes": "Sends the matched provider's API key to that provider's own usage endpoint. No session content is read."
+    },
+    "zh-CN": {
+      "name": "供应商用量",
+      "description": "为已配置的供应商获取套餐用量，在输入框展示套餐余额环。",
+      "safetyNotes": "会把匹配供应商的 API 密钥发送到该供应商自己的用量接口，不读取任何会话内容。"
+    }
+  },
+  "author": "CodeFox",
+  "main": "main.js",
+  "permissions": ["provider.usage", "net.fetch"],
+  "enabledByDefault": true,
+  "net": {
+    "domains": ["opencode.ai"]
+  },
+  "contributes": {
+    "providerUsage": [
+      {
+        "id": "opencode-go",
+        "vendorKeys": ["opencode-go"]
+      },
+      {
+        "id": "opencode-go-base",
+        "baseUrlPrefixes": ["https://opencode.ai/zen/go", "https://opencode.ai/inference/go"]
+      }
+    ]
+  },
+  "engines": {
+    "piDesktop": ">=0.8.0"
+  }
+}

@@ -377,6 +377,7 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
     listRuntimeProviders,
     enrichProviderList,
     bindingForModel,
+    queryProviderUsage: (query) => dependencies.plugins.queryProviderUsage(query),
     onProviderInvalidated: async (providerId) => {
       await getSidecar()?.call("agent.invalidateCacheWarming", { providerId }).catch(() => undefined);
       await liveCallService?.invalidateProvider(providerId);

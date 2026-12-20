@@ -10,6 +10,7 @@ import {
   type OAuthRespondInput,
 } from "@pi-desktop/shared";
 import { OAUTH_AUTH_KIND, type VendorOAuth } from "../oauth";
+import type { PluginProviderUsageFetchResult, PluginProviderUsageQuery } from "../plugin-runtime";
 import { probeProviderEndpoint } from "../model-discovery";
 import {
   probeDiscoveryCandidates,
@@ -84,6 +85,10 @@ export type ProviderIpcDependencies = {
   bindingForModel: (provider: Pick<RuntimeProvider, "models">, modelId: string) => ModelBinding | undefined;
   onProviderInvalidated?: (providerId: string) => Promise<void> | void;
   invalidateCacheWarming?: () => Promise<void>;
+  /** Plugin-runtime bridge for coding-plan usage fetchers (provider.usage). */
+  queryProviderUsage?: (
+    query: PluginProviderUsageQuery,
+  ) => Promise<PluginProviderUsageFetchResult | null>;
 };
 
 /** Register provider catalog, model discovery, OAuth and secret channels. */
@@ -98,6 +103,7 @@ export function registerProviderIpc({
   enrichProviderList,
   onProviderInvalidated,
   invalidateCacheWarming,
+  queryProviderUsage,
 }: ProviderIpcDependencies): void {
   let host: HostProcess | null = null;
   const handle = (channel: string, fn: (...args: any[]) => Promise<any>) => {
@@ -216,6 +222,41 @@ export function registerProviderIpc({
     modelsDevCatalog.deleteAccount(id);
     await onProviderInvalidated?.(id);
     return result;
+  });
+  handle(IPC.invoke.providersUsage, async (input?: { providerId?: unknown }) => {
+    if (!host) return { ok: false, error: "host-unavailable" };
+    const providerId = typeof input?.providerId === "string" ? input.providerId : "";
+    if (!providerId) return { ok: false, error: "provider-not-found" };
+    if (!queryProviderUsage) return { ok: false, error: "usage-plugin-unavailable" };
+    const providers = await listRuntimeProviders();
+    const provider = providers.find((entry) => entry.id === providerId);
+    if (!provider) return { ok: false, error: "provider-not-found" };
+    let secret: string | undefined;
+    try {
+      secret = (await host.call<{ value?: string }>("providers.getSecret", { id: provider.id }))?.value;
+    } catch {
+      secret = undefined;
+    }
+    try {
+      const matched = await queryProviderUsage({
+        providerId: provider.id,
+        vendorKey: provider.vendorKey,
+        baseUrl: provider.baseUrl,
+        apiKey: secret,
+      });
+      if (!matched) return { ok: false, error: "no-usage-data" };
+      return {
+        ok: true,
+        pluginId: matched.pluginId,
+        contributionId: matched.contributionId,
+        usage: matched.usage,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "usage-query-failed",
+      };
+    }
   });
   handle(IPC.invoke.providersTest, async (id: string) => {
     if (!host) throw new Error("host unavailable");
