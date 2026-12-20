@@ -1093,6 +1093,9 @@ export const api = {
       input,
     ),
   testProvider: (id: string) => invoke(IPC.invoke.providersTest, id),
+  /** Stored API key for one provider, loaded when the edit form opens. */
+  getProviderSecret: (id: string) =>
+    invoke<{ secretValue: string }>(IPC.invoke.providersGetSecret, id),
   /** Coding-plan usage snapshot for one configured provider (composer usage ring). */
   providerUsage: (providerId: string) =>
     invoke<{

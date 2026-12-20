@@ -216,6 +216,12 @@ export function registerProviderIpc({
         : result;
     },
   );
+  handle(IPC.invoke.providersGetSecret, async (id: string) => {
+    if (!host) throw new Error("host unavailable");
+    if (typeof id !== "string" || !id) return { secretValue: "" };
+    const stored = await host.call<{ value?: string }>("providers.getSecret", { id });
+    return { secretValue: typeof stored?.value === "string" ? stored.value : "" };
+  });
   handle(IPC.invoke.providersDelete, async (id: string) => {
     if (!host) throw new Error("host unavailable");
     const result = await host.call("providers.delete", { id });

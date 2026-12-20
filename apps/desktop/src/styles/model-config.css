@@ -2016,6 +2016,14 @@
 }
 
 /* One outer scroll only: the inline setup never traps the wheel in inner panes. */
+.provider-setup-inline .service-chooser,
+.provider-setup-inline .service-chooser-groups {
+  flex: none;
+  min-height: auto;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+
 .provider-setup-inline .provider-setup-panes {
   flex: none;
   height: auto;

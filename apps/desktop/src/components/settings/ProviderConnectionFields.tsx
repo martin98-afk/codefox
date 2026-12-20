@@ -7,11 +7,11 @@
  * (`useProbeFeedback`), so pasting a key is visibly the whole job on a named
  * service without a status row holding the dialog open for it.
  */
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { CatalogApiStyle } from "@pi-desktop/shared";
 import { Field, Input, TooltipButton } from "../ui";
-import { IconTrash } from "../icons";
+import { IconEye, IconEyeOff, IconTrash } from "../icons";
 import { api } from "../../lib/api";
 import { SettingsMenuSelect } from "./SettingsMenuSelect";
 import { ServiceMonogram } from "./ServiceMonogram";
@@ -83,6 +83,10 @@ export function ProviderConnectionFields({
   requiresApiStyleChoice,
 }: ProviderConnectionFieldsProps) {
   const { t } = useTranslation();
+  // Editing an existing row starts revealed so the stored key is readable.
+  const [revealKey, setRevealKey] = useState(editing);
+  const keyType = revealKey ? "text" : "password";
+  const revealLabel = t(revealKey ? "settings.hideApiKey" : "settings.showApiKey");
   const keyHint = custom && !hasSavedApiKey
     ? t("settings.apiKeyOptionalHint")
     : editing ? t("settings.apiKeyKeepHint") : undefined;
@@ -126,7 +130,7 @@ export function ProviderConnectionFields({
               <div className="provider-setup-key-control">
                 <Input
                   ref={apiKeyRef}
-                  type="password"
+                  type={keyType}
                   value={apiKey}
                   placeholder="sk-…"
                   className="font-mono text-sm-plus"
@@ -134,6 +138,16 @@ export function ProviderConnectionFields({
                   autoFocus
                   onChange={(event) => onApiKeyChange(event.target.value)}
                 />
+                <TooltipButton
+                  type="button"
+                  className="icon-btn icon-btn-square"
+                  tooltip={revealLabel}
+                  ariaLabel={revealLabel}
+                  disabled={saving}
+                  onClick={() => setRevealKey((current) => !current)}
+                >
+                  {revealKey ? <IconEyeOff size={14} aria-hidden /> : <IconEye size={14} aria-hidden />}
+                </TooltipButton>
                 {apiKeyUrl ? (
                   <button
                     type="button"
@@ -194,7 +208,7 @@ export function ProviderConnectionFields({
                 <div className="provider-setup-key-control">
                   <Input
                     ref={apiKeyRef}
-                    type="password"
+                    type={keyType}
                     value={apiKey}
                     placeholder="sk-…"
                     className="font-mono text-sm-plus"
@@ -202,6 +216,16 @@ export function ProviderConnectionFields({
                     disabled={saving}
                     onChange={(event) => onApiKeyChange(event.target.value)}
                   />
+                  <TooltipButton
+                    type="button"
+                    className="icon-btn icon-btn-square"
+                    tooltip={revealLabel}
+                    ariaLabel={revealLabel}
+                    disabled={saving}
+                    onClick={() => setRevealKey((current) => !current)}
+                  >
+                    {revealKey ? <IconEyeOff size={14} aria-hidden /> : <IconEye size={14} aria-hidden />}
+                  </TooltipButton>
                   {hasSavedApiKey && onClearApiKey ? (
                     <TooltipButton
                       type="button"

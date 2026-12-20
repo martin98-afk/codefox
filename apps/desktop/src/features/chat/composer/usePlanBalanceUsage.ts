@@ -30,6 +30,9 @@ export function toPlanBalanceUsage(
     rollingPercent: rolling?.percent ?? null,
     weeklyPercent: weekly?.percent ?? null,
     monthlyPercent: monthly?.percent ?? null,
+    rollingResetSec: rolling?.resetSec ?? null,
+    weeklyResetSec: weekly?.resetSec ?? null,
+    monthlyResetSec: monthly?.resetSec ?? null,
   };
 }
 

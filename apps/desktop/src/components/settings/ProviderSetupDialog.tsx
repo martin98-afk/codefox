@@ -173,6 +173,25 @@ export function ProviderSetupDialog({
     providerRows,
   );
 
+  // Editing an existing row shows the stored API key so it can be reviewed and
+  // copied. A value typed before the read finishes is never overwritten.
+  useEffect(() => {
+    const authKind = provider?.authKind;
+    if (!provider || !provider.hasSecret || authKind === "none" || authKind === "oauth") return;
+    let current = true;
+    void api
+      .getProviderSecret(provider.id)
+      .then((result) => {
+        if (!current) return;
+        const stored = typeof result?.secretValue === "string" ? result.secretValue : "";
+        if (stored) setApiKey((existing) => (existing ? existing : stored));
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [provider?.id, provider?.hasSecret, provider?.authKind]);
+
   const namedPreset = NAMED_ENDPOINT_PRESETS.find((preset) => preset.id === service);
   const named = Boolean(namedPreset);
   const custom = service === CUSTOM_SERVICE;

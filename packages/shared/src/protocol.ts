@@ -337,6 +337,8 @@ export const IPC = {
      * needing the credential its declaration asks for.
      */
     providersSetSecret: "pi-desktop/providers/setSecret",
+    /** Read one provider's stored API key for the edit form (unmasked). */
+    providersGetSecret: "pi-desktop/providers/getSecret",
     providersTest: "pi-desktop/providers/testConnection",
     /** Coding-plan usage snapshot for one configured provider (DriFox usage ring). */
     providersUsage: "pi-desktop/providers/usage",
