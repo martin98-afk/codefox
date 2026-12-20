@@ -321,6 +321,7 @@ test("adding Jev checks the key, enables it, shows the card, and cancels on clos
         i18next: join(root, "apps/desktop/node_modules/i18next"),
         "react-i18next": join(root, "apps/desktop/node_modules/react-i18next"),
       },
+      loader: { ".svg": "dataurl", ".png": "dataurl" },
       nodePaths: [join(root, "apps/desktop/node_modules")],
     });
     await writeFile(

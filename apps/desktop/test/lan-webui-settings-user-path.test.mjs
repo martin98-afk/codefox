@@ -49,6 +49,7 @@ window.piDesktop = {
     return () => listeners.delete(listener);
   },
   async invoke(channel, action) {
+    if (channel === "pi-desktop/browserCookies/status") return { ok: true, data: { supported: false, profiles: [] } };
     if (channel !== admin) return { ok: true, data: null };
     if (action.kind === "state") {
       if (++stateReads === 1) throw new Error("Desktop temporarily unavailable");
@@ -220,6 +221,7 @@ test("Desktop Settings shows a code, registers the paired device directly, and r
       ["@pi-desktop/i18n", join(root, "packages/i18n/src")],
       ...["react", "react-dom", "i18next", "react-i18next"].map((name) => [name, join(appDir, "node_modules", name)]),
     ]),
+    loader: { ".svg": "dataurl", ".png": "dataurl", ".woff2": "dataurl" },
   });
   await writeFile(join(temp, "index.html"), '<!doctype html><html lang="en" data-theme="dark"><meta charset="utf-8"><link rel="stylesheet" href="fixture.css"><div id="root"></div><script type="module" src="fixture.js"></script></html>');
   await writeFile(join(temp, "main.cjs"), `

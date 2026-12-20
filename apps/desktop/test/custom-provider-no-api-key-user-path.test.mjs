@@ -104,7 +104,7 @@ window.customProviderNoApiKeyProbe = async () => {
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   const button = (label) => [...document.querySelectorAll("button")]
     .find((item) => item.getAttribute("aria-label") === label || item.textContent.trim() === label);
-  const keyField = () => document.querySelector('input[type="password"]');
+  const keyField = () => document.querySelector('input[placeholder="sk-…"]');
   const edit = (provider, key) => {
     updateInput = null;
     updatedProvider = null;
@@ -290,6 +290,7 @@ test("a custom endpoint can be saved and selected without an API key", {
         i18next: join(root, "apps/desktop/node_modules/i18next"),
         "react-i18next": join(root, "apps/desktop/node_modules/react-i18next"),
       },
+      loader: { ".svg": "dataurl", ".png": "dataurl" },
       nodePaths: [join(root, "apps/desktop/node_modules")],
     });
     const styles = await Promise.all(
@@ -300,7 +301,7 @@ test("a custom endpoint can be saved and selected without an API key", {
     await writeFile(join(temp, "style.css"), styles.join("\n").replace(/@theme(?: inline)?/g, ":root"));
     await writeFile(
       join(temp, "index.html"),
-      '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'"><link rel="stylesheet" href="style.css"><body><div id="root"></div><script type="module" src="renderer.js"></script>',
+      '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data:"><link rel="stylesheet" href="style.css"><body><div id="root"></div><script type="module" src="renderer.js"></script>',
     );
     await writeFile(
       join(temp, "main.cjs"),

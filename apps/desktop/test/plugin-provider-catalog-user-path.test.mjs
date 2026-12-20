@@ -256,6 +256,7 @@ test("Add Service shows a plugin category and saves the chosen provider key thro
         i18next: join(root, "apps/desktop/node_modules/i18next"),
         "react-i18next": join(root, "apps/desktop/node_modules/react-i18next"),
       },
+      loader: { ".svg": "dataurl", ".png": "dataurl" },
       nodePaths: [join(root, "apps/desktop/node_modules")],
     });
     await writeFile(

@@ -5,6 +5,7 @@ import {
   calculateCacheRate,
   calculateTokenRate,
   calculateContextUsage,
+  contextComposition,
   contextOccupancyTokens,
   contextUsageView,
   estimateResponseOutputTokens,
@@ -404,4 +405,31 @@ test("tool usage aggregates repeated calls in first-seen order", () => {
       estimated: true,
     },
   ]);
+});
+
+test("context composition splits message sources and leaves the rest to system", () => {
+  const messages = [
+    { id: "u1", role: "user", content: "x".repeat(40), createdAt: new Date().toISOString() },
+    { id: "a1", role: "assistant", content: "y".repeat(80), thinking: "z".repeat(40), createdAt: new Date().toISOString() },
+    { id: "t1", role: "tool", content: "", toolResult: "r".repeat(200), createdAt: new Date().toISOString() },
+  ];
+  assert.deepEqual(contextComposition(messages, 200), {
+    user: 10,
+    assistant: 30,
+    tools: 50,
+    system: 110,
+  });
+});
+
+test("context composition scales visible sources down when they exceed the occupancy", () => {
+  const messages = [
+    { id: "u1", role: "user", content: "x".repeat(400), createdAt: new Date().toISOString() },
+    { id: "a1", role: "assistant", content: "y".repeat(400), createdAt: new Date().toISOString() },
+  ];
+  assert.deepEqual(contextComposition(messages, 100), {
+    user: 50,
+    assistant: 50,
+    tools: 0,
+    system: 0,
+  });
 });

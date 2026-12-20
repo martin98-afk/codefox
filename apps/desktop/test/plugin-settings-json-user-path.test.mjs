@@ -32,7 +32,8 @@ window.piDesktop = { platform: "darwin", on() { return () => {}; },
 const view = createRoot(document.getElementById("root"));
 let key = 0;
 let closed = 0;
-const frame = () => new Promise(requestAnimationFrame);
+// A hidden Electron window on Windows may never deliver animation frames.
+const frame = () => new Promise((resolve) => setTimeout(resolve, 16));
 const settle = async () => { await frame(); await frame(); };
 function check(ok, message) { if (!ok) throw new Error(message); }
 const textarea = () => document.querySelector("textarea");

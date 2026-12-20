@@ -9,6 +9,7 @@ import { api } from "../../lib/api";
 import {
   DEFAULT_SETTINGS_TAB,
   isSettingsDestinationHidden,
+  SETTINGS_NAV,
   SETTINGS_NAV_GROUP_LABELS,
   visibleSettingsNav,
   type SettingsNavGroupId,
@@ -49,6 +50,26 @@ type NavItem = {
   experimentalBadgeKey?: string;
   /** i18n keys of the rows inside the tab; search matches their translations. */
   keywordKeys: string[];
+};
+
+/** Semantic Lucide glyphs for the settings destinations, shared by the rail and the page header. */
+const SETTINGS_TAB_ICONS: Record<SettingsTab, ReactNode> = {
+  appearance: <IconPalette size={14} />,
+  chat: <IconChat size={14} />,
+  shortcuts: <IconKeyboard size={14} />,
+  voice: <IconMic size={14} />,
+  behavior: <IconSliders size={14} />,
+  agent: <IconBot size={14} />,
+  instructions: <IconFileText size={14} />,
+  skills: <IconBookOpen size={14} />,
+  mcp: <IconServer size={14} />,
+  subagents: <IconSparkles size={14} />,
+  modes: <IconWorkflow size={14} />,
+  projects: <IconArchive size={14} />,
+  system: <IconMonitor size={14} />,
+  sync: <IconCloudDown size={14} />,
+  remoteHosts: <IconGlobe size={14} />,
+  about: <IconInfo size={14} />,
 };
 
 /**
@@ -176,37 +197,20 @@ export function SettingsPage({ onBack }: { onBack?: () => void } = {}) {
   // Nav structure comes from the shared settings index (lib/settings-search)
   // so the global search dialog and this page stay in sync; only the icons
   // are view-level.
-  const navItems: NavItem[] = useMemo(() => {
-    const iconFor: Record<SettingsTab, ReactNode> = {
-      // Semantic Lucide glyphs for the settings destinations.
-      appearance: <IconPalette size={14} />,
-      chat: <IconChat size={14} />,
-      shortcuts: <IconKeyboard size={14} />,
-      voice: <IconMic size={14} />,
-      behavior: <IconSliders size={14} />,
-      agent: <IconBot size={14} />,
-      instructions: <IconFileText size={14} />,
-      skills: <IconBookOpen size={14} />,
-      mcp: <IconServer size={14} />,
-      subagents: <IconSparkles size={14} />,
-      modes: <IconWorkflow size={14} />,
-      projects: <IconArchive size={14} />,
-      system: <IconMonitor size={14} />,
-      sync: <IconCloudDown size={14} />,
-      remoteHosts: <IconGlobe size={14} />,
-      about: <IconInfo size={14} />,
-    };
-    return navEntries.map((entry) => ({
-      id: entry.id,
-      labelKey: entry.labelKey,
-      titleKey: entry.titleKey,
-      subtitleKey: entry.subtitleKey,
-      icon: iconFor[entry.id],
-      group: entry.group,
-      experimentalBadgeKey: entry.experimentalBadgeKey,
-      keywordKeys: entry.keywordKeys,
-    }));
-  }, [navEntries]);
+  const navItems: NavItem[] = useMemo(
+    () =>
+      navEntries.map((entry) => ({
+        id: entry.id,
+        labelKey: entry.labelKey,
+        titleKey: entry.titleKey,
+        subtitleKey: entry.subtitleKey,
+        icon: SETTINGS_TAB_ICONS[entry.id],
+        group: entry.group,
+        experimentalBadgeKey: entry.experimentalBadgeKey,
+        keywordKeys: entry.keywordKeys,
+      })),
+    [navEntries],
+  );
 
   // Search matches the tab label and the titles of the rows inside it, so
   // typing e.g. "theme" or "主题" surfaces Appearance even though the tab is
@@ -233,7 +237,12 @@ export function SettingsPage({ onBack }: { onBack?: () => void } = {}) {
     return [...groups.entries()].map(([id, items]) => ({ id, items }));
   }, [filteredItems]);
 
-  const activeNavItem = navItems.find((item) => item.id === tab);
+  // The active destination may be nav-hidden (Modes opens from Behavior), so
+  // the header reads from the full index while the rail stays visible-only.
+  const activeNavItem = useMemo(() => {
+    const entry = SETTINGS_NAV.find((candidate) => candidate.id === tab);
+    return entry ? { ...entry, icon: SETTINGS_TAB_ICONS[entry.id] } : undefined;
+  }, [tab]);
   const activeTitleKey = activeNavItem?.titleKey ?? "settings.title";
 
   return (

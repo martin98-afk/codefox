@@ -1716,7 +1716,7 @@ test(
             },
           },
         ],
-        loader: { ".woff": "dataurl", ".woff2": "dataurl", ".ttf": "dataurl", ".svg": "dataurl" },
+        loader: { ".woff": "dataurl", ".woff2": "dataurl", ".ttf": "dataurl", ".svg": "dataurl", ".png": "dataurl" },
         define: { "process.env.NODE_ENV": '"production"', "import.meta.env.DEV": "false" },
       });
       await writeFile(

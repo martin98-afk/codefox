@@ -183,6 +183,7 @@ test("empty-state templates gate on the list state, prefill the form, and only s
         i18next: join(root, "apps/desktop/node_modules/i18next"),
         "react-i18next": join(root, "apps/desktop/node_modules/react-i18next"),
       },
+      loader: { ".svg": "dataurl", ".png": "dataurl" },
       nodePaths: [join(root, "apps/desktop/node_modules")],
     });
     await writeFile(join(temp, "index.html"),

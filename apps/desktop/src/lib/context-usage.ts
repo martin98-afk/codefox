@@ -388,3 +388,50 @@ export function calculateCacheRate(
   if (promptTokens <= 0) return undefined;
   return Math.round((cacheReadTokens / promptTokens) * 1000) / 10;
 }
+
+export type ContextComposition = {
+  user: number;
+  assistant: number;
+  tools: number;
+  system: number;
+};
+
+function messageTextTokens(value: string | undefined): number {
+  return value ? Math.ceil(value.length / 4) : 0;
+}
+
+/**
+ * Split the context occupancy into message-source buckets. The loaded
+ * transcript supplies user, assistant, and tool-result estimates; whatever
+ * remains of the reported occupancy is the system prompt, tool declarations,
+ * and other runtime context. When the loaded window holds more text than the
+ * last request reported (e.g. after a compaction), the three visible buckets
+ * scale down to the occupancy so the split still sums to the used tokens.
+ */
+export function contextComposition(
+  messages: readonly UiMessage[],
+  usedTokens: number,
+): ContextComposition {
+  let user = 0;
+  let assistant = 0;
+  let tools = 0;
+  for (const message of messages) {
+    if (message.role === "user") {
+      user += messageTextTokens(message.content);
+    } else if (message.role === "assistant") {
+      assistant += messageTextTokens(message.content) + messageTextTokens(message.thinking);
+    } else if (message.role === "tool") {
+      tools += toolTokenUsage(message).resultTokens;
+    }
+  }
+  const total = user + assistant + tools;
+  const used = Math.max(0, Math.round(usedTokens));
+  if (total > used && total > 0) {
+    const scale = used / total;
+    user = Math.round(user * scale);
+    assistant = Math.round(assistant * scale);
+    tools = Math.round(tools * scale);
+  }
+  const system = Math.max(0, used - user - assistant - tools);
+  return { user, assistant, tools, system };
+}

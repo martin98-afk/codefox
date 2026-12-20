@@ -10,6 +10,8 @@
 import type { AppSettings, GlobalPermissionMode } from "@pi-desktop/shared";
 import { useTranslation } from "react-i18next";
 import { Button, SegmentedControl, SettingsToggle } from "../../../components/ui";
+import { IconPencil } from "../../../components/icons";
+import { useAppStore } from "../../../stores/app-store";
 import { SettingsMenuSelect } from "../../../components/settings/SettingsMenuSelect";
 import { resolveSessionAutoArchiveDays, SESSION_AUTO_ARCHIVE_DAYS } from "../../../lib/session-auto-archive";
 import { ComputerUseSettings } from "../computer-use/ComputerUseSettings";
@@ -23,6 +25,7 @@ export function AgentBehaviorSettings({
   saveSettings: (patch: Partial<AppSettings>) => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const setSettingsTab = useAppStore((state) => state.setSettingsTab);
   return (
     <div className="settings-stack">
       <SettingsCard
@@ -42,6 +45,15 @@ export function AgentBehaviorSettings({
             label={t("settings.mode")}
             role="group"
           />
+          <Button
+            size="sm"
+            variant="secondary"
+            className="settings-edit-modes"
+            onClick={() => setSettingsTab("modes")}
+          >
+            <IconPencil size={14} aria-hidden="true" />
+            {t("settings.modeEdit")}
+          </Button>
         </SettingsRow>
         <SettingsRow
           title={t("settings.permissionMode")}

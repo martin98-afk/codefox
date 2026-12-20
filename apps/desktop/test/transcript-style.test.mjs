@@ -604,6 +604,11 @@ test("assistant context inspector keeps a compact summary and retry action wired
   assert.match(inspectorSource, /aria-label=\{t\("chat\.usageContextAria"/);
   assert.doesNotMatch(inspectorSource, /TooltipButton/);
   assert.match(inspectorSource, /contextCacheRateLevel/);
+  assert.match(inspectorSource, /contextComposition/);
+  assert.match(inspectorSource, /context-inspector-hover-head/);
+  assert.match(inspectorSource, /context-inspector-hover-bar/);
+  assert.match(inspectorSource, /context-inspector-hover-breakdown/);
+  assert.match(inspectorSource, /chat\.usageContextOccupancy/);
   assert.match(inspectorSource, /data-level=\{cacheLevel\}/);
   assert.match(stylesSource, /\.context-inspector-ring-water\[data-level="high"\]/);
   assert.match(stylesSource, /\.context-inspector-ring-waterline\[data-level="low"\]/);

@@ -479,16 +479,16 @@ test("settings nav keeps a flat searchable index with titled visual groups", () 
   }
   assert.doesNotMatch(settingsSearchSource, /id: "extensions"/);
   const navOrder = [
-    "appearance",
-    "chat",
-    "shortcuts",
-    "voice",
-    "behavior",
     "agent",
+    "behavior",
     "instructions",
     "skills",
     "mcp",
     "subagents",
+    "appearance",
+    "chat",
+    "shortcuts",
+    "voice",
     "projects",
     "system",
     "sync",
@@ -509,9 +509,10 @@ test("settings nav keeps a flat searchable index with titled visual groups", () 
       settingsSearchSource.indexOf(`id: "${id}"`),
       settingsSearchSource.indexOf(`id: "${next}"`),
     );
+  const agentEntry = entry("agent", "behavior");
   const appearanceEntry = entry("appearance", "chat");
   const chatEntry = entry("chat", "shortcuts");
-  const behaviorEntry = entry("behavior", "agent");
+  const behaviorEntry = entry("behavior", "instructions");
   const systemEntry = entry("system", "sync");
   assert.doesNotMatch(settingsSearchSource, /settings\.defaultsTitle/);
   assert.match(appearanceEntry, /settings\.theme/);
@@ -520,6 +521,11 @@ test("settings nav keeps a flat searchable index with titled visual groups", () 
   assert.doesNotMatch(appearanceEntry, /settings\.storage\.title/);
   assert.match(chatEntry, /settings\.transcriptDisplayMode/);
   assert.match(chatEntry, /settings\.enterToSend/);
+  assert.match(agentEntry, /settings\.providers/);
+  assert.doesNotMatch(agentEntry, /navHidden/);
+  // Modes keeps its destination id for the Behavior edit button but leaves
+  // the rail and search.
+  assert.match(settingsSearchSource, /id: "modes",[\s\S]*?navHidden: true/);
   assert.match(behaviorEntry, /settings\.sessionDefaults/);
   assert.match(behaviorEntry, /settings\.commandShell/);
   assert.match(behaviorEntry, /settings\.permissionMode/);

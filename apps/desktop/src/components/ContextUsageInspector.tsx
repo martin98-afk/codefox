@@ -22,9 +22,11 @@ import {
   calculateCacheRate,
   composerContextUsage,
   calculateTokenRate,
+  contextComposition,
   contextOccupancyTokens,
   contextUsageView,
   resolveContextUsageDisplay,
+  type ContextComposition,
 } from "../lib/context-usage";
 import {
   placeContextInspector,
@@ -39,10 +41,8 @@ const CONTEXT_RING_CIRCUMFERENCE = 2 * Math.PI * CONTEXT_RING_RADIUS;
 const CONTEXT_RING_VIEWPORT = 24;
 /** Largest radius the water column may occupy: inside the ring stroke (9 - 2.5 / 2), minus a hair. */
 const CONTEXT_WATER_INNER_RADIUS = 7.4;
-/** Water column half-width; the level stops clear of the circular stroke. */
-const CONTEXT_WATER_HALF_WIDTH = 4.6;
 /** Approximate height of the hover card, used to decide above/below. */
-const CONTEXT_HOVER_HEIGHT = 104;
+const CONTEXT_HOVER_HEIGHT = 232;
 
 /**
  * Cache hit rate of the context request, or `undefined` when the provider
@@ -97,6 +97,7 @@ export function ContextUsageInspector({
 }) {
   const { t } = useTranslation();
   const panelId = useId();
+  const waterClipId = `context-water-${panelId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   // The transcript shows one row per compaction; the inspector adds what those
   // rows cannot — how much of the model context the newest summary occupies.
   const compaction = useAppStore((state) =>
@@ -202,20 +203,13 @@ export function ContextUsageInspector({
   // the center carries the cache hit rate instead, coloured by its tier.
   const cacheRate = contextCacheRate(usage);
   const cacheLevel = contextCacheRateLevel(cacheRate);
+  const composition = contextComposition(sessionMessages, context.usedTokens);
   const waterRatio = cacheRate === undefined ? 0 : Math.min(1, Math.max(0, cacheRate / 100));
-  // The water level reads as a liquid column anchored to the bottom of the
-  // inner circle. Its half-width follows the chord of the circle at the top
-  // edge, so a low hit rate is a small puddle, a high one fills the ring, and
-  // the column never touches the circular stroke.
+  // The water level is a liquid column anchored to the bottom of the inner
+  // circle and clipped to the circle's disc, so a low hit rate is a shallow
+  // pool and a high one fills the ring without touching the circular stroke.
   const waterFillHeight = CONTEXT_WATER_INNER_RADIUS * 2 * waterRatio;
   const waterTop = CONTEXT_RING_VIEWPORT / 2 + CONTEXT_WATER_INNER_RADIUS - waterFillHeight;
-  const waterHeight = Math.max(0, waterFillHeight);
-  const waterHalfWidth = waterRatio <= 0
-    ? 0
-    : Math.min(
-        CONTEXT_WATER_HALF_WIDTH,
-        Math.sqrt(Math.max(0, CONTEXT_WATER_INNER_RADIUS ** 2 - (CONTEXT_WATER_INNER_RADIUS - waterFillHeight) ** 2)),
-      );
   // One accessible sentence serves both display modes: the localized `state`
   // phrase carries "remaining"/"used", so the key stays literal for the
   // tooltip contract while `percent`/`count` stay numeric.
@@ -377,7 +371,7 @@ export function ContextUsageInspector({
         return;
       }
       const pane = anchor.closest(".main-pane")?.getBoundingClientRect();
-      const cardWidth = 248;
+      const cardWidth = 300;
       const leftBound = Math.max(0, pane?.left ?? 0) + 12;
       const rightBound =
         Math.min(window.innerWidth, pane?.right ?? window.innerWidth) - 12;
@@ -598,27 +592,36 @@ export function ContextUsageInspector({
             viewBox="0 0 24 24"
             aria-hidden="true"
           >
-            {waterRatio > 0 && waterHalfWidth > 0 ? (
-              <>
+            <defs>
+              <clipPath id={waterClipId}>
+                <circle
+                  cx={CONTEXT_RING_VIEWPORT / 2}
+                  cy={CONTEXT_RING_VIEWPORT / 2}
+                  r={CONTEXT_WATER_INNER_RADIUS}
+                />
+              </clipPath>
+            </defs>
+            {waterRatio > 0 ? (
+              <g clipPath={`url(#${waterClipId})`}>
                 <rect
                   className="context-inspector-ring-water"
                   data-level={cacheLevel}
-                  x={CONTEXT_RING_VIEWPORT / 2 - waterHalfWidth}
+                  x={CONTEXT_RING_VIEWPORT / 2 - CONTEXT_WATER_INNER_RADIUS}
                   y={waterTop}
-                  width={waterHalfWidth * 2}
-                  height={waterHeight}
-                  rx={Math.min(1.8, waterHalfWidth)}
+                  width={CONTEXT_WATER_INNER_RADIUS * 2}
+                  height={waterFillHeight}
                 />
-                <rect
-                  className="context-inspector-ring-waterline"
-                  data-level={cacheLevel}
-                  x={CONTEXT_RING_VIEWPORT / 2 - waterHalfWidth + 0.4}
-                  y={waterTop}
-                  width={Math.max(0, waterHalfWidth * 2 - 0.8)}
-                  height="1.4"
-                  rx="0.7"
-                />
-              </>
+                {waterRatio < 1 ? (
+                  <rect
+                    className="context-inspector-ring-waterline"
+                    data-level={cacheLevel}
+                    x={CONTEXT_RING_VIEWPORT / 2 - CONTEXT_WATER_INNER_RADIUS}
+                    y={waterTop}
+                    width={CONTEXT_WATER_INNER_RADIUS * 2}
+                    height="1.2"
+                  />
+                ) : null}
+              </g>
             ) : null}
             <g className="context-inspector-ring-arcs">
               <circle
@@ -659,10 +662,9 @@ export function ContextUsageInspector({
                 cacheRate={cacheRate}
                 usedPercent={context.usedPercent}
                 usedTokens={context.usedTokens}
-                remainingTokens={context.remainingTokens}
                 contextWindow={contextWindow}
                 contextWindowEstimated={contextWindowEstimated}
-                turnTotal={turnTotal}
+                composition={composition}
               />
             </div>,
           )
@@ -675,7 +677,8 @@ export function ContextUsageInspector({
 }
 
 /**
- * Hover-only summary: the figures a reader wants before deciding to open the
+ * Hover-only summary: the context occupancy, its source composition, and the
+ * cache hit rate — the figures a reader wants before deciding to open the
  * full inspector. Clicking the trigger remains the only way to reach the
  * detailed panel, so the hover card carries no interactive controls.
  */
@@ -683,59 +686,76 @@ function ContextUsageHoverCard({
   cacheRate,
   usedPercent,
   usedTokens,
-  remainingTokens,
   contextWindow,
   contextWindowEstimated,
-  turnTotal,
+  composition,
 }: {
   cacheRate?: number;
   usedPercent: number;
   usedTokens: number;
-  remainingTokens: number;
   contextWindow: number;
   contextWindowEstimated?: boolean;
-  turnTotal: number;
+  composition: ContextComposition;
 }) {
   const { t, i18n } = useTranslation();
+  const number = new Intl.NumberFormat(i18n.language).format;
   const percentFormatter = new Intl.NumberFormat(i18n.language, {
     style: "percent",
     maximumFractionDigits: cacheRate !== undefined && cacheRate % 1 !== 0 ? 1 : 0,
   });
   const cachePercent = cacheRate === undefined ? undefined : cacheRate / 100;
+  const composed = composition.user + composition.assistant + composition.tools + composition.system;
+  const rows = [
+    { key: "user", label: t("chat.usageContextUserMessages"), tokens: composition.user },
+    { key: "assistant", label: t("chat.usageContextAssistantMessages"), tokens: composition.assistant },
+    { key: "tools", label: t("chat.usageContextToolResults"), tokens: composition.tools },
+    { key: "system", label: t("chat.usageContextSystemTools"), tokens: composition.system },
+  ].map((row) => ({
+    ...row,
+    share: composed > 0 ? Math.round((row.tokens / composed) * 100) : 0,
+  }));
   return (
     <div className="context-inspector-hover-body">
-      <div className="context-inspector-hover-row">
-        <span>{t("chat.usageContextWindow")}</span>
-        <strong>
-          {t("chat.usageContextTokens", {
-            used: formatCompactTokenCount(usedTokens),
-            window: `${contextWindowEstimated ? "≈ " : ""}${formatCompactTokenCount(contextWindow)}`,
-          })}
-        </strong>
+      <div className="context-inspector-hover-head">
+        <strong>{t("chat.usageContextOccupancy")}</strong>
+        <strong className="context-inspector-hover-percent">{usedPercent}%</strong>
       </div>
-      <div className="context-inspector-hover-row">
-        <span>{t("chat.usageContextHoverRemaining")}</span>
-        <strong>
-          {t("chat.usageContextHoverRemainingValue", {
-            percent: `${Math.max(0, 100 - usedPercent)}%`,
-            count: formatCompactTokenCount(remainingTokens),
-          })}
-        </strong>
+      <div className="context-inspector-hover-used">
+        {t("chat.usageContextUsedOf", {
+          used: number(usedTokens),
+          window: `${contextWindowEstimated ? "≈ " : ""}${number(contextWindow)}`,
+        })}
       </div>
-      <div className="context-inspector-hover-row">
+      <div className="context-inspector-hover-bar" aria-hidden="true">
+        {rows.map((row) =>
+          row.tokens > 0 ? (
+            <span key={row.key} data-tone={row.key} style={{ flexGrow: row.tokens }} />
+          ) : null,
+        )}
+      </div>
+      <div className="context-inspector-hover-breakdown">
+        <div className="context-inspector-hover-breakdown-head">
+          <span>{t("chat.usageContextComposition")}</span>
+          <span>{t("chat.usageContextShareOfUsed")}</span>
+        </div>
+        {rows.map((row) => (
+          <div key={row.key} className="context-inspector-hover-row">
+            <span className="context-inspector-hover-label">
+              <i data-tone={row.key} />
+              {row.label}
+            </span>
+            <strong>{number(row.tokens)}</strong>
+            <span className="context-inspector-hover-share">{row.share}%</span>
+          </div>
+        ))}
+      </div>
+      <div className="context-inspector-hover-footer">
         <span>{t("chat.usageCacheRate")}</span>
         <strong>
           {cachePercent === undefined
             ? t("chat.usageContextHoverNoCache")
             : percentFormatter.format(cachePercent)}
         </strong>
-      </div>
-      <div className="context-inspector-hover-row">
-        <span>{t("chat.usageTurnTotal")}</span>
-        <strong>{formatCompactTokenCount(turnTotal)}</strong>
-      </div>
-      <div className="context-inspector-hover-hint">
-        {t("chat.usageContextHoverHint")}
       </div>
     </div>
   );

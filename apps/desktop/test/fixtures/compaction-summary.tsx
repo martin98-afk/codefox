@@ -132,7 +132,7 @@ const probe = {
     check(["video", "audio", "image", "source"].every(kind => body.textContent?.includes(`${kind} tail`)), "Suppressed media swallowed summary text");
     const tokens = formatCompactTokenCount(contextCompactionMark(records[4]).summaryTokens);
     check(row(5).textContent?.split(`≈${tokens} tokens`).length === 2 && meta.textContent?.includes("checkpoint-provider / checkpoint-model") && meta.querySelector("time")?.dateTime === createdAt, "Metadata missing or duplicated");
-    check(body.clientHeight === Math.min(420, Math.floor(innerHeight / 2)) && body.scrollHeight > body.clientHeight, "Long Markdown is not bounded by its own scrollport");
+    check(Math.abs(body.clientHeight - Math.min(420, innerHeight / 2)) <= 1 && body.scrollHeight > body.clientHeight, "Long Markdown is not bounded by its own scrollport");
     check(!body.getAnimations().length && matchMedia("(prefers-reduced-motion: reduce)").matches, "Unexpected disclosure motion");
     for (const theme of ["light", "dark"]) {
       document.documentElement.dataset.theme = theme;
@@ -192,7 +192,7 @@ const probe = {
     await select("demo-a"); await frame(); expanded(5, false); // Explicitly reopen the already-visible session.
   },
   async narrowLayout() {
-    await until(() => innerWidth === 450, "Narrow fixture did not resize");
+    await until(() => innerWidth === 450, `Narrow fixture did not resize: innerWidth=${innerWidth} outerWidth=${outerWidth}`);
     for (const lng of Object.keys(catalogs)) {
       await i18n.changeLanguage(lng); await frame();
       const header = row(5).querySelector<HTMLElement>(".transcript-compaction-head")!;
