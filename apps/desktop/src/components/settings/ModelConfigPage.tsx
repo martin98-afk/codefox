@@ -452,6 +452,37 @@ export function ModelConfigPage() {
 
   return (
     <div className="settings-stack model-config-page">
+      <div className="model-catalog-status">
+        <span className="model-catalog-status-text">
+          {catalogStatus
+            ? t("settings.catalogStatusLine", {
+                source: catalogSourceLabel,
+                models: catalogStatus.modelCount,
+                fetchedAt: catalogStatus.fetchedAt
+                  ? new Date(catalogStatus.fetchedAt).toLocaleString(
+                      i18n.resolvedLanguage ?? i18n.language,
+                    )
+                  : t("settings.catalogNeverFetched"),
+              })
+            : t("settings.catalogStatusUnknown")}
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={refreshingCatalog}
+          onClick={() => void refreshCatalog()}
+        >
+          <span className="model-config-btn-inner">
+            <IconConfig size={13} />
+            <span>
+              {refreshingCatalog
+                ? t("settings.refreshingModelCatalog")
+                : t("settings.refreshModelCatalog")}
+            </span>
+          </span>
+        </Button>
+      </div>
+
       <section className="settings-card-block">
         <div className="model-config-section-head">
           <div className="settings-card-heading-line">
@@ -589,37 +620,6 @@ export function ModelConfigPage() {
           )}
         </div>
       </section>
-
-      <div className="model-catalog-status">
-        <span className="model-catalog-status-text">
-          {catalogStatus
-            ? t("settings.catalogStatusLine", {
-                source: catalogSourceLabel,
-                models: catalogStatus.modelCount,
-                fetchedAt: catalogStatus.fetchedAt
-                  ? new Date(catalogStatus.fetchedAt).toLocaleString(
-                      i18n.resolvedLanguage ?? i18n.language,
-                    )
-                  : t("settings.catalogNeverFetched"),
-              })
-            : t("settings.catalogStatusUnknown")}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={refreshingCatalog}
-          onClick={() => void refreshCatalog()}
-        >
-          <span className="model-config-btn-inner">
-            <IconConfig size={13} />
-            <span>
-              {refreshingCatalog
-                ? t("settings.refreshingModelCatalog")
-                : t("settings.refreshModelCatalog")}
-            </span>
-          </span>
-        </Button>
-      </div>
 
       <JevSettingsCard
         settings={settings}

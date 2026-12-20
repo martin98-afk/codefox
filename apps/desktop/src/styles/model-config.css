@@ -48,16 +48,12 @@
   padding: 16px;
 }
 
-/* Inline mode: the setup flow replaces the provider list inside Settings, so
-   it owns a viewport-bounded scroll area instead of relying on a modal. */
+/* Inline mode: the setup flow replaces the provider list inside Settings and
+   leaves scrolling to the settings page. */
 .provider-setup-inline {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  min-height: 0;
-  max-height: calc(100vh - 180px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding: 4px 2px;
 }
 
@@ -111,6 +107,7 @@
 .provider-setup-inline > .provider-setup-body {
   flex: none;
   overflow: visible;
+  max-height: none;
 }
 
 /* Credentials read as one compact band, not as three stacked rows. */
@@ -290,19 +287,29 @@
 }
 
 .provider-get-key-link {
-  align-self: flex-end;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 0 12px;
+  min-height: 32px;
+  border: 1px solid color-mix(in oklab, var(--ds-text-primary) 16%, transparent);
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--ds-accent);
-  font-size: var(--text-2xs);
+  color: var(--ds-text-primary);
+  font-size: var(--text-xs);
   line-height: var(--leading-normal);
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background var(--motion-duration-fast) var(--motion-ease-out),
+    border-color var(--motion-duration-fast) var(--motion-ease-out);
 }
 
 .provider-get-key-link:hover {
-  text-decoration: underline;
+  background: var(--ds-bg-hover);
+  border-color: color-mix(in oklab, var(--ds-text-primary) 26%, transparent);
 }
 
 .provider-get-key-link:focus-visible {
@@ -2006,4 +2013,19 @@
 .model-provider-list[aria-busy="true"] .model-provider-row { cursor: default; transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .model-provider-row { transition: none; }
+}
+
+/* One outer scroll only: the inline setup never traps the wheel in inner panes. */
+.provider-setup-inline .provider-setup-panes {
+  flex: none;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+.provider-setup-inline .provider-models-list,
+.provider-setup-inline .provider-chosen-list,
+.provider-setup-inline .provider-setup-header-list {
+  max-height: none;
+  overflow: visible;
 }

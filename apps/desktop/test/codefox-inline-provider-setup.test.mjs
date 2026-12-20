@@ -16,10 +16,21 @@ test("provider setup switches inline inside the settings page instead of a float
   assert.match(dialog, /if \(inline\) \{[\s\S]*?className="provider-setup-inline"[\s\S]*?role="region"/);
 });
 
-test("the inline setup panel owns a viewport-bounded scroll area", async () => {
+test("the inline setup leaves scrolling to the settings page only", async () => {
   const css = await read("../src/styles/model-config.css");
-  assert.match(css, /\.provider-setup-inline\s*\{[^}]*max-height:/s);
-  assert.match(css, /\.provider-setup-inline\s*\{[^}]*overflow-y:\s*auto/s);
+  const panel = css.match(/\.provider-setup-inline\s*\{[^}]*\}/)?.[0] ?? "";
+  assert.doesNotMatch(panel, /overflow[^:]*:\s*(auto|scroll)/);
+  assert.doesNotMatch(panel, /max-height:/);
+  assert.match(css, /\.provider-setup-inline\s+\.provider-models-list[\s\S]{0,160}?max-height:\s*none/);
+  assert.match(css, /\.provider-setup-inline\s+\.provider-chosen-list[\s\S]{0,160}?max-height:\s*none/);
+});
+
+test("model catalog status sits at the top of the settings page", async () => {
+  const source = await read("../src/components/settings/ModelConfigPage.tsx");
+  const stack = source.indexOf("settings-stack model-config-page");
+  const catalog = source.indexOf('className="model-catalog-status"', stack);
+  const providersCard = source.indexOf('<section className="settings-card-block">', stack);
+  assert.ok(stack >= 0 && catalog > stack && catalog < providersCard);
 });
 
 test("DriFox provider artwork is injected for the built-in presets", async () => {

@@ -122,28 +122,30 @@ export function ProviderConnectionFields({
 
         {named ? (
           <div className="provider-setup-key">
-            {apiKeyUrl ? (
-              <button
-                type="button"
-                className="provider-get-key-link"
-                onClick={() => {
-                  void api.browserOpenExternal(apiKeyUrl).catch(() => undefined);
-                }}
-              >
-                {t("settings.getApiKey")}
-              </button>
-            ) : null}
             <Field label={t("settings.apiKey")} hint={apiKeyHint ?? keyHint}>
-              <Input
-                ref={apiKeyRef}
-                type="password"
-                value={apiKey}
-                placeholder="sk-…"
-                className="font-mono text-sm-plus"
-                autoComplete="off"
-                autoFocus
-                onChange={(event) => onApiKeyChange(event.target.value)}
-              />
+              <div className="provider-setup-key-control">
+                <Input
+                  ref={apiKeyRef}
+                  type="password"
+                  value={apiKey}
+                  placeholder="sk-…"
+                  className="font-mono text-sm-plus"
+                  autoComplete="off"
+                  autoFocus
+                  onChange={(event) => onApiKeyChange(event.target.value)}
+                />
+                {apiKeyUrl ? (
+                  <button
+                    type="button"
+                    className="provider-get-key-link"
+                    onClick={() => {
+                      void api.browserOpenExternal(apiKeyUrl).catch(() => undefined);
+                    }}
+                  >
+                    {t("settings.getApiKey")}
+                  </button>
+                ) : null}
+              </div>
             </Field>
           </div>
         ) : null}
