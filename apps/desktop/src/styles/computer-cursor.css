@@ -1,0 +1,85 @@
+html,
+body,
+#root {
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: transparent;
+}
+
+.computer-cursor {
+  position: fixed;
+  transform: translate(-26px, -26px);
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 50%));
+}
+
+.computer-cursor-feedback {
+  color: #0a84ff;
+  fill: currentColor;
+  fill-opacity: 0.18;
+  stroke: currentColor;
+  stroke-width: 2;
+  animation: computer-cursor-tap 560ms ease-out forwards;
+}
+
+.computer-cursor-feedback[data-action="right_click"] {
+  color: #bf5af2;
+}
+
+.computer-cursor-feedback[data-action="right_click"] path {
+  fill-opacity: 0.75;
+}
+
+.computer-cursor-feedback[data-action="type"],
+.computer-cursor-feedback[data-action="scroll"],
+.computer-cursor-feedback[data-action="press_keys"] {
+  color: #30d158;
+  stroke-dasharray: 3 3;
+}
+
+.computer-cursor-feedback[data-action="holding"],
+.computer-cursor-feedback[data-action="long_press"] {
+  color: #ff9f0a;
+}
+
+.computer-cursor-feedback[data-action="holding"] {
+  animation: none;
+}
+
+.computer-cursor-feedback[data-action="holding"] circle:first-child {
+  stroke-opacity: 0.25;
+}
+
+.computer-cursor-hold {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transform: rotate(-90deg);
+  animation: computer-cursor-hold 650ms linear forwards;
+}
+
+@keyframes computer-cursor-tap {
+  from { transform: scale(0.55); }
+  35% { opacity: 1; }
+  to { transform: scale(1.55); opacity: 0; }
+}
+
+@keyframes computer-cursor-hold {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .computer-cursor-feedback:not([data-action="holding"]) {
+    animation: computer-cursor-fade 560ms step-end forwards;
+  }
+
+  .computer-cursor-hold {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes computer-cursor-fade {
+  to { opacity: 0; }
+}
