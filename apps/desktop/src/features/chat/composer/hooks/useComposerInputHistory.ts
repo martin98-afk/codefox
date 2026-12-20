@@ -11,7 +11,7 @@ import type { ComposerDraftController } from "./useComposerDraft";
 
 type UseComposerInputHistoryOptions = {
   draftKey: string;
-  /** Conversation whose history is recalled; "" for the empty home composer. */
+  /** Session the recalled references belong to; "" for the empty home composer. */
   referenceSessionId: string;
   draft: Pick<
     ComposerDraftController,
@@ -23,14 +23,13 @@ export type ComposerInputHistoryController = {
   /** Returns true when the key was consumed by history navigation. */
   navigate: (direction: HistoryDirection) => boolean;
   exitBrowsing: () => void;
-  record: (snapshot: ComposerDraftSnapshot, sessionId: string) => void;
+  record: (snapshot: ComposerDraftSnapshot) => void;
 };
-
 /**
- * Terminal-style recall of the accepted submissions of one conversation.
- * Browsing starts only from an empty draft; any edit, submission, or session
- * switch ends it so the arrows go back to native caret movement. The step itself
- * lives in `runHistoryStep`.
+ * Terminal-style recall of the shared accepted submissions. Browsing starts
+ * only from an empty draft; any edit, submission, or session switch ends it so
+ * the arrows go back to native caret movement. The step itself lives in
+ * `runHistoryStep`.
  */
 export function useComposerInputHistory({
   draftKey,
@@ -73,7 +72,7 @@ export function useComposerInputHistory({
           (reference) => reference.sessionId === referenceSessionId,
         ),
       edited,
-      loadHistory: () => loadComposerInputHistory(referenceSessionId),
+      loadHistory: () => loadComposerInputHistory(),
       createReference: (reference) =>
         createFileReference(reference.path, reference.name, referenceSessionId, reference),
       effects: {
@@ -87,8 +86,8 @@ export function useComposerInputHistory({
     return result.consumed;
   };
 
-  const record = (snapshot: ComposerDraftSnapshot, sessionId: string) => {
-    rememberComposerInput(sessionId, snapshot);
+  const record = (snapshot: ComposerDraftSnapshot) => {
+    rememberComposerInput(snapshot);
   };
 
   return { navigate, exitBrowsing, record };

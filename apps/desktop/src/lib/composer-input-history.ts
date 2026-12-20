@@ -2,29 +2,25 @@ import { parseFileLineRange } from "@pi-desktop/shared";
 import type { ComposerDraftSnapshot } from "./composer-smart-stop";
 
 /**
- * Per-conversation composer input history (ArrowUp recall).
+ * Shared composer input history (ArrowUp recall).
  *
- * One localStorage key holds bounded buckets, newest-used first: recalling in a
- * conversation never shows another conversation's prompts. A bucket keeps the
- * text and the file references of each accepted submission, like
- * `launcher-store.ts` keeps its MRU list. Storage is best-effort: a
- * missing, blocked, or corrupted store yields an empty history and never breaks
- * sending.
+ * One localStorage key holds the latest accepted submissions across every
+ * conversation, newest first, so a fresh conversation or the empty home
+ * composer can still recall what was typed before. Each entry keeps the text
+ * and the file references of one accepted submission. Storage is best-effort:
+ * a missing, blocked, or corrupted store yields an empty history and never
+ * breaks sending.
  */
 export type ComposerHistoryEntry = {
   text: string;
   fileReferences: ComposerDraftSnapshot["fileReferences"];
 };
 
-type HistoryBucket = { sessionId: string; entries: ComposerHistoryEntry[] };
-
 type HistoryReference = ComposerHistoryEntry["fileReferences"][number];
 
 const KEY = "pi.desktop.composerInputHistory";
-/** Entries kept per conversation. */
-export const COMPOSER_INPUT_HISTORY_MAX = 100;
-/** Conversations with retained history; the oldest written bucket is dropped. */
-export const COMPOSER_INPUT_HISTORY_SESSIONS_MAX = 20;
+/** Entries kept in the shared history. */
+export const COMPOSER_INPUT_HISTORY_MAX = 50;
 
 function historyStorage(): Storage | null {
   try {
@@ -69,8 +65,18 @@ function readEntry(value: unknown): ComposerHistoryEntry | null {
   return { text: row.text, fileReferences };
 }
 
-/** Tolerant read: malformed buckets, entries, and rows are dropped, not fatal. */
-function readBuckets(): HistoryBucket[] {
+function readEntryList(values: readonly unknown[]): ComposerHistoryEntry[] {
+  const entries: ComposerHistoryEntry[] = [];
+  for (const value of values) {
+    const entry = readEntry(value);
+    if (entry) entries.push(entry);
+    if (entries.length >= COMPOSER_INPUT_HISTORY_MAX) break;
+  }
+  return entries;
+}
+
+/** Tolerant read: malformed entries and rows are dropped, not fatal. */
+function readEntries(): ComposerHistoryEntry[] {
   const storage = historyStorage();
   if (!storage) return [];
   try {
@@ -78,43 +84,41 @@ function readBuckets(): HistoryBucket[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return [];
-    const sessions = (parsed as { sessions?: unknown }).sessions;
-    if (!Array.isArray(sessions)) return [];
-    const buckets: HistoryBucket[] = [];
-    for (const value of sessions) {
-      if (!value || typeof value !== "object") continue;
-      const row = value as Record<string, unknown>;
-      if (typeof row.sessionId !== "string" || !row.sessionId) continue;
-      if (!Array.isArray(row.entries)) continue;
-      const entries: ComposerHistoryEntry[] = [];
-      for (const candidate of row.entries) {
-        const entry = readEntry(candidate);
-        if (entry) entries.push(entry);
-        if (entries.length >= COMPOSER_INPUT_HISTORY_MAX) break;
+    const record = parsed as { entries?: unknown; sessions?: unknown };
+    if (Array.isArray(record.entries)) return readEntryList(record.entries);
+    // Legacy per-conversation buckets: merge newest-used bucket first so an
+    // existing history survives the switch to one shared list.
+    if (Array.isArray(record.sessions)) {
+      const merged: unknown[] = [];
+      for (const value of record.sessions) {
+        if (!value || typeof value !== "object") continue;
+        const row = value as Record<string, unknown>;
+        if (typeof row.sessionId !== "string" || !row.sessionId) continue;
+        if (!Array.isArray(row.entries)) continue;
+        merged.push(...row.entries);
+        if (merged.length >= COMPOSER_INPUT_HISTORY_MAX) break;
       }
-      buckets.push({ sessionId: row.sessionId, entries });
-      if (buckets.length >= COMPOSER_INPUT_HISTORY_SESSIONS_MAX) break;
+      return readEntryList(merged);
     }
-    return buckets;
+    return [];
   } catch {
     return [];
   }
 }
 
-function writeBuckets(buckets: readonly HistoryBucket[]): void {
+function writeEntries(entries: readonly ComposerHistoryEntry[]): void {
   const storage = historyStorage();
   if (!storage) return;
   try {
-    storage.setItem(KEY, JSON.stringify({ sessions: buckets }));
+    storage.setItem(KEY, JSON.stringify({ entries }));
   } catch {
     // History is best-effort; a full or blocked storage must not break sending.
   }
 }
 
-/** Prompts accepted in one conversation, newest first. */
-export function loadComposerInputHistory(sessionId: string): ComposerHistoryEntry[] {
-  if (!sessionId) return [];
-  return readBuckets().find((bucket) => bucket.sessionId === sessionId)?.entries ?? [];
+/** Accepted prompts across all conversations, newest first. */
+export function loadComposerInputHistory(): ComposerHistoryEntry[] {
+  return readEntries();
 }
 
 function sameContent(left: ComposerHistoryEntry, right: ComposerHistoryEntry): boolean {
@@ -127,28 +131,14 @@ function sameContent(left: ComposerHistoryEntry, right: ComposerHistoryEntry): b
   );
 }
 
-/** Prepend one accepted submission to its conversation; duplicates collapse. */
-export function rememberComposerInput(
-  sessionId: string,
-  snapshot: ComposerDraftSnapshot,
-): void {
-  if (!sessionId) return;
+/** Prepend one accepted submission; consecutive duplicates collapse. */
+export function rememberComposerInput(snapshot: ComposerDraftSnapshot): void {
   if (!snapshot.text.trim() && snapshot.fileReferences.length === 0) return;
   const entry: ComposerHistoryEntry = {
     text: snapshot.text,
     fileReferences: snapshot.fileReferences.map((reference) => ({ ...reference })),
   };
-  const buckets = readBuckets();
-  const current = buckets.find((bucket) => bucket.sessionId === sessionId);
-  if (current?.entries[0] && sameContent(current.entries[0], entry)) {
-    // Still the most recent conversation, even though the content repeats.
-    writeBuckets([current, ...buckets.filter((bucket) => bucket !== current)]);
-    return;
-  }
-  const entries = [entry, ...(current?.entries ?? [])].slice(0, COMPOSER_INPUT_HISTORY_MAX);
-  // Newest-used bucket first, so the oldest conversation is the one dropped.
-  writeBuckets([
-    { sessionId, entries },
-    ...buckets.filter((bucket) => bucket.sessionId !== sessionId),
-  ].slice(0, COMPOSER_INPUT_HISTORY_SESSIONS_MAX));
+  const entries = readEntries();
+  if (entries[0] && sameContent(entries[0], entry)) return;
+  writeEntries([entry, ...entries].slice(0, COMPOSER_INPUT_HISTORY_MAX));
 }

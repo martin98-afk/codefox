@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMPOSER_INPUT_HISTORY_MAX,
-  COMPOSER_INPUT_HISTORY_SESSIONS_MAX,
   loadComposerInputHistory,
   rememberComposerInput,
 } from "../src/lib/composer-input-history.ts";
@@ -38,10 +37,10 @@ test.afterEach(() => {
 });
 
 const snap = (text, fileReferences = []) => ({ text, fileReferences });
-const texts = (sessionId) => loadComposerInputHistory(sessionId).map((entry) => entry.text);
+const texts = () => loadComposerInputHistory().map((entry) => entry.text);
 
 /** Drive `runHistoryStep` the way `useComposerInputHistory.navigate` does. */
-function createHarness(history, { sessionId = "s1" } = {}) {
+function createHarness(history) {
   const state = {
     entries: [],
     index: null,
@@ -57,7 +56,7 @@ function createHarness(history, { sessionId = "s1" } = {}) {
       direction,
       draftEmpty,
       edited,
-      loadHistory: () => (history === "store" ? loadComposerInputHistory(sessionId) : history),
+      loadHistory: () => (history === "store" ? loadComposerInputHistory() : history),
       createReference: (reference) => ({ ...reference, attached: true }),
       effects: {
         applyDraft: (text, references, caret) => state.applied.push({ text, references, caret }),
@@ -71,12 +70,12 @@ function createHarness(history, { sessionId = "s1" } = {}) {
   return { state, run };
 }
 
-test("records per conversation, newest-first, collapsing consecutive duplicates (AC1)", () => {
+test("records shared history newest-first, collapsing consecutive duplicates (AC1)", () => {
   installStorage();
-  rememberComposerInput("s1", snap("a"));
-  rememberComposerInput("s1", snap("b"));
-  rememberComposerInput("s1", snap("b"));
-  assert.deepEqual(texts("s1"), ["b", "a"]);
+  rememberComposerInput(snap("a"));
+  rememberComposerInput(snap("b"));
+  rememberComposerInput(snap("b"));
+  assert.deepEqual(texts(), ["b", "a"]);
 });
 
 test("local file history restores path, size and reference metadata without a source snapshot", () => {
@@ -85,11 +84,11 @@ test("local file history restores path, size and reference metadata without a so
     path: "/synthetic/unavailable-large-file.bin", name: "large-file.bin", kind: "file",
     size: 67108865, localReference: "11111111-2222-4333-8444-555555555555", token: "\ue001",
   };
-  rememberComposerInput("source", snap("Inspect \ue001", [reference]));
-  assert.deepEqual(loadComposerInputHistory("source")[0].fileReferences, [reference]);
-  const stored = JSON.parse(storage.get(KEY)).sessions[0].entries[0].fileReferences[0];
+  rememberComposerInput(snap("Inspect \ue001", [reference]));
+  assert.deepEqual(loadComposerInputHistory()[0].fileReferences, [reference]);
+  const stored = JSON.parse(storage.get(KEY)).entries[0].fileReferences[0];
   assert.deepEqual(stored, reference, "history stores only the live reference metadata");
-  const harness = createHarness("store", { sessionId: "source" });
+  const harness = createHarness("store");
   harness.run("older", { draftEmpty: true });
   assert.deepEqual(harness.state.applied[0].references, [{ ...reference, attached: true }]);
 });
@@ -100,60 +99,72 @@ test("input recall preserves line selections alongside local disk references", (
     { path: "/project/gpt.py", name: "gpt.py", kind: "file", token: "\ue001", lineRange: { start: 85, end: 86 } },
     { path: "/outside/large.bin", name: "large.bin", kind: "file", token: "\ue002", size: 67108865, localReference: "11111111-2222-4333-8444-555555555555" },
   ];
-  rememberComposerInput("source", snap("Compare \ue001 and \ue002", references));
-  assert.deepEqual(loadComposerInputHistory("source")[0].fileReferences, references);
-  const harness = createHarness("store", { sessionId: "source" });
+  rememberComposerInput(snap("Compare \ue001 and \ue002", references));
+  assert.deepEqual(loadComposerInputHistory()[0].fileReferences, references);
+  const harness = createHarness("store");
   harness.run("older", { draftEmpty: true });
   assert.deepEqual(harness.state.applied[0].references, references.map(row => ({ ...row, attached: true })));
 });
 
-test("a conversation never recalls another conversation's prompts (AC1)", () => {
+test("shared history recalls prompts from every conversation and the empty home (AC1)", () => {
   installStorage();
-  rememberComposerInput("s1", snap("from A"));
-  rememberComposerInput("s2", snap("from B", [{ path: "C:\\w\\b.ts", name: "b.ts" }]));
-  assert.deepEqual(texts("s1"), ["from A"]);
-  assert.deepEqual(texts("s2"), ["from B"]);
-  assert.deepEqual(texts("s3"), []);
-  assert.deepEqual(texts(""), []);
-  // The same text in another conversation is its own entry, not a duplicate.
-  rememberComposerInput("s2", snap("from A"));
-  assert.deepEqual(texts("s2"), ["from A", "from B"]);
+  assert.deepEqual(texts(), []);
+  rememberComposerInput(snap("from A"));
+  rememberComposerInput(snap("from B", [{ path: "C:\\w\\b.ts", name: "b.ts" }]));
+  assert.deepEqual(texts(), ["from B", "from A"]);
+  // The same text later is its own entry; only consecutive duplicates collapse.
+  rememberComposerInput(snap("from A"));
+  assert.deepEqual(texts(), ["from A", "from B", "from A"]);
 });
 
-test("skips empty submissions and caps one conversation's history (AC1)", () => {
+test("skips empty submissions and caps the shared history (AC1)", () => {
   installStorage();
-  rememberComposerInput("s1", snap("   "));
-  assert.equal(loadComposerInputHistory("s1").length, 0);
+  rememberComposerInput(snap("   "));
+  assert.equal(loadComposerInputHistory().length, 0);
   for (let i = 0; i < COMPOSER_INPUT_HISTORY_MAX + 5; i += 1) {
-    rememberComposerInput("s1", snap(`m${i}`));
+    rememberComposerInput(snap(`m${i}`));
   }
-  const history = loadComposerInputHistory("s1");
+  const history = loadComposerInputHistory();
   assert.equal(history.length, COMPOSER_INPUT_HISTORY_MAX);
   assert.equal(history[0].text, `m${COMPOSER_INPUT_HISTORY_MAX + 4}`);
 });
 
-test("keeps a bounded number of conversations, newest written first (AC7)", () => {
-  installStorage();
-  for (let i = 0; i < COMPOSER_INPUT_HISTORY_SESSIONS_MAX; i += 1) {
-    rememberComposerInput(`s${i}`, snap(`m${i}`));
-  }
-  // Re-writing the oldest conversation moves it to the front of the retention
-  // order, so `s1` survives and the last-written conversation is dropped.
-  rememberComposerInput("s0", snap("again"));
-  rememberComposerInput(`s${COMPOSER_INPUT_HISTORY_SESSIONS_MAX}`, snap("newest session"));
-  assert.deepEqual(texts("s0"), ["again", "m0"]);
-  assert.deepEqual(texts("s1"), []);
-  assert.deepEqual(texts(`s${COMPOSER_INPUT_HISTORY_SESSIONS_MAX}`), ["newest session"]);
+test("legacy per-conversation buckets merge into the shared history (AC7)", () => {
+  const data = installStorage();
+  data.set(
+    KEY,
+    JSON.stringify({
+      sessions: [
+        { sessionId: "s2", entries: [{ text: "from B", fileReferences: [] }] },
+        { sessionId: "s1", entries: [{ text: "from A", fileReferences: [] }] },
+        { sessionId: "", entries: [{ text: "dropped", fileReferences: [] }] },
+        { entries: [{ text: "dropped too", fileReferences: [] }] },
+      ],
+    }),
+  );
+  assert.deepEqual(texts(), ["from B", "from A"]);
+  rememberComposerInput(snap("newest"));
+  assert.deepEqual(texts(), ["newest", "from B", "from A"]);
+  assert.ok(Array.isArray(JSON.parse(data.get(KEY)).entries), "writes the shared shape");
 });
 
 test("corrupted or blocked storage yields an empty history (AC7)", () => {
   const data = installStorage();
   data.set(KEY, "{not json");
-  assert.deepEqual(loadComposerInputHistory("s1"), []);
+  assert.deepEqual(loadComposerInputHistory(), []);
   data.set(KEY, JSON.stringify({ sessions: "nope" }));
-  assert.deepEqual(loadComposerInputHistory("s1"), []);
+  assert.deepEqual(loadComposerInputHistory(), []);
   data.set(KEY, JSON.stringify([{ text: "legacy array shape" }]));
-  assert.deepEqual(loadComposerInputHistory("s1"), []);
+  assert.deepEqual(loadComposerInputHistory(), []);
+  data.set(KEY, JSON.stringify({ entries: "nope" }));
+  assert.deepEqual(loadComposerInputHistory(), []);
+  data.set(
+    KEY,
+    JSON.stringify({
+      entries: [{ text: 1 }, { text: "ok", fileReferences: [] }],
+    }),
+  );
+  assert.deepEqual(texts(), ["ok"]);
   data.set(
     KEY,
     JSON.stringify({
@@ -164,11 +175,11 @@ test("corrupted or blocked storage yields an empty history (AC7)", () => {
       ],
     }),
   );
-  assert.deepEqual(texts("s1"), ["ok"]);
+  assert.deepEqual(texts(), ["ok"]);
   delete globalThis.localStorage;
-  assert.deepEqual(loadComposerInputHistory("s1"), []);
+  assert.deepEqual(loadComposerInputHistory(), []);
   installStorage({ failWrites: true });
-  assert.doesNotThrow(() => rememberComposerInput("s1", snap("x")));
+  assert.doesNotThrow(() => rememberComposerInput(snap("x")));
 });
 
 test("browse index walks older, clamps, and unwinds (AC2)", () => {
@@ -214,12 +225,12 @@ test("an unsent draft and an edited entry keep the arrows native (AC3, AC4)", ()
   );
 });
 
-test("recall walks this conversation's history and unwinds to empty (AC2)", () => {
+test("recall walks the shared history and unwinds to empty (AC2)", () => {
   installStorage();
-  rememberComposerInput("s1", snap("m1"));
-  rememberComposerInput("s1", snap("m2"));
-  rememberComposerInput("s1", snap("m3"));
-  const { state, run } = createHarness("store", { sessionId: "s1" });
+  rememberComposerInput(snap("m1"));
+  rememberComposerInput(snap("m2"));
+  rememberComposerInput(snap("m3"));
+  const { state, run } = createHarness("store");
   run("older", { draftEmpty: true });
   run("older", { draftEmpty: false });
   run("older", { draftEmpty: false });
@@ -299,7 +310,7 @@ test("accepted history uses sendPrompt's materialized session, not later global 
   assert.match(source, /let acceptedSessionId = activeSessionId \?\? undefined;/);
   assert.match(source, /const captureAcceptedSession = \(sessionId: string\) => \{\s*acceptedSessionId = sessionId;/);
   assert.match(source, /activeSessionId \?\? undefined,\s*captureAcceptedSession/);
-  assert.match(source, /if \(acceptedSessionId\) recordHistory\?\.\(submittedDraft, acceptedSessionId\);/);
+  assert.match(source, /if \(acceptedSessionId\) recordHistory\?\.\(submittedDraft\);/);
   assert.match(
     source,
     /const accepted = await submitWithLatestDraftRestore\(\s*submittedDraftKey,[\s\S]*?\(\) => draft\.restoreDraftForKey\(submittedDraftKey, submittedDraft\),\s*\);\s*if \(accepted\) remember\(\);/,
@@ -342,7 +353,7 @@ test("the composer wires recall, its exits, and the record point (AC3)", async (
   const hook = await readComposerModule("hooks/useComposerInputHistory.ts");
   // The behaviour under test above is the one the hook actually runs.
   assert.match(hook, /runHistoryStep\(\{/);
-  assert.match(hook, /loadHistory: \(\) => loadComposerInputHistory\(referenceSessionId\)/);
+  assert.match(hook, /loadHistory: \(\) => loadComposerInputHistory\(\)/);
   assert.match(hook, /draft\.draftRevision\(draftKey\) !== appliedRevisionRef\.current/);
   assert.match(hook, /useEffect\(\(\) => \{\s*exitBrowsing\(\);\s*\}, \[draftKey\]\);/);
   assert.match(composer, /onInput=\{\(source, caret, composing\) => \{\s*inputHistory\.exitBrowsing\(\);/);

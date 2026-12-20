@@ -90,7 +90,7 @@ function Fixture({ agentsEnabled, agentMode = "agent" }) {
     modelReady: true, sendBlocked: false, pasting: false, activeFileReferences: draft.activeFileReferences,
     t: key => key, invalidateComposerTransforms: noop, queuedPrompts: [], showToast: noop,
     sendPrompt: async (content, snapshot) => { sent = { content, snapshot }; return true; },
-    recordHistory: (snapshot, id) => rememberComposerInput(id, snapshot),
+    recordHistory: (snapshot) => rememberComposerInput(snapshot),
   });
   return <>
     <ComposerInput inputRef={draft.ref} value={draft.value} placeholderText="" placeholderKey="fixture"
@@ -272,7 +272,7 @@ window.agentMentionProbe = async () => {
   await until(() => sent && !draft.value, "submission did not leave the editor");
   check(sent.content === "please /skill:plugin/review changes", "incorrect send payload");
   check(!promptAttachmentsFromDraft(sent.snapshot.fileReferences).length, "Skill traveled as an attachment");
-  const [entry] = loadComposerInputHistory("s1");
+  const [entry] = loadComposerInputHistory();
   draft.restoreDraftForKey("s1", entry);
   await settle();
   check(skill()?.title === "/skill:plugin/review" && prompt() === sent.content, "history lost the Skill node");

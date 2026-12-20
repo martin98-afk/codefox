@@ -36,7 +36,7 @@ type UseComposerSubmitOptions = {
   queuedPrompts: readonly QueuedPrompt[];
   showToast: AppState["showToast"];
   /** Record an accepted submission for ArrowUp recall. */
-  recordHistory?: (snapshot: ComposerDraftSnapshot, sessionId: string) => void;
+  recordHistory?: (snapshot: ComposerDraftSnapshot) => void;
   draft: Pick<
     ComposerDraftController,
     | "ref"
@@ -106,7 +106,7 @@ export function useComposerSubmit({
     // is resolved after the submission materialized it.
     let acceptedSessionId = activeSessionId ?? undefined;
     const remember = () => {
-      if (acceptedSessionId) recordHistory?.(submittedDraft, acceptedSessionId);
+      if (acceptedSessionId) recordHistory?.(submittedDraft);
     };
     const captureAcceptedSession = (sessionId: string) => {
       acceptedSessionId = sessionId;
