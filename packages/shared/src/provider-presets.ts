@@ -120,6 +120,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: OPENCODE_GO_BASE_URL,
     apiStyle: OPENCODE_GO_API_STYLE,
     labelKey: "settings.apiStyleOpenCodeGo",
+    apiKeyUrl: "https://opencode.ai/auth",
   },
   {
     id: "zai",
@@ -128,6 +129,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.z.ai/api/paas/v4",
     apiStyle: "chat_completions",
     labelKey: "settings.presetZaiApi",
+    apiKeyUrl: "https://z.ai/manage-apikey/apikey-list",
     zhipuCompat: true,
   },
   {
@@ -137,6 +139,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.z.ai/api/coding/paas/v4",
     apiStyle: "chat_completions",
     labelKey: "settings.presetZaiCodingPlan",
+    apiKeyUrl: "https://z.ai/manage-apikey/apikey-list",
     zhipuCompat: true,
   },
   {
@@ -256,6 +259,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://api.kimi.com/coding/v1",
     apiStyle: "anthropic_messages",
     labelKey: "settings.presetKimiCoding",
+    apiKeyUrl: "https://platform.moonshot.cn/console/api-keys",
     aliases: ["kimi-coding", "kimi"],
   },
   {
@@ -337,6 +341,7 @@ export const NAMED_ENDPOINT_PRESETS: readonly NamedEndpointPreset[] = [
     baseUrl: "https://opencode.ai/zen/v1",
     apiStyle: "chat_completions",
     labelKey: "settings.presetOpenCodeZen",
+    apiKeyUrl: "https://opencode.ai/auth",
     aliases: ["opencode-zen"],
   },
   {

@@ -60,4 +60,5 @@ test("the key link opens the external console page and presets carry their URLs"
   assert.match(presets, /apiKeyUrl\?: string;/);
   assert.match(presets, /apiKeyUrl: "https:\/\/platform\.deepseek\.com\/api_keys"/);
   assert.match(presets, /apiKeyUrl: "https:\/\/open\.bigmodel\.cn\/apikey\/platform"/);
+  assert.match(presets, /labelKey: "settings\.apiStyleOpenCodeGo",\n\s+apiKeyUrl: "https:\/\/opencode\.ai\/auth"/);
 });

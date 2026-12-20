@@ -16,6 +16,12 @@ test("provider setup switches inline inside the settings page instead of a float
   assert.match(dialog, /if \(inline\) \{[\s\S]*?className="provider-setup-inline"[\s\S]*?role="region"/);
 });
 
+test("the inline setup panel owns a viewport-bounded scroll area", async () => {
+  const css = await read("../src/styles/model-config.css");
+  assert.match(css, /\.provider-setup-inline\s*\{[^}]*max-height:/s);
+  assert.match(css, /\.provider-setup-inline\s*\{[^}]*overflow-y:\s*auto/s);
+});
+
 test("DriFox provider artwork is injected for the built-in presets", async () => {
   const monogram = await read("../src/components/settings/ServiceMonogram.tsx");
   assert.match(monogram, /assets\/providers\/codebuddy\.svg/);
