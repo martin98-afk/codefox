@@ -85,6 +85,7 @@ export function useComposerModelMenu({
   const [sectionStep, setSectionStep] = useState(0);
   const [query, setQuery] = useState("");
   const [modelHighlight, setModelHighlight] = useState(-1);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
   const modelSearchRef = useRef<HTMLInputElement>(null);
   const modelListRef = useRef<HTMLDivElement>(null);
   const thinkingConfigRef = useRef({
@@ -216,22 +217,16 @@ export function useComposerModelMenu({
     recentEntries.length > 0 ? RECENT_MODEL_SECTION : (selectedProviderSection ?? sections[0]?.id ?? null);
   const activeSection =
     section && sections.some((candidate) => candidate.id === section) ? section : defaultSection;
-  const visibleRecents = useMemo(
-    () => (!searching && activeSection === RECENT_MODEL_SECTION ? recentEntries : []),
-    [activeSection, recentEntries, searching],
-  );
-  const visibleGroups = useMemo(
-    () => searching
-      ? filteredModelGroups
-      : modelGroups.filter((group) => providerModelSection(group.provider.id) === activeSection),
-    [activeSection, filteredModelGroups, modelGroups, searching],
-  );
+  // DriFox-style single list: every matching model is in one scroll, and
+  // keyboard navigation follows the visible rows (search expands collapsed groups).
   const flatModels = useMemo(
     () =>
-      [...visibleRecents, ...visibleGroups.flatMap((group) =>
-        group.models.map((model) => ({ provider: group.provider, model })),
-      )],
-    [visibleGroups, visibleRecents],
+      filteredModelGroups.flatMap((group) =>
+        !searching && collapsedGroups.has(group.provider.id)
+          ? []
+          : group.models.map((model) => ({ provider: group.provider, model })),
+      ),
+    [collapsedGroups, filteredModelGroups, searching],
   );
   const flatModelsKey = useMemo(
     () => flatModels.map((entry) => `${entry.provider.id}:${entry.model.modelId}`).join("|"),
@@ -267,6 +262,7 @@ export function useComposerModelMenu({
     setSectionStep(0);
     setQuery("");
     setModelHighlight(-1);
+    setCollapsedGroups((current) => (current.size ? new Set() : current));
   }, [open]);
   useEffect(() => {
     thinkingQueueRef.current?.invalidate();
@@ -284,6 +280,15 @@ export function useComposerModelMenu({
       ?.querySelector(`[data-model-index="${modelHighlight}"]`)
       ?.scrollIntoView({ block: "nearest" });
   }, [modelHighlight, open]);
+
+  const toggleProviderGroup = (providerId: string) => {
+    setCollapsedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(providerId)) next.delete(providerId);
+      else next.add(providerId);
+      return next;
+    });
+  };
 
   const selectModel = async (candidate: ProviderPublic, nextModelId: string) => {
     const clickedSessionId = activeSessionId;
@@ -415,8 +420,10 @@ export function useComposerModelMenu({
     setModelHighlight,
     modelSearchRef,
     modelListRef,
-    modelGroups: visibleGroups,
-    recentEntries: visibleRecents,
+    modelGroups: filteredModelGroups,
+    recentEntries,
+    collapsedGroups,
+    toggleProviderGroup,
     flatModels,
     thinkingMenuLevels,
     selectModel,

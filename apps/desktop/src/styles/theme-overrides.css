@@ -170,13 +170,14 @@
 /* Footer Settings entry: a labelled row on the sidebar's 32px control line. */
 .footer-settings {
   display: inline-flex;
+  width: 32px;
   min-width: 0;
   height: 32px;
-  flex: 0 1 auto;
+  flex: 0 0 32px;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
   border-radius: var(--radius-md);
-  padding: 0 10px 0 8px;
+  padding: 0;
   color: var(--ds-text-secondary);
   font-size: var(--text-md);
   line-height: var(--leading-none);
@@ -366,3 +367,280 @@
 .composer-plus-sep {
   height: 6px;
 }
+
+/* ── DriFox-style bottom-left account/menu row ─────────────────────────── */
+.footer-account {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.footer-account-trigger {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius-md);
+  padding: 0 8px 0 6px;
+  color: var(--ds-text-secondary);
+  text-align: left;
+  transition: background var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.footer-account-trigger:hover,
+.footer-account-trigger.active {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.footer-account-avatar {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--ds-bg-chip);
+}
+
+.footer-account-avatar img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.footer-account-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.footer-account-name {
+  overflow: hidden;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer-account-version {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+}
+
+.sidebar-account-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: min(268px, calc(100vw - 24px));
+  padding: 10px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--ds-bg-elevated-opaque);
+  color: var(--ds-text-primary);
+  box-shadow: var(--ds-shadow-dialog);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sidebar-account-menu.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  animation: composer-menu-in var(--motion-duration-normal) var(--motion-ease-out);
+  transform-origin: bottom left;
+}
+
+.sidebar-account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-account-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 10px;
+}
+
+.sidebar-account-head-avatar {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--ds-bg-chip);
+}
+
+.sidebar-account-head-avatar img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.sidebar-account-head-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-account-head-name {
+  overflow: hidden;
+  color: var(--ds-text-primary);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-account-head-version {
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-tight);
+}
+
+.sidebar-account-quick,
+.sidebar-account-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sidebar-account-sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--ds-border-subtle);
+}
+
+.sidebar-account-row {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0 8px;
+  background: transparent;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  text-align: left;
+}
+
+button.sidebar-account-row {
+  cursor: pointer;
+  transition: background var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+button.sidebar-account-row:hover {
+  background: var(--ds-bg-hover);
+}
+
+.sidebar-account-row > svg:first-child {
+  flex: 0 0 auto;
+  color: var(--ds-text-secondary);
+}
+
+.sidebar-account-row > svg:last-child {
+  flex: 0 0 auto;
+  color: var(--ds-text-muted);
+}
+
+.sidebar-account-row-label {
+  display: inline-flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.sidebar-account-row-label svg {
+  flex: 0 0 auto;
+  color: var(--ds-text-secondary);
+}
+
+.sidebar-account-row-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-account-row-value {
+  flex: 0 0 auto;
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sidebar-account-row.has-update .sidebar-account-row-value {
+  color: var(--ds-accent);
+}
+
+.sidebar-account-theme-modes {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  background: var(--ds-bg-chip);
+}
+
+.sidebar-account-theme-mode {
+  display: inline-flex;
+  width: 28px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--ds-text-muted);
+  cursor: pointer;
+  transition: background var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.sidebar-account-theme-mode:hover {
+  color: var(--ds-text-primary);
+}
+
+.sidebar-account-theme-mode[aria-pressed="true"] {
+  background: var(--ds-bg-elevated-opaque);
+  color: var(--ds-text-primary);
+  box-shadow: 0 1px 3px color-mix(in oklab, var(--ds-text-primary) 16%, transparent);
+}
+

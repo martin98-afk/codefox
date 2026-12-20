@@ -31,16 +31,35 @@ test("the sidebar footer is an action bar, not a fabricated identity", () => {
   }
 });
 
-test("footer keeps only Settings and the version chip", () => {
+test("footer row opens the menu on the left and enters Settings on the right", () => {
   assert.deepEqual(
     [...footerSource.matchAll(/data-nav="([^"]+)"/g)].map((match) => match[1]),
-    ["settings", "build"],
+    ["account", "build", "settings"],
   );
-  // Settings is a labelled entry that opens the Settings dialog.
-  assert.match(footerSource, /className=\{cx\("footer-settings", settingsOpen && "active"\)\}/);
+  // Left side is one full-height trigger that opens the account/menu popover.
+  assert.match(footerSource, /className=\{cx\("footer-account-trigger", menuOpen && "active"\)\}/);
   assert.match(footerSource, /aria-haspopup="dialog"/);
-  assert.match(footerSource, /onClick=\{\(\) => openSettings\(\)\}/);
+  assert.match(footerSource, /aria-expanded=\{menuOpen\}/);
+  assert.match(footerSource, /menuClassName="sidebar-account-menu"/);
+  assert.match(footerSource, /align="start"/);
+  assert.match(footerSource, /setMenuOpen\(\(open\) => !open\)/);
+  // Right button enters Settings directly and keeps the settings dialog contract.
+  assert.match(footerSource, /className=\{cx\("footer-settings", settingsOpen && "active"\)\}/);
+  assert.match(footerSource, /openSettings\(\);/);
   assert.match(footerSource, /t\("nav\.settings"\)/);
+  // The popup carries the DriFox quick controls against real CodeFox actions.
+  assert.match(footerSource, /saveSettings\(\{ theme: id \}\)/);
+  assert.match(footerSource, /\.setWindowAlwaysOnTop\(true\)/);
+  assert.match(footerSource, /\.setWindowAlwaysOnTop\(next\)/);
+  assert.match(footerSource, /openSettings\("appearance"\)/);
+  assert.match(footerSource, /openSettings\("sync"\)/);
+  assert.match(footerSource, /usePluginBrowseState\.getState\(\)\.setTab\("installed"\)/);
+  assert.match(footerSource, /useAppStore\.getState\(\)\.setPage\("plugins"\)/);
+  assert.match(footerSource, /api\.openFeedback\(\)/);
+  assert.match(footerSource, /api\.updatesCheck\(\)/);
+  assert.match(footerSource, /t\("nav\.appearanceMode"\)/);
+  assert.match(footerSource, /t\("nav\.alwaysOnTop"\)/);
+  assert.match(footerSource, /t\("nav\.helpFeedback"\)/);
   // The notification entry is gone from the sidebar (issue #2431).
   assert.doesNotMatch(sidebarSource, /NotificationCenter/);
   // Logs live in Settings → About; the footer stays down to daily controls.

@@ -522,6 +522,8 @@ export const IPC = {
       "pi-desktop/window/setWorkPanelReservation",
     windowSetWorkPanelChatWidth: "pi-desktop/window/setWorkPanelChatWidth",
     windowSetBackgroundColor: "pi-desktop/window/setBackgroundColor",
+    /** Keep the main window above other application windows. */
+    windowSetAlwaysOnTop: "pi-desktop/window/setAlwaysOnTop",
     windowControl: "pi-desktop/window/control",
     closeBehaviorGet: "pi-desktop/window/closeBehavior/get",
     closeBehaviorSet: "pi-desktop/window/closeBehavior/set",

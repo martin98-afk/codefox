@@ -106,11 +106,15 @@
 .composer-model-thinking-menu {
   z-index: 60;
   /*
-    Wide enough for a full model row plus six reasoning stops under the slider;
-    narrower values ellipsized the "medium" label into "medi…".
+    DriFox-style model sheet: fixed column header, collapsible provider groups,
+    and a footer search field. Width is chosen for the price/capability columns.
   */
-  width: min(320px, calc(100vw - 24px));
-  padding: 6px;
+  display: flex;
+  width: min(620px, calc(100vw - 24px));
+  max-height: min(520px, calc(100vh - 92px));
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
   border-radius: var(--radius-lg);
 }
 
@@ -124,7 +128,7 @@
    surface feels anchored rather than popping in. */
 .composer-model-thinking-menu.is-open {
   animation: composer-menu-in var(--motion-duration-normal) var(--motion-ease-out);
-  transform-origin: bottom right;
+  transform-origin: bottom left;
 }
 
 .composer-model-thinking-chip {
@@ -1002,3 +1006,446 @@
   flex: 0 0 auto;
   margin-left: auto;
 }
+
+/* ── DriFox-style model picker sheet ─────────────────────────────────────── */
+.composer-model-picker-root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.composer-model-picker {
+  --picker-cost: 50px;
+  --picker-caps: 84px;
+  --picker-tail: 26px;
+  --picker-pad: 14px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.composer-model-picker-head,
+.composer-model-picker-row {
+  display: grid;
+  align-items: center;
+  column-gap: 4px;
+  grid-template-columns:
+    minmax(0, 1fr)
+    var(--picker-cost)
+    var(--picker-cost)
+    58px
+    var(--picker-caps)
+    var(--picker-tail);
+  padding: 0 var(--picker-pad);
+}
+
+.composer-model-picker-head {
+  flex: none;
+  height: 38px;
+  /* Keep the fixed columns aligned with rows beside a stable scrollbar gutter. */
+  padding-right: calc(var(--picker-pad) + 9px);
+  border-bottom: 1px solid var(--ds-border-subtle);
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs);
+}
+
+.composer-model-picker-title-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.composer-model-picker-title {
+  color: var(--ds-text-primary);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.composer-model-picker-count {
+  padding: 1px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--ds-tile-hover);
+  color: var(--ds-text-muted);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.composer-model-picker-unit {
+  margin-left: auto;
+  padding-right: 4px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-2xs);
+  white-space: nowrap;
+}
+
+.composer-model-picker-col {
+  overflow: hidden;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.composer-model-picker-col.is-caps {
+  padding-right: 4px;
+}
+
+.composer-model-picker-close {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  border-radius: var(--radius-2xs);
+  color: var(--ds-text-muted);
+  cursor: pointer;
+}
+
+.composer-model-picker-close:hover,
+.composer-model-picker-close:focus-visible {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.composer-model-picker-body {
+  flex: 1;
+  min-height: 0;
+  max-height: min(368px, calc(100vh - 210px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 2px 0 4px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.composer-model-picker-provider {
+  display: block;
+}
+
+.composer-model-picker-provider-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px var(--picker-pad) 2px;
+  background: var(--ds-bg-elevated-opaque);
+}
+
+.composer-model-picker-provider-fold {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-tight);
+  text-align: left;
+  cursor: pointer;
+}
+
+.composer-model-picker-provider-fold:hover {
+  background: var(--ds-bg-hover);
+  color: var(--ds-accent);
+}
+
+.composer-model-picker-chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--ds-text-muted);
+  transition: transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.composer-model-picker-chevron[data-collapsed="true"] {
+  transform: rotate(-90deg);
+}
+
+.composer-model-picker-provider-icon {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  background: color-mix(in oklab, var(--ds-accent) 12%, transparent);
+  color: var(--ds-accent);
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.composer-model-picker-provider-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-model-picker-provider-count {
+  margin-left: auto;
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.composer-model-picker-provider-edit {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-xs);
+  color: var(--ds-text-muted);
+  cursor: pointer;
+}
+
+.composer-model-picker-provider-edit:hover,
+.composer-model-picker-provider-edit:focus-visible {
+  background: var(--ds-bg-hover);
+  color: var(--ds-accent);
+}
+
+.composer-model-picker-row {
+  width: 100%;
+  min-height: 30px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-compact);
+  text-align: left;
+  cursor: pointer;
+}
+
+.composer-model-picker-row:hover,
+.composer-model-picker-row.kb-active {
+  background: var(--ds-bg-hover);
+}
+
+.composer-model-picker-row.active {
+  background: color-mix(in oklab, var(--ds-accent) 10%, transparent);
+  color: var(--ds-accent);
+}
+
+.composer-model-picker-row.active .composer-model-picker-price,
+.composer-model-picker-row.active .composer-model-picker-caps {
+  color: var(--ds-accent);
+}
+
+.composer-model-picker-cell-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.composer-model-check-slot {
+  display: inline-flex;
+  width: 16px;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-accent);
+}
+
+.composer-model-picker-row .composer-model-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-model-picker-row.active .composer-model-label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.composer-model-picker-price {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-model-picker-caps {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-right: 4px;
+  color: var(--ds-text-muted);
+}
+
+.composer-model-picker-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.composer-model-picker-badge.is-think {
+  color: var(--ds-text-secondary);
+}
+
+.composer-model-picker-badge.is-effort {
+  color: var(--ds-accent);
+}
+
+.composer-model-picker-badge.is-vision {
+  color: #2ecc71;
+}
+
+.composer-model-picker-tail {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ds-text-faint);
+}
+
+.composer-model-picker-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+}
+
+.composer-model-picker-empty {
+  padding: 24px 12px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.composer-model-picker-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px var(--picker-pad);
+  border-top: 1px solid var(--ds-border-subtle);
+  background: var(--ds-tile);
+}
+
+.composer-model-picker-action {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-elevated-opaque);
+  color: var(--ds-text-secondary);
+  cursor: pointer;
+}
+
+.composer-model-picker-action:hover,
+.composer-model-picker-action:focus-visible {
+  background: var(--ds-bg-hover);
+  color: var(--ds-accent);
+}
+
+.composer-model-picker-search {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--ds-bg-elevated-opaque);
+  color: var(--ds-text-muted);
+}
+
+.composer-model-picker-search:focus-within {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ds-accent) 16%, transparent);
+  color: var(--ds-accent);
+}
+
+.composer-model-picker-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.composer-model-picker-search input::placeholder {
+  color: var(--ds-text-faint);
+}
+
+@media (max-width: 520px) {
+  .composer-model-picker {
+    --picker-cost: 40px;
+    --picker-caps: 0px;
+    --picker-tail: 22px;
+    --picker-pad: 10px;
+  }
+
+  .composer-model-picker-col.is-caps,
+  .composer-model-picker-caps {
+    display: none;
+  }
+}
+
+/* Click-to-cycle thinking strength badge beside the model trigger. */
+.composer-model-effort-cycle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.composer-model-effort-badge {
+  display: inline-flex;
+  min-height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--ds-accent) 14%, transparent);
+  color: var(--ds-accent);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-none);
+  white-space: nowrap;
+  transition: background var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.composer-model-effort-cycle:hover .composer-model-effort-badge {
+  background: color-mix(in oklab, var(--ds-accent) 22%, transparent);
+}
+
+.composer-model-effort-badge[data-level="omit"],
+.composer-model-effort-badge[data-level="off"] {
+  background: var(--ds-bg-chip);
+  color: var(--ds-text-secondary);
+}
+

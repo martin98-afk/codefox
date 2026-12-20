@@ -52,7 +52,7 @@ test("home sidebar exposes only the supported destination entries", async () => 
   );
   assert.deepEqual(
     [...footer.matchAll(/data-nav="([^"]+)"/g)].map((match) => match[1]),
-    ["settings", "build"],
+    ["account", "build", "settings"],
   );
   assert.match(primary, /t\("nav\.pluginMarket"\)/);
   assert.match(primary, /usePluginBrowseState\.getState\(\)\.setTab\("market"\)/);

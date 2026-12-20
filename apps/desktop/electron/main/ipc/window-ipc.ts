@@ -217,6 +217,19 @@ export function registerWindowIpc({
     };
   });
 
+  handle(IPC.invoke.windowSetAlwaysOnTop, async (input: unknown = {}) => {
+    const enabled =
+      typeof input === "object" &&
+      input !== null &&
+      (input as { enabled?: unknown }).enabled === true;
+    const mainWindow = getMainWindow();
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      throw new Error("main window unavailable");
+    }
+    mainWindow.setAlwaysOnTop(enabled, enabled ? "floating" : "normal");
+    return { alwaysOnTop: mainWindow.isAlwaysOnTop() };
+  });
+
   handle(IPC.invoke.closeBehaviorGet, async () => ({
     behavior: getCloseBehavior(),
     supported: process.platform !== "darwin",

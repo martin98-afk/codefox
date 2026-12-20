@@ -1915,6 +1915,8 @@ export const api = {
       IPC.invoke.windowControl,
       { action },
     ),
+  setWindowAlwaysOnTop: (enabled: boolean) =>
+    invoke<{ alwaysOnTop: boolean }>(IPC.invoke.windowSetAlwaysOnTop, { enabled }),
   getCloseBehavior: () =>
     invoke<{ behavior: CloseBehavior; supported: boolean }>(
       IPC.invoke.closeBehaviorGet,
