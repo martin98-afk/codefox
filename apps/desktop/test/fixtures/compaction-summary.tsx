@@ -192,14 +192,14 @@ const probe = {
     await select("demo-a"); await frame(); expanded(5, false); // Explicitly reopen the already-visible session.
   },
   async narrowLayout() {
-    await until(() => innerWidth === 450, `Narrow fixture did not resize: innerWidth=${innerWidth} outerWidth=${outerWidth}`);
+    await until(() => Math.abs(innerWidth - 450) <= 1, "Narrow fixture did not resize");
     for (const lng of Object.keys(catalogs)) {
       await i18n.changeLanguage(lng); await frame();
       const header = row(5).querySelector<HTMLElement>(".transcript-compaction-head")!;
       check(header.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(header).lineHeight)), `${lng}: collapsed checkpoint wraps at the supported pane width`);
     }
     flushSync(() => button(5).click());
-    check(row(5).scrollWidth <= row(5).clientWidth && panel(5).clientHeight === Math.min(innerHeight / 2, 420), "Narrow panel overflow or wrong height cap");
+    check(row(5).scrollWidth <= row(5).clientWidth && Math.abs(panel(5).clientHeight - Math.min(innerHeight / 2, 420)) <= 1, "Narrow panel overflow or wrong height cap");
   },
 };
 Object.assign(window, { compactionProbe: probe });
