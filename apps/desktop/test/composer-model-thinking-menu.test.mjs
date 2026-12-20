@@ -111,6 +111,9 @@ test("model groups use the account-aware display name", () => {
   assert.match(modelMenuSource, /providerSearchText: providerSearchText\(candidate\)/);
   assert.match(listSource, /\{group\.providerDisplayName\}/);
   assert.match(listSource, /aria-label=\{group\.providerDisplayName\}/);
+  assert.match(listSource, /import \{ ServiceMonogram \} from "\.\.\/\.\.\/\.\.\/components\/settings\/ServiceMonogram"/);
+  assert.match(listSource, /<ServiceMonogram name=\{group\.providerDisplayName\} \/>/);
+  assert.doesNotMatch(listSource, /providerInitial/);
 });
 
 test("Composer preserves aliases and marks capability icons", async () => {

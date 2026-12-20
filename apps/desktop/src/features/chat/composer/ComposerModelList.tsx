@@ -15,6 +15,7 @@ import {
   IconX,
 } from "../../../components/icons";
 import { Tooltip, TooltipButton } from "../../../components/ui";
+import { ServiceMonogram } from "../../../components/settings/ServiceMonogram";
 import {
   composerModelBadges,
   composerModelBinding,
@@ -44,12 +45,6 @@ function formatModelPrice(value: number | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
   if (value === 0) return "0";
   return Number(value.toFixed(4)).toString();
-}
-
-function providerInitial(name: string): string {
-  const trimmed = name.trim();
-  if (!trimmed) return "?";
-  return (Array.from(trimmed)[0] ?? "?").toUpperCase();
 }
 
 function ModelRow({ t, provider, model, index, highlighted, active, selectModel }: ModelRowProps) {
@@ -249,7 +244,7 @@ export function ComposerModelList({
                     <IconChevronDown size={13} />
                   </span>
                   <span className="composer-model-picker-provider-icon" aria-hidden="true">
-                    {providerInitial(group.providerDisplayName)}
+                    <ServiceMonogram name={group.providerDisplayName} />
                   </span>
                   <span className="composer-model-picker-provider-name">
                     {group.providerDisplayName}

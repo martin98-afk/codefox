@@ -1183,6 +1183,22 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.composer-model-picker-provider-icon .service-monogram {
+  width: 22px;
+  height: 22px;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: var(--text-2xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.composer-model-picker-provider-icon .service-monogram-img {
+  width: 16px;
+  height: 16px;
+}
+
 .composer-model-picker-provider-name {
   min-width: 0;
   overflow: hidden;
