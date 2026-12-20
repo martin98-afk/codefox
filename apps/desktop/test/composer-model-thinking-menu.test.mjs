@@ -16,7 +16,7 @@ const stylesSource = await loadStyles();
 test("model picker is one DriFox-style grouped sheet anchored from its left edge", () => {
   assert.doesNotMatch(composerSource, /ComposerMenuView|composer-menu-back|showView|otherModelsExpanded/);
   assert.match(pickerSource, /<ComposerModelList/);
-  assert.match(pickerSource, /menuClassName="composer-model-menu composer-model-thinking-menu"/);
+  assert.match(pickerSource, /menuClassName=\{\`composer-model-menu composer-model-thinking-menu \$\{showParams \? "is-params" : ""\}\`\}/);
   assert.match(pickerSource, /align="start"/);
   assert.doesNotMatch(pickerSource, /has-rail|composer-model-rail|showSectionRail \?/);
   assert.doesNotMatch(listSource, /composer-model-rail|composer-model-pane/);
@@ -152,11 +152,49 @@ test("a model row stays on one line and truncates a name that outgrows it", () =
 test("the Composer model menu links to Models settings and closes on the way out", async () => {
   const toolbarSource = await readComposerModule("ComposerToolbar.tsx");
   assert.match(toolbarSource, /onOpenModelSettings=\{\(\) => useAppStore\.getState\(\)\.setSettingsTab\("agent"\)\}/);
-  assert.match(
-    pickerSource,
-    /onOpenModelSettings\s*\?\s*\(\) => \{\s*setOpen\(false\);\s*onOpenModelSettings\(\);\s*\}\s*:\s*undefined/,
-  );
+  assert.match(pickerSource, /useModelConfigRequest\.getState\(\)\.request\(target\)/);
+  assert.match(pickerSource, /const openModelSettingsWithRequest = \(target: ModelConfigRequestTarget\) =>/);
+  assert.match(pickerSource, /setOpen\(false\);[\s\S]*?onOpenModelSettings\(\)/);
   assert.match(listSource, /className="composer-model-picker-action"/);
-  assert.match(listSource, /t\("chat\.manageModels"\)/);
+  assert.match(listSource, /t\("settings\.modelParams"\)/);
   assert.match(listSource, /t\("settings\.addProvider"\)/);
+});
+
+test("footer new opens the provider list, edit opens that provider editor, sliders open model parameters", async () => {
+  const paramsSource = await readComposerModule("ComposerModelParameters.tsx");
+  const requestSource = await readFile(
+    new URL("../src/features/settings/model-config-request.ts", import.meta.url),
+    "utf8",
+  );
+  const modelConfigSource = await readFile(
+    new URL("../src/components/settings/ModelConfigPage.tsx", import.meta.url),
+    "utf8",
+  );
+  // Footer plus requests the provider list; sliders switch to the in-picker params page.
+  assert.match(pickerSource, /onAddProvider=\{[\s\S]*?openModelSettingsWithRequest\(\{ kind: "list" \}\)/);
+  assert.match(pickerSource, /onOpenModelParams=\{selectedEntry \? \(\) => setView\("params"\) : undefined\}/);
+  assert.match(listSource, /onClick=\{onAddProvider\}/);
+  assert.match(listSource, /onClick=\{onOpenModelParams\}/);
+  // The provider group edit pencil enters that exact provider's inline editor.
+  assert.match(listSource, /onClick=\{\(\) => onEditProvider\(group\.provider\)\}/);
+  assert.match(pickerSource, /kind: "edit", providerId: provider\.id/);
+  assert.match(requestSource, /export type ModelConfigRequestTarget/);
+  assert.match(requestSource, /\{ kind: "edit"; providerId: string \}/);
+  assert.match(modelConfigSource, /useModelConfigRequest/);
+  assert.match(modelConfigSource, /modelConfigRequest\.kind === "edit"/);
+  assert.match(modelConfigSource, /setSetupFor\(exists \? modelConfigRequest\.providerId : null\)/);
+  assert.match(modelConfigSource, /useModelConfigRequest\.getState\(\)\.clear\(\)/);
+  // Parameters page reuses the provider model configuration fields and auto-saves.
+  assert.match(pickerSource, /<ComposerModelParameters/);
+  assert.match(paramsSource, /ModelAdvancedSettings/);
+  assert.match(paramsSource, /binding=\{draft\}/);
+  assert.match(paramsSource, /updateBinding=\{updateBinding\}/);
+  assert.match(paramsSource, /\.updateProvider\(\{ id: currentProvider\.id, models \}\)/);
+  assert.match(paramsSource, /settings\.autoSaveHint/);
+  assert.match(paramsSource, /settings\.modelParams/);
+  assert.match(paramsSource, /settings\.back/);
+  assert.match(paramsSource, /dirtyRef\.current/);
+  assert.match(stylesSource, /\.composer-model-thinking-menu\.is-params\s*\{[\s\S]*?width:\s*min\(560px/);
+  assert.match(stylesSource, /\.composer-model-params-body\s*\{[\s\S]*?overflow-y:\s*auto/);
+  assert.match(stylesSource, /\.composer-model-params-back\s*\{[\s\S]*?transition:[^;]*var\(--motion-duration-fast\)/);
 });

@@ -143,9 +143,11 @@ export function ComposerModelList({
   t, query, setQuery, modelSearchRef, modelListRef,
   modelGroups, modelHighlight, setModelHighlight, selectedProviderId, selectedModelId, selectModel,
   searching, sections, activeSection, sectionStep, selectSection, showSectionRail, paneRows,
-  recentEntries, collapsedGroups, toggleProviderGroup, onOpenModelSettings, onClose,
+  recentEntries, collapsedGroups, toggleProviderGroup, onAddProvider, onOpenModelParams, onEditProvider, onClose,
 }: {
-  onOpenModelSettings?: () => void;
+  onAddProvider?: () => void;
+  onOpenModelParams?: () => void;
+  onEditProvider?: (provider: ProviderPublic) => void;
   onClose?: () => void;
   paneRows: number;
   recentEntries: Array<{ provider: ProviderPublic; model: ModelInfo }>;
@@ -236,13 +238,13 @@ export function ComposerModelList({
                     {group.models.length}
                   </span>
                 </button>
-                {onOpenModelSettings ? (
+                {onEditProvider ? (
                   <TooltipButton
                     type="button"
                     className="composer-model-picker-provider-edit"
                     tooltip={t("settings.editProvider")}
                     ariaLabel={`${t("settings.editProvider")} ${group.providerDisplayName}`}
-                    onClick={onOpenModelSettings}
+                    onClick={() => onEditProvider(group.provider)}
                   >
                     <IconPencil size={13} aria-hidden="true" />
                   </TooltipButton>
@@ -276,26 +278,30 @@ export function ComposerModelList({
         })}
       </div>
       <footer className="composer-model-picker-foot">
-        {onOpenModelSettings ? (
+        {onAddProvider || onOpenModelParams ? (
           <>
-            <TooltipButton
-              type="button"
-              className="composer-model-picker-action"
-              tooltip={t("settings.addProvider")}
-              ariaLabel={t("settings.addProvider")}
-              onClick={onOpenModelSettings}
-            >
-              <IconPlus size={14} aria-hidden="true" />
-            </TooltipButton>
-            <TooltipButton
-              type="button"
-              className="composer-model-picker-action"
-              tooltip={t("chat.manageModels")}
-              ariaLabel={t("chat.manageModels")}
-              onClick={onOpenModelSettings}
-            >
-              <IconSliders size={14} aria-hidden="true" />
-            </TooltipButton>
+            {onAddProvider ? (
+              <TooltipButton
+                type="button"
+                className="composer-model-picker-action"
+                tooltip={t("settings.addProvider")}
+                ariaLabel={t("settings.addProvider")}
+                onClick={onAddProvider}
+              >
+                <IconPlus size={14} aria-hidden="true" />
+              </TooltipButton>
+            ) : null}
+            {onOpenModelParams ? (
+              <TooltipButton
+                type="button"
+                className="composer-model-picker-action"
+                tooltip={t("settings.modelParams")}
+                ariaLabel={t("settings.modelParams")}
+                onClick={onOpenModelParams}
+              >
+                <IconSliders size={14} aria-hidden="true" />
+              </TooltipButton>
+            ) : null}
           </>
         ) : null}
         <label className="composer-model-picker-search">

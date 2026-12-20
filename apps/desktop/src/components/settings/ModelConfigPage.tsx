@@ -45,6 +45,7 @@ import { ImportToggleButton } from "../../features/settings/import-workbench";
 import { JevSettingsCard } from "./JevSettingsCard";
 import { JEV_SERVICE } from "./service-catalog";
 import { isPluginCatalogSetupForProvider } from "./provider-setup-mode";
+import { useModelConfigRequest } from "../../features/settings/model-config-request";
 
 type CatalogStatus = {
   loaded: boolean;
@@ -141,6 +142,22 @@ export function ModelConfigPage() {
     saveAccount,
   } = useVendorAccounts();
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
+  const modelConfigRequest = useModelConfigRequest((s) => s.target);
+
+  useEffect(() => {
+    if (!modelConfigRequest) return;
+    if (modelConfigRequest.kind === "edit") {
+      if (providers.length === 0) return;
+      const exists = providers.some((provider) => provider.id === modelConfigRequest.providerId);
+      setSetupFor(exists ? modelConfigRequest.providerId : null);
+    } else {
+      setSetupFor(null);
+    }
+    setCopyDraft(null);
+    setPluginCatalogSetup(null);
+    setJevSetup(false);
+    useModelConfigRequest.getState().clear();
+  }, [modelConfigRequest, providers]);
 
   useEffect(() => {
     void (async () => {

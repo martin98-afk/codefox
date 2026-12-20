@@ -420,6 +420,7 @@ export function useComposerModelMenu({
     setModelHighlight,
     modelSearchRef,
     modelListRef,
+    allModelGroups: modelGroups,
     modelGroups: filteredModelGroups,
     recentEntries,
     collapsedGroups,

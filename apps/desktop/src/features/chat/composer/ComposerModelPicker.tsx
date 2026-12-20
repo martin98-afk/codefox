@@ -1,9 +1,13 @@
 import type { TFunction } from "i18next";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import type { ModelBinding, ModelInfo, ProviderPublic } from "@pi-desktop/shared";
 import { ComposerModelList } from "./ComposerModelList";
+import { ComposerModelParameters } from "./ComposerModelParameters";
 import { AnchoredMenu } from "../../../components/settings/AnchoredMenu";
 import { IconBot, IconChevronDown, IconZap } from "../../../components/icons";
 import { TooltipButton } from "../../../components/ui";
+import { composerModelBinding, composerModelDisplayName, sameComposerModelId } from "../../../lib/composer-models";
+import { useModelConfigRequest, type ModelConfigRequestTarget } from "../../settings/model-config-request";
 import type { useComposerModelMenu } from "./hooks/useComposerModelMenu";
 
 type ModelMenuController = ReturnType<typeof useComposerModelMenu>;
@@ -33,6 +37,13 @@ export type ComposerModelPickerProps = {
   rootActions?: ReactNode;
   /** Opens the Models settings destination; omitted where Settings is the host. */
   onOpenModelSettings?: () => void;
+};
+
+type SelectedModelEntry = {
+  provider: ProviderPublic;
+  providerDisplayName: string;
+  model: ModelInfo;
+  binding: ModelBinding;
 };
 
 /** Model picker + click-to-cycle thinking badge, laid out after the DriFox composer. */
@@ -73,10 +84,41 @@ export function ComposerModelPicker({
     commitThinkingLevel,
     onMenuKeyDown,
   } = controller;
+  const [view, setView] = useState<"list" | "params">("list");
+  useEffect(() => {
+    if (!open) setView("list");
+  }, [open]);
+
+  const allGroups = controller.allModelGroups ?? modelGroups;
+  let selectedEntry: SelectedModelEntry | null = null;
+  if (selectedProviderId && selectedModelId) {
+    const group = allGroups.find((entry) => entry.provider.id === selectedProviderId);
+    const model = group?.models.find((entry) =>
+      sameComposerModelId(entry.modelId, selectedModelId),
+    );
+    const binding = group && model
+      ? composerModelBinding(group.provider, model.modelId)
+      : undefined;
+    if (group && model && binding) {
+      selectedEntry = {
+        provider: group.provider,
+        providerDisplayName: group.providerDisplayName,
+        model,
+        binding,
+      };
+    }
+  }
+  const showParams = view === "params" && selectedEntry !== null;
   const collapsedGroups = controller.collapsedGroups ?? new Set<string>();
   const toggleProviderGroup = controller.toggleProviderGroup;
   const fastSuffix = fastMode ? ` · ${t("chat.fastModeBadge")}` : "";
   const nextLevel = nextThinkingLevel(thinkingMenuLevels, thinkingLevel);
+  const openModelSettingsWithRequest = (target: ModelConfigRequestTarget) => {
+    if (!onOpenModelSettings) return;
+    setOpen(false);
+    useModelConfigRequest.getState().request(target);
+    onOpenModelSettings();
+  };
 
   return (
     <>
@@ -84,7 +126,7 @@ export function ComposerModelPicker({
         className="composer-model-thinking"
         open={open}
         onClose={() => setOpen(false)}
-        menuClassName="composer-model-menu composer-model-thinking-menu"
+        menuClassName={`composer-model-menu composer-model-thinking-menu ${showParams ? "is-params" : ""}`}
         label={`${t("chat.model")} ${t("chat.reasoningLevel")}`}
         role="menu"
         align="start"
@@ -123,45 +165,65 @@ export function ComposerModelPicker({
           </TooltipButton>
         )}
       >
-        <div
-          className="composer-model-picker-root"
-          onMouseMove={() => setModelHighlight(-1)}
-          onMouseLeave={() => setModelHighlight(-1)}
-        >
-          {rootActions}
-          <ComposerModelList
-            t={t}
-            query={query}
-            setQuery={setQuery}
-            modelSearchRef={modelSearchRef}
-            modelListRef={modelListRef}
-            modelGroups={modelGroups}
-            modelHighlight={modelHighlight}
-            setModelHighlight={setModelHighlight}
-            selectedProviderId={selectedProviderId}
-            selectedModelId={selectedModelId}
-            selectModel={selectModel}
-            searching={searching}
-            sections={sections}
-            activeSection={activeSection}
-            sectionStep={sectionStep}
-            selectSection={selectSection}
-            showSectionRail={showSectionRail}
-            paneRows={paneRows}
-            recentEntries={recentEntries}
-            collapsedGroups={collapsedGroups}
-            toggleProviderGroup={toggleProviderGroup}
+        {showParams && selectedEntry ? (
+          <ComposerModelParameters
+            key={`${selectedEntry.provider.id}:${selectedEntry.model.modelId}`}
+            provider={selectedEntry.provider}
+            model={selectedEntry.model}
+            binding={selectedEntry.binding}
+            providerDisplayName={selectedEntry.providerDisplayName}
+            modelDisplayName={composerModelDisplayName(
+              selectedEntry.provider,
+              selectedEntry.model.modelId,
+            )}
+            onBack={() => setView("list")}
             onClose={() => setOpen(false)}
-            onOpenModelSettings={
-              onOpenModelSettings
-                ? () => {
-                    setOpen(false);
-                    onOpenModelSettings();
-                  }
-                : undefined
-            }
           />
-        </div>
+        ) : (
+          <div
+            className="composer-model-picker-root"
+            onMouseMove={() => setModelHighlight(-1)}
+            onMouseLeave={() => setModelHighlight(-1)}
+          >
+            {rootActions}
+            <ComposerModelList
+              t={t}
+              query={query}
+              setQuery={setQuery}
+              modelSearchRef={modelSearchRef}
+              modelListRef={modelListRef}
+              modelGroups={modelGroups}
+              modelHighlight={modelHighlight}
+              setModelHighlight={setModelHighlight}
+              selectedProviderId={selectedProviderId}
+              selectedModelId={selectedModelId}
+              selectModel={selectModel}
+              searching={searching}
+              sections={sections}
+              activeSection={activeSection}
+              sectionStep={sectionStep}
+              selectSection={selectSection}
+              showSectionRail={showSectionRail}
+              paneRows={paneRows}
+              recentEntries={recentEntries}
+              collapsedGroups={collapsedGroups}
+              toggleProviderGroup={toggleProviderGroup}
+              onAddProvider={
+                onOpenModelSettings
+                  ? () => openModelSettingsWithRequest({ kind: "list" })
+                  : undefined
+              }
+              onOpenModelParams={selectedEntry ? () => setView("params") : undefined}
+              onEditProvider={
+                onOpenModelSettings
+                  ? (provider) =>
+                      openModelSettingsWithRequest({ kind: "edit", providerId: provider.id })
+                  : undefined
+              }
+              onClose={() => setOpen(false)}
+            />
+          </div>
+        )}
       </AnchoredMenu>
       {thinkingMenuLevels.length > 1 ? (
         <TooltipButton
