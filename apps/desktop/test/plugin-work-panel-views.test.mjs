@@ -25,6 +25,7 @@ import {
 
 const read = (path) => readFileSync(resolve(path), "utf8");
 const panelSource = read("src/components/workpanel/WorkPanel.tsx");
+const startPageSource = read("src/components/workpanel/WorkPanelStartPage.tsx");
 // The tab renders the placeholder; the shared surface hook owns the lifecycle.
 const viewTabSource = read("src/components/workpanel/PluginViewTab.tsx") +
   read("src/components/workpanel/use-plugin-view-surface.ts");
@@ -78,25 +79,25 @@ test("a plugin view counts as a tool, not a transcript resource", () => {
 
 test("the blank page launcher renders plugin views from the data-driven list", () => {
   assert.match(panelSource, /workPanelTools\(t, pluginViews\)/);
-  assert.match(panelSource, /panel\.toolsAndPanels/);
   assert.match(panelSource, /pluginViews\.map\(\(view\) =>/);
-  // Sidebar pages are never dock targets, neither as launcher rows nor as
+  // Sidebar pages are never dock targets, neither as start-page cards nor as
   // stored tabs.
   assert.match(panelSource, /const pluginViews = workPanelViews\(useAppStore\(\(s\) => s\.pluginViews\)\);/);
-  // Rows carry the same affordances as the host-owned Review row, so a plugin
-  // surface is not visibly second-class.
-  assert.match(panelSource, /className="work-panel-launcher-row"/);
-  assert.match(panelSource, /data-work-panel-launcher-item=\{item\.id\}/);
+  // The start page draws the same data-driven entries as cards.
+  assert.match(panelSource, /<WorkPanelStartPage/);
+  assert.match(panelSource, /entries=\{startEntries\}/);
+  assert.match(startPageSource, /data-start-entry=\{entry\.key\}/);
   assert.doesNotMatch(panelSource, /role="menuitemradio"|work-panel-new-menu/);
 });
 
 test("plugin views reach the panel body and the empty state", () => {
   assert.match(panelSource, /activeTab\?\.kind === "plugin"/);
   assert.match(panelSource, /<PluginViewTab/);
-  // The revealed-but-empty panel and an explicit New tab list the same
-  // entries, so a user who has only plugin views installed is not shown a
+  // The revealed-but-empty panel and an explicit New tab render the same
+  // start page, so a user who has only plugin views installed is not shown a
   // dead end.
-  assert.match(panelSource, /tools\.map[\s\S]*work-panel-launcher-row/);
+  assert.match(panelSource, /<WorkPanelStartPage/);
+  assert.match(panelSource, /entries=\{startEntries\}/);
   assert.match(panelSource, /activeTab\?\.kind === "new"/);
   assert.doesNotMatch(panelSource, /openPluginView\(view\)/);
 });
@@ -132,7 +133,7 @@ test("an unknown icon token degrades instead of rendering plugin markup", () => 
   // chrome, so plugin markup there would be an injection surface.
   assert.doesNotMatch(iconSource, /dangerouslySetInnerHTML|innerHTML/);
   assert.match(iconSource, /!Object\.hasOwn\(PLUGIN_VIEW_ICON_MAP, token\)\) return null/);
-  assert.match(panelSource, /work-panel-view-initial/);
+  assert.match(startPageSource, /wp-start-first-char/);
 });
 
 test("every icon token the SDK advertises can be drawn", () => {

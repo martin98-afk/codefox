@@ -28,7 +28,8 @@
 /* Slots that own a whole block of the transcript take its full width. */
 .pi-plugin-slot[data-pi-slot="entryExtra"],
 .pi-plugin-slot[data-pi-slot="toolCard"],
-.pi-plugin-slot[data-pi-slot="blockRenderer"] {
+.pi-plugin-slot[data-pi-slot="blockRenderer"],
+.pi-plugin-slot[data-pi-slot="welcomeTab"] {
   display: block;
   width: 100%;
 }

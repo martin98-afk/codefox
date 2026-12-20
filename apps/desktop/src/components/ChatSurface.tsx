@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   messageHasTranscriptContent,
@@ -8,6 +8,13 @@ import { Composer } from "./Composer";
 import { HomeMascotLogo } from "./HomeMascotLogo";
 import { HomeProjectSwitcher } from "./HomeProjectSwitcher";
 import { WelcomePluginCards } from "./WelcomePluginCards";
+import {
+  CONVERSATION_WELCOME_TAB,
+  WelcomeTabPanel,
+  WelcomeTabStrip,
+  useWelcomeTabEntries,
+  welcomeTabEntryId,
+} from "./WelcomeTabs";
 import { IconX } from "./icons";
 import { TooltipButton } from "./ui";
 import { SessionPane } from "./SessionPane";
@@ -65,6 +72,20 @@ export const ChatSurface = memo(function ChatSurface({
   const [hiddenVendorModelKey, setHiddenVendorModelKey] = useState<string | null>(
     null,
   );
+  // The welcome card strip above the home composer: "conversation" is built in
+  // and every plugin `welcomeTab` registration adds one tab of its own.
+  const [welcomeTabId, setWelcomeTabId] = useState<string>(CONVERSATION_WELCOME_TAB);
+  const welcomeTabEntries = useWelcomeTabEntries();
+  const activeWelcomeEntry = welcomeTabEntries.find(
+    (entry) => welcomeTabEntryId(entry) === welcomeTabId,
+  );
+  const activeWelcomeTabId = activeWelcomeEntry
+    ? welcomeTabId
+    : CONVERSATION_WELCOME_TAB;
+  // A different session starts from the built-in conversation tab again.
+  useEffect(() => {
+    setWelcomeTabId(CONVERSATION_WELCOME_TAB);
+  }, [activeSessionId]);
   const providers = useAppStore((state) => state.providers);
   const activeSession = useAppStore((state) =>
     state.activeSessionId
@@ -177,36 +198,49 @@ export const ChatSurface = memo(function ChatSurface({
         >
           <div className="home-scroll">
             <div className="home-stack-inner">
-              <div className="empty-hero">
-                <div
-                  className="empty-hero-icon"
-                  data-testid="home-icon"
-                  aria-hidden
-                >
-                  <HomeMascotLogo />
-                </div>
-                <h1>
-                  {heroProject ? (
-                    <>
-                      {emptyTitleParts.before}
-                      <HomeProjectSwitcher name={heroProject} path={isRemoteSession(activeSession) ? null : workspace?.path || activeSession?.projectPath || null} />
-                      {emptyTitleParts.after}
-                    </>
-                  ) : isTemporarySession ? (
-                    <>
-                      {temporaryTitleParts.before}
-                      <HomeProjectSwitcher temporary name={t("chat.temporaryScope")} />
-                      {temporaryTitleParts.after}
-                    </>
-                  ) : (
-                    t("chat.emptyTitle")
-                  )}
-                </h1>
-              </div>
-              <WelcomePluginCards />
+              {activeWelcomeEntry ? (
+                <WelcomeTabPanel entry={activeWelcomeEntry} />
+              ) : (
+                <>
+                  <div className="empty-hero">
+                    <div
+                      className="empty-hero-icon"
+                      data-testid="home-icon"
+                      aria-hidden
+                    >
+                      <HomeMascotLogo />
+                    </div>
+                    <h1>
+                      {heroProject ? (
+                        <>
+                          {emptyTitleParts.before}
+                          <HomeProjectSwitcher name={heroProject} path={isRemoteSession(activeSession) ? null : workspace?.path || activeSession?.projectPath || null} />
+                          {emptyTitleParts.after}
+                        </>
+                      ) : isTemporarySession ? (
+                        <>
+                          {temporaryTitleParts.before}
+                          <HomeProjectSwitcher temporary name={t("chat.temporaryScope")} />
+                          {temporaryTitleParts.after}
+                        </>
+                      ) : (
+                        t("chat.emptyTitle")
+                      )}
+                    </h1>
+                  </div>
+                  <WelcomePluginCards />
+                </>
+              )}
             </div>
           </div>
           <div className="home-composer-wrap">
+            {welcomeTabEntries.length > 0 ? (
+              <WelcomeTabStrip
+                entries={welcomeTabEntries}
+                activeId={activeWelcomeTabId}
+                onSelect={setWelcomeTabId}
+              />
+            ) : null}
             <StableComposer variant="home" />
           </div>
         </div>

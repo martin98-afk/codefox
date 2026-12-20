@@ -222,6 +222,9 @@ test("malformed registrations are refused with their code and change nothing", (
     ["a trigger without a symbol", { slot: "composerTrigger", items: () => [] }, "PLUGIN_SLOT_INVALID_KEY"],
     ["a trigger of another symbol", { slot: "composerTrigger", trigger: "$", items: () => [] }, "PLUGIN_SLOT_INVALID_KEY"],
     ["a trigger of two symbols", { slot: "composerTrigger", trigger: "##", items: () => [] }, "PLUGIN_SLOT_INVALID_KEY"],
+    ["a welcome tab without a title", { slot: "welcomeTab", component }, "PLUGIN_SLOT_INVALID_KEY"],
+    ["a welcome tab with a blank title", { slot: "welcomeTab", title: " ", component }, "PLUGIN_SLOT_INVALID_KEY"],
+    ["a welcome tab with a partial locale", { slot: "welcomeTab", title: { en: "Usage" }, component }, "PLUGIN_SLOT_INVALID_KEY"],
   ];
   const registry = new SlotRegistry();
   for (const [label, registration, code] of cases) {
@@ -234,6 +237,22 @@ test("malformed registrations are refused with their code and change nothing", (
   assert.equal(registry.getSnapshot().version, 0);
   assert.deepEqual(registry.getSnapshot().entries, []);
   assert.deepEqual(registry.getSnapshot().triggers, []);
+});
+
+test("welcome tabs stack by order and keep the title the strip reads", () => {
+  const registry = new SlotRegistry();
+  const title = { en: "Usage", "zh-CN": "用量" };
+  const usage = named("usage");
+  const later = named("later");
+  const first = named("first");
+  registry.register(PLUGIN, { slot: "welcomeTab", title, component: usage, order: 1 }, []);
+  registry.register(OTHER, { slot: "welcomeTab", title: "Later", component: later }, []);
+  registry.register(PLUGIN, { slot: "welcomeTab", title: "First", component: first, order: -1 }, []);
+  assert.deepEqual(
+    registry.entriesFor("welcomeTab").map((entry) => [entry.title, entry.component]),
+    [["First", first], ["Later", later], [title, usage]],
+  );
+  assert.deepEqual(registry.entriesForSide("welcomeTab", "left"), [], "welcome tabs take no sides");
 });
 
 test("a tool card is keyed by the plugin's qualified tool name, first claim wins", () => {

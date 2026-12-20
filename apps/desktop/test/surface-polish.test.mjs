@@ -23,7 +23,11 @@ test("work panel uses a quiet light-theme inset surface", () => {
   );
   assert.match(
     styles,
-    /\.work-panel-launcher-row:hover\s*\{[\s\S]*?background:\s*var\(--ds-bg-hover\)/,
+    /\.wp-start-card\s*\{[\s\S]*?background:\s*var\(--ds-work-panel-card\)/,
+  );
+  assert.match(
+    styles,
+    /\.wp-start-card:hover\s*\{[\s\S]*?border-color:\s*var\(--ds-border-strong\)/,
   );
 });
 

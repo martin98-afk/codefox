@@ -24,6 +24,7 @@ import {
   parsePluginViewRef,
   pluginWorkPanelTab,
   subagentTabDisplayLabels,
+  terminalWorkPanelTab,
   toolWorkPanelTab,
 } from "../../lib/work-panel-tabs";
 import { workPanelViews, type PluginViewMeta } from "@pi-desktop/shared";
@@ -31,7 +32,7 @@ import { api } from "../../lib/api";
 import { pluginViewIcon, pluginViewInitial, workPanelLauncherIcon } from "../../lib/plugin-view-icons";
 import { useAppStore } from "../../stores/app-store";
 import type { WorkPanelTab } from "../../stores/app-store";
-import { Button, cx, TooltipButton } from "../ui";
+import { cx, TooltipButton } from "../ui";
 import {
   ContextMenu,
   useContextMenu,
@@ -40,19 +41,22 @@ import {
 import type { IconProps } from "../icons";
 import {
   IconBot,
-  IconChevronRight,
   IconClose,
+  IconCompass,
   IconDiff,
   IconFileText,
   IconPanelMaximize,
   IconPanelRestore,
   IconPlug,
   IconPlus,
+  IconTerminal,
 } from "../icons";
 import { ReviewTab } from "./ReviewTab";
 import { FilesTab } from "./FilesTab";
 import { PluginViewTab } from "./PluginViewTab";
 import { SubagentTranscriptTab } from "./SubagentTranscriptTab";
+import { TerminalTab } from "./TerminalTab";
+import { WorkPanelStartPage } from "./WorkPanelStartPage";
 import {
   MAIN_PANE_MIN_WIDTH,
   WORK_PANEL_COMPACT_MIN_WIDTH,
@@ -66,11 +70,12 @@ import {
 } from "../../lib/work-panel-resize";
 
 const TAB_ICONS = {
-  new: IconPlus,
+  new: IconCompass,
   review: IconDiff,
   file: IconFileText,
   plugin: IconPlug,
   subagent: IconBot,
+  terminal: IconTerminal,
 } as const;
 
 type WorkPanelResizeState = {
@@ -133,14 +138,20 @@ function workPanelTools(
   t: (key: string) => string,
   pluginViews: PluginViewMeta[],
 ): WorkPanelTool[] {
-  // Review is the only host-owned launcher. Files, Browser, and every future
-  // tool are plugin-contributed views, so their list stays data-driven.
+  // Review and Terminal are host-owned tools; Files, Browser and other plugin
+  // views arrive from the data-driven view registry.
   return [
     {
       id: "review",
       tab: toolWorkPanelTab("review"),
       label: t("panel.tabs.review"),
       icon: IconDiff,
+    },
+    {
+      id: "terminal",
+      tab: terminalWorkPanelTab(),
+      label: t("panel.tabs.terminal"),
+      icon: IconTerminal,
     },
     ...pluginViews.map((view) => {
       const Icon = workPanelLauncherIcon(view.icon);
@@ -153,11 +164,6 @@ function workPanelTools(
       };
     }),
   ];
-}
-
-function ToolIcon({ item }: { item: WorkPanelTool }) {
-  if (item.icon) return <item.icon size={18} />;
-  return <span className="work-panel-view-initial">{item.initial}</span>;
 }
 
 export function WorkPanel(props: Parameters<typeof LocalWorkPanel>[0]) {
@@ -231,8 +237,10 @@ function LocalWorkPanel({
   const closeAllTabs = useAppStore((s) => s.closeAllWorkPanelTabs);
   const openNewWorkPanelTab = useAppStore((s) => s.openNewWorkPanelTab);
   const replaceWorkPanelTab = useAppStore((s) => s.replaceWorkPanelTab);
+  const openUrlInWorkPanel = useAppStore((s) => s.openUrlInWorkPanel);
   const setWidth = useAppStore((s) => s.setWorkPanelWidth);
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? null;
+  const hasStartTab = tabs.some((tab) => tab.kind === "new");
   const tools = workPanelTools(t, pluginViews);
   const tabSignature = JSON.stringify(
     tabs.map(({ id, kind, resource, location }) => [id, kind, resource, location]),
@@ -646,13 +654,34 @@ function LocalWorkPanel({
     [activateTab, openWorkPanelTab, replaceWorkPanelTab, tabs],
   );
 
+  const openWebSearch = useCallback(
+    (query: string) => {
+      const trimmed = query.trim();
+      if (!trimmed) return;
+      openUrlInWorkPanel(
+        `https://www.bing.com/search?q=${encodeURIComponent(trimmed)}`,
+      );
+    },
+    [openUrlInWorkPanel],
+  );
+  const startEntries = tools.map((item) => ({
+    key: item.id,
+    title: item.label,
+    icon: item.icon,
+    initial: item.initial ?? pluginViewInitial(item.label),
+    onOpen: () =>
+      selectTool(item, activeTab?.kind === "new" ? activeTab.id : undefined),
+  }));
+
   const closeTabAndFocus = useCallback(
     (tabId: string) => {
       const index = tabs.findIndex((tab) => tab.id === tabId);
       const nextTab = index >= 0 ? tabs[index + 1] ?? tabs[index - 1] : undefined;
       closeTab(tabId);
       requestAnimationFrame(() => {
-        if (nextTab) tabButtonRefs.current[nextTab.id]?.focus();
+        const targetId = nextTab?.id ?? useAppStore.getState().activeWorkPanelTabId;
+        const target = targetId ? tabButtonRefs.current[targetId] : null;
+        if (target) target.focus();
         else newTabButtonRef.current?.focus();
       });
     },
@@ -1058,17 +1087,20 @@ function LocalWorkPanel({
                 })}
               </div>
           </div>
+          {!hasStartTab ? (
+            <TooltipButton
+              ref={newTabButtonRef}
+              type="button"
+              className="work-panel-new-tab no-drag"
+              tooltip={t("panel.new.open")}
+              ariaLabel={t("panel.new.open")}
+              onClick={openNewWorkPanelTab}
+            >
+              <IconPlus size={16} />
+            </TooltipButton>
+          ) : null}
+          <div className="work-panel-header-fill" aria-hidden />
           <div className="work-panel-actions no-drag">
-              <TooltipButton
-                ref={newTabButtonRef}
-                type="button"
-                className="work-panel-new-tab"
-                tooltip={t("panel.new.open")}
-                ariaLabel={t("panel.new.open")}
-                onClick={openNewWorkPanelTab}
-              >
-                <IconPlus size={16} />
-              </TooltipButton>
             <TooltipButton
               type="button"
               className="work-panel-maximize"
@@ -1095,6 +1127,17 @@ function LocalWorkPanel({
               aria-labelledby={`work-panel-tab-${activeTab.id}`}
             >
               <SubagentTranscriptTab delegationId={activeTab.resource ?? ""} />
+            </div>
+          )}
+          {activeTab?.kind === "terminal" && (
+            <div
+              key={activeTab.id}
+              id={`work-panel-surface-${activeTab.id}`}
+              className="work-panel-tabpane"
+              role="tabpanel"
+              aria-labelledby={`work-panel-tab-${activeTab.id}`}
+            >
+              <TerminalTab tabId={activeTab.id} />
             </div>
           )}
           {activeTab?.kind === "review" && (
@@ -1154,36 +1197,10 @@ function LocalWorkPanel({
                 activeTab ? `work-panel-tab-${activeTab.id}` : undefined
               }
             >
-              <div className="work-panel-launcher">
-                <div
-                  className="work-panel-launcher-list"
-                  role="group"
-                  aria-label={t("panel.toolsAndPanels")}
-                >
-                  {tools.map((item) => (
-                    <Button
-                      key={item.id}
-                      type="button"
-                      variant="ghost"
-                      className="work-panel-launcher-row"
-                      data-work-panel-launcher-item={item.id}
-                      onClick={() =>
-                        selectTool(
-                          item,
-                          activeTab?.kind === "new" ? activeTab.id : undefined,
-                        )
-                      }
-                    >
-                      <span className="work-panel-launcher-icon" aria-hidden>
-                        <ToolIcon item={item} />
-                      </span>
-                      <span className="work-panel-launcher-label">{item.label}</span>
-                      {item.shortcut ? <kbd>{item.shortcut}</kbd> : null}
-                      <IconChevronRight className="work-panel-launcher-chevron" size={14} aria-hidden />
-                    </Button>
-                  ))}
-                </div>
-              </div>
+              <WorkPanelStartPage
+                entries={startEntries}
+                onWebSearch={openWebSearch}
+              />
             </div>
           )}
         </div>

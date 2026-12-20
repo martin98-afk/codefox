@@ -251,11 +251,15 @@ export function useComposerCompletions({
       const token = nextChipToken();
       // Slash completion leaves the caret after an editable argument separator.
       const insert = mention.kind === "skill" ? `${token} ` : token;
+      const name =
+        mention.kind === "session"
+          ? `${t("chat.sessionReference")} · ${mention.label.trim() || mention.id.slice(0, 8)}`
+          : mention.label;
       applyEditorDraft(
         result.value.slice(0, result.cursor) + insert + result.value.slice(result.cursor),
         [
           ...fileReferencesRef.current,
-          createFileReference(mention.id, mention.label, referenceSessionId, { kind: mention.kind, token }),
+          createFileReference(mention.id, name, referenceSessionId, { kind: mention.kind, token }),
         ],
         result.cursor + insert.length,
       );

@@ -1212,3 +1212,57 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+
+/* Welcome card tabs: the strip sits right above the home composer. */
+.home-welcome-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 4px;
+  width: min(100%, var(--chat-composer-max-width, 768px));
+  margin: 0 auto 8px;
+  padding: 0 2px;
+  box-sizing: border-box;
+}
+
+.home-welcome-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font-family: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--leading-normal);
+  padding: 6px 12px;
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-out),
+    background-color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.home-welcome-tab:hover {
+  color: var(--ds-text-primary);
+  background: var(--ds-bg-hover);
+}
+
+.home-welcome-tab[aria-selected="true"] {
+  color: var(--ds-text-primary);
+  background: var(--ds-bg-active);
+  font-weight: var(--font-weight-semibold);
+}
+
+.home-welcome-tab:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+
+.home-welcome-tab-panel {
+  width: 100%;
+  max-width: 680px;
+  min-width: 0;
+  margin: 0 auto;
+}

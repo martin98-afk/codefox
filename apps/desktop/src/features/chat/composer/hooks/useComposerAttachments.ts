@@ -37,6 +37,7 @@ import {
 import type { ComposerDraftController } from "./useComposerDraft";
 import { copyChipSelection, pasteChipSelection } from "../chip-clipboard";
 import { normalizeProjectPath } from "../../../../lib/sidebar-session-groups";
+import { composerImageBridge, type ComposerImageFile } from "../image-injection-bridge";
 
 type UseComposerAttachmentsOptions = {
   inputBlocked: boolean;
@@ -98,6 +99,19 @@ export function useComposerAttachments({
   const isInputBlocked = inputBlocked || pasting || !attachmentsAllowed;
   const pluginDropTarget = useRef({ activeSessionId, draftKey, isInputBlocked });
   pluginDropTarget.current = { activeSessionId, draftKey, isInputBlocked };
+  const injectImageRef = useRef<(file: ComposerImageFile) => Promise<boolean>>(async () => false);
+  const replaceImageRef = useRef<(referenceId: string, file: ComposerImageFile) => Promise<boolean>>(
+    async () => false,
+  );
+  useEffect(
+    () =>
+      composerImageBridge.register({
+        canAttach: !isInputBlocked,
+        attach: (file) => injectImageRef.current(file),
+        replace: (referenceId, file) => replaceImageRef.current(referenceId, file),
+      }),
+    [isInputBlocked],
+  );
 
   const snapshotReferences = (sourceSessionId: string) =>
     draft.snapshotReferences(sourceSessionId);
@@ -658,6 +672,108 @@ export function useComposerAttachments({
     if (files.length) void attachDroppedItems(files);
   };
 
+  const injectImage = async (file: ComposerImageFile): Promise<boolean> => {
+    if (isInputBlocked) return false;
+    const state = useAppStore.getState();
+    if (state.activeSessionId !== activeSessionId) return false;
+    const editor = draft.ref.current;
+    const sourceValue = editor ? readEditorValue(editor) : draft.valueRef.current;
+    const { start: selectionStart, end: selectionEnd } = editor
+      ? editorSelectionRange(editor)
+      : { start: sourceValue.length, end: sourceValue.length };
+    const sourceSessionId = activeSessionId;
+    const sourceDraftKey = draftKey;
+    const previousReferences = snapshotReferences(sourceSessionId ?? "");
+    setPasting(true);
+    try {
+      const sessionId = sourceSessionId ?? (await materializeDraftSession());
+      if (!sessionId) throw new Error("session unavailable");
+      const staged = (await api.pasteFiles(sessionId, [file])).files[0];
+      if (!staged) return false;
+      const token = nextChipToken();
+      const reference = createFileReference(staged.path, staged.name, sessionId, {
+        kind: staged.kind,
+        mimeType: staged.mimeType,
+        size: staged.size,
+        localReference: staged.localReference,
+        token,
+      });
+      const nextText =
+        sourceValue.slice(0, selectionStart) + token + sourceValue.slice(selectionEnd);
+      const nextReferences = [
+        ...previousReferences.map((item) =>
+          createFileReference(item.path, item.name, sessionId, item),
+        ),
+        reference,
+      ];
+      writeComposerDraft(sessionId, {
+        text: nextText,
+        fileReferences: [...previousReferences, draftFileReference(reference)],
+      });
+      const currentSessionId = useAppStore.getState().activeSessionId;
+      if (currentSessionId === sessionId) {
+        draft.applyEditorDraft(nextText, nextReferences, selectionStart + token.length);
+      } else if (sourceDraftKey === HOME_DRAFT_KEY) {
+        deleteComposerDraft(HOME_DRAFT_KEY);
+      }
+      showToast(t, "chat.filesAttached", { count: 1 }, "success");
+      return true;
+    } catch (error) {
+      showErrorToast(error);
+      return false;
+    } finally {
+      setPasting(false);
+    }
+  };
+
+  const replaceImage = async (
+    referenceId: string,
+    file: ComposerImageFile,
+  ): Promise<boolean> => {
+    if (isInputBlocked) return false;
+    const state = useAppStore.getState();
+    if (!activeSessionId || state.activeSessionId !== activeSessionId) return false;
+    const sessionId = activeSessionId;
+    const editor = draft.ref.current;
+    const sourceValue = editor ? readEditorValue(editor) : draft.valueRef.current;
+    const live = draft.fileReferencesRef.current.filter(
+      (reference) => reference.sessionId === sessionId,
+    );
+    const index = live.findIndex((reference) => reference.id === referenceId);
+    const target = index >= 0 ? live[index] : undefined;
+    if (!target) return false;
+    const caret = editor ? editorSelectionRange(editor).end : sourceValue.length;
+    setPasting(true);
+    try {
+      const staged = (await api.pasteFiles(sessionId, [file])).files[0];
+      if (!staged) return false;
+      const replacement = createFileReference(staged.path, staged.name, sessionId, {
+        kind: staged.kind,
+        mimeType: staged.mimeType,
+        size: staged.size,
+        localReference: staged.localReference,
+        token: target.token,
+      });
+      const nextReferences = live.map((reference, position) =>
+        position === index
+          ? replacement
+          : createFileReference(reference.path, reference.name, sessionId, reference),
+      );
+      const nextSnapshots = live.map((reference, position) =>
+        draftFileReference(position === index ? replacement : reference),
+      );
+      writeComposerDraft(draftKey, { text: sourceValue, fileReferences: nextSnapshots });
+      draft.applyEditorDraft(sourceValue, nextReferences, caret, false);
+      return true;
+    } catch (error) {
+      showErrorToast(error);
+      return false;
+    } finally {
+      setPasting(false);
+    }
+  };
+  injectImageRef.current = injectImage;
+  replaceImageRef.current = replaceImage;
   return {
     pasting,
     dropTargetActive,

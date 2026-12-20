@@ -25,6 +25,7 @@ import {
   CircleHelp,
   ClipboardPaste,
   Clock,
+  Compass,
   CloudDownload,
   Code2,
   Database,
@@ -60,6 +61,7 @@ import {
   Smartphone,
   Moon,
   MoreHorizontal,
+  Move,
   Music,
   Palette,
   PanelLeft,
@@ -176,6 +178,8 @@ export const IconPencil = icon(PencilLine);
 export const IconWrench = icon(Wrench);
 export const IconPullRequest = icon(GitPullRequestArrow);
 export const IconClock = icon(Clock);
+/** Start-page tab glyph (DriFox workbench start page uses a compass). */
+export const IconCompass = icon(Compass);
 export const IconAt = icon(AtSign);
 export const IconSettings = icon(Settings);
 export const IconHelp = icon(CircleHelp);
@@ -211,6 +215,8 @@ export const IconArrowUpRight = icon(ArrowUpRight);
 export const IconChevronRight = icon(ChevronRight);
 export const IconChevronUp = icon(ChevronUp);
 export const IconUndo2 = icon(Undo2);
+/** Image annotation pan tool. */
+export const IconMove = icon(Move);
 export const IconCloudDown = icon(CloudDownload);
 export const IconDownload = icon(Download);
 export const IconImage = icon(Image);

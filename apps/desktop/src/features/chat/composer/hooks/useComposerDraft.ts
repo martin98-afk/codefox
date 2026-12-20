@@ -756,9 +756,29 @@ export function useComposerDraft({
     imagePreview,
     removeImage: (id) => {
       if (inputBlocked) return;
+      const reference = fileReferencesRef.current.find((item) => item.id === id);
+      if (!reference) return;
       invalidateComposerTransforms();
-      setDraftFileReferences((current) => current.filter((reference) => reference.id !== id));
-      ref.current?.focus();
+      const element = ref.current;
+      if (reference.token && element) {
+        removeChipByToken(reference.token);
+        element.focus();
+        return;
+      }
+      if (reference.token) {
+        const source = valueRef.current;
+        const index = source.indexOf(reference.token);
+        if (index >= 0) {
+          const next = source.slice(0, index) + source.slice(index + 1);
+          pendingEditorCaretRef.current = index;
+          setDraftValue(next);
+          setCursor(index);
+          setDraftFileReferences((current) => current.filter((item) => item.id !== id));
+          return;
+        }
+      }
+      setDraftFileReferences((current) => current.filter((item) => item.id !== id));
+      element?.focus();
     },
     ref,
     draftKey,

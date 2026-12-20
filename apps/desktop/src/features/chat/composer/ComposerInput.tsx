@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { installComposerDeletionGuard } from "./native-deletion";
 import type {
   ClipboardEvent,
@@ -8,7 +9,7 @@ import type {
   RefObject,
   SetStateAction,
 } from "react";
-import { IconChevronDown, IconChevronUp } from "../../../components/icons";
+import { IconChevronDown, IconChevronUp, IconClose } from "../../../components/icons";
 import { TooltipButton } from "../../../components/ui";
 import { editorSelectionRange, readEditorValue } from "./editor";
 import { ComposerImagePreview } from "./ComposerImagePreview";
@@ -24,6 +25,7 @@ export type ComposerInputProps = {
   imagePreview?: ComposerImagePreviewController;
   directoryReferences?: ComposerFileReference[];
   onRemoveDirectory?: (id: string) => void;
+  onRemoveImage?: (id: string) => void;
   inputRef: RefObject<HTMLDivElement | null>;
   value: string;
   placeholderText: string;
@@ -62,11 +64,75 @@ export type ComposerInputProps = {
   onBlur: () => void;
 };
 
+/** Draft image thumbnails above the input; one horizontal row, wheel scrolls it sideways. */
+function ComposerImagePreviews({ preview, onRemoveImage }: {
+  preview: ComposerImagePreviewController;
+  onRemoveImage?: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = stripRef.current;
+    if (!element) return;
+    const wheel = (event: WheelEvent) => {
+      if (element.scrollWidth <= element.clientWidth) return;
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      if (delta === 0) return;
+      event.preventDefault();
+      element.scrollLeft += delta;
+    };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, []);
+  return (
+    <div
+      ref={stripRef}
+      className="composer-image-previews"
+      role="group"
+      aria-label={t("chat.imagePreview.title")}
+    >
+      {preview.images.map((reference) => {
+        const source = preview.sources?.get(reference.id);
+        const removeLabel = t("chat.removeFileReference", { name: reference.name });
+        return (
+          <div key={reference.id} className="composer-image-tile">
+            <button
+              type="button"
+              className="composer-image-tile-open"
+              onClick={() => preview.open(reference)}
+              aria-label={reference.name}
+              title={reference.name}
+            >
+              {source?.status === "ready" ? (
+                <img src={source.src} alt={reference.name} draggable={false} />
+              ) : (
+                <span className="composer-image-tile-name">{reference.name}</span>
+              )}
+            </button>
+            {onRemoveImage ? (
+              <button
+                type="button"
+                className="composer-image-tile-remove"
+                onClick={() => onRemoveImage(reference.id)}
+                aria-label={removeLabel}
+                title={removeLabel}
+              >
+                <IconClose size={14} />
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Rich contenteditable input; draft state and async operations stay outside. */
 export function ComposerInput({
   imagePreview,
   directoryReferences = [],
   onRemoveDirectory,
+  onRemoveImage,
   inputRef,
   value,
   placeholderText,
@@ -108,6 +174,9 @@ export function ComposerInput({
     <div className="composer-input-wrap">
       {imagePreview ? <ComposerImagePreview controller={imagePreview} /> : null}
       {imagePreview ? <ComposerImageHover controller={imagePreview} editorRef={inputRef} /> : null}
+      {imagePreview && imagePreview.images.length > 0 ? (
+        <ComposerImagePreviews preview={imagePreview} onRemoveImage={onRemoveImage} />
+      ) : null}
       {directoryReferences.length > 0 ? (
         <div className="directory-reference-list">
           {directoryReferences.map((reference) => (

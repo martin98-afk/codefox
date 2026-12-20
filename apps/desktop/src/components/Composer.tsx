@@ -665,6 +665,7 @@ export function Composer({
             imagePreview={draft.imagePreview}
             directoryReferences={activeFileReferences.filter((reference) => reference.kind === "directory")}
             onRemoveDirectory={draft.removeDirectoryReference}
+            onRemoveImage={draft.removeImage}
             inputRef={ref}
             value={value}
             placeholderText={placeholderText}

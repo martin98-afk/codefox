@@ -117,13 +117,15 @@ test("the host no longer bundles the old Files plugin", () => {
   assert.equal(existsSync(resolve("resources/plugins/pi.files")), false);
 });
 
-test("the host no longer offers Files or Browser as built-in tools", () => {
+test("the host keeps Files and Browser as plugins and adds the DriFox terminal surface", () => {
   assert.doesNotMatch(panelSource, /const HEADER_TOOLS/);
   assert.doesNotMatch(panelSource, /kind: "browser"/);
-  assert.doesNotMatch(panelSource, /kind: "terminal"/);
-  // Review and file remain artifact/resource surfaces the conversation opens.
+  // Review/file remain artifact/resource surfaces; Terminal is the host-owned
+  // DriFox terminal tab and is also listed on the start page.
   assert.match(panelSource, /activeTab\?\.kind === "file"/);
   assert.match(panelSource, /activeTab\?\.kind === "review"/);
+  assert.match(panelSource, /activeTab\?\.kind === "terminal"/);
+  assert.match(panelSource, /terminalWorkPanelTab\(\)/);
 });
 
 test("Review opens only from an explicit user action", () => {

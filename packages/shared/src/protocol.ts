@@ -219,6 +219,11 @@ export const IPC = {
     backgroundTasksStop: "pi-desktop/backgroundTasks/stop",
     backgroundTasksStopSession: "pi-desktop/backgroundTasks/stopSession",
     backgroundTasksCancelContinuation: "pi-desktop/backgroundTasks/cancelContinuation",
+    terminalOpen: "pi-desktop/terminal/open",
+    terminalInput: "pi-desktop/terminal/input",
+    terminalResize: "pi-desktop/terminal/resize",
+    terminalClose: "pi-desktop/terminal/close",
+    terminalDetach: "pi-desktop/terminal/detach",
     subagentsList: "pi-desktop/subagents/list",
     configSyncConfigure: "pi-desktop/configSync/configure",
     configSyncTest: "pi-desktop/configSync/test",
@@ -547,6 +552,10 @@ export const IPC = {
     configSyncChanged: "pi-desktop/configSync/event/changed",
     /** A chat-started background task started, exited, or was stopped. */
     backgroundTasksChanged: "pi-desktop/backgroundTasks/event/changed",
+    /** Raw pty output for a work-panel terminal. */
+    terminalData: "pi-desktop/terminal/event/data",
+    /** A work-panel terminal's shell process exited. */
+    terminalExit: "pi-desktop/terminal/event/exit",
     /** Live subagent registry state changed for a session. */
     subagentsChanged: "pi-desktop/subagents/event/changed",
     /** What a running sync is doing, while it is still running. */

@@ -423,6 +423,16 @@ export type BackgroundTaskOutput = {
   truncated: boolean;
 };
 
+export type TerminalOpenResult = {
+  terminalId: string;
+  replay: string;
+  cwd: string;
+  shell: string;
+  shellLabel: string;
+  cols: number;
+  rows: number;
+};
+
 /** `session.create` input: summary fields plus the isolation switch. */
 export type CreateSessionInput = Partial<SessionSummary> & {
   /** Run the session in its own git worktree (ADR 0329). */
@@ -1004,6 +1014,36 @@ export const api = {
       sessionId,
       suppressDelivery,
     }),
+  terminalOpen: (input: {
+    terminalId?: string;
+    cwd?: string;
+    cols: number;
+    rows: number;
+  }) => invoke<TerminalOpenResult>(IPC.invoke.terminalOpen, input),
+  terminalInput: (terminalId: string, data: string) =>
+    invoke<{ ok: boolean }>(IPC.invoke.terminalInput, { terminalId, data }),
+  terminalResize: (terminalId: string, cols: number, rows: number) =>
+    invoke<{ ok: boolean }>(IPC.invoke.terminalResize, { terminalId, cols, rows }),
+  terminalClose: (terminalId: string) =>
+    invoke<{ ok: boolean }>(IPC.invoke.terminalClose, { terminalId }),
+  terminalDetach: (terminalId: string) =>
+    invoke<{ ok: boolean }>(IPC.invoke.terminalDetach, { terminalId }),
+  onTerminalData: (listener: (payload: { terminalId: string; data: string }) => void) => {
+    if (!window.piDesktop?.on) return () => undefined;
+    return window.piDesktop.on(IPC.event.terminalData, (payload) => {
+      if (payload && typeof payload === "object") {
+        listener(payload as { terminalId: string; data: string });
+      }
+    });
+  },
+  onTerminalExit: (listener: (payload: { terminalId: string; exitCode: number | null }) => void) => {
+    if (!window.piDesktop?.on) return () => undefined;
+    return window.piDesktop.on(IPC.event.terminalExit, (payload) => {
+      if (payload && typeof payload === "object") {
+        listener(payload as { terminalId: string; exitCode: number | null });
+      }
+    });
+  },
   subagentsList: (sessionId: string) =>
     invoke<{ subagents: import("@pi-desktop/shared").SubagentLiveSummary[]; pendingDeliveryCount: number }>(
       IPC.invoke.subagentsList,

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "pi.token-usage",
+  "name": "Token Usage",
+  "version": "1.0.0",
+  "description": "Shows a Token usage dashboard on the new-task welcome card: 30-day totals and a year-long daily activity heatmap from completed turns.",
+  "i18n": {
+    "en": {
+      "name": "Token Usage",
+      "description": "Shows a Token usage dashboard on the new-task welcome card: 30-day totals and a year-long daily activity heatmap from completed turns.",
+      "safetyNotes": "Reads completed-turn token counters and identifiers (no message content) to draw the dashboard."
+    },
+    "zh-CN": {
+      "name": "Token 用量",
+      "description": "在欢迎卡片提供「用量」页签：近 30 天 Token 指标与过去一年每日活动热力图，数据来自已完成回合的真实 usage。",
+      "safetyNotes": "只读取已完成回合的 Token 计数与标识（无消息正文）用于绘制看板。"
+    }
+  },
+  "author": "CodeFox",
+  "main": "main.js",
+  "renderer": "renderer.js",
+  "rendererActions": ["plugin.call"],
+  "rendererCallMethods": ["tokenUsage.state", "tokenUsage.refresh"],
+  "permissions": ["renderer.extension", "usage.read"],
+  "enabledByDefault": true,
+  "activationEvents": ["onStartup"],
+  "engines": {
+    "piDesktop": ">=0.9.0"
+  }
+}

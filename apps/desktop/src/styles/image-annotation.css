@@ -1,0 +1,197 @@
+.image-annotation-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  border-radius: var(--radius-lg);
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.image-annotation-canvas[data-drawing="true"] {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.image-annotation-canvas[data-tool="text"] {
+  cursor: text;
+}
+
+.image-annotation-bar {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  background: rgba(28, 28, 30, 0.95);
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+
+.image-annotation-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.image-annotation-separator {
+  width: 1px;
+  height: 20px;
+  margin: 0 3px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.93);
+  font-weight: var(--font-weight-normal);
+  cursor: pointer;
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"]:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"]:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"]:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.8);
+  outline-offset: 1px;
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"].is-active {
+  background: rgba(255, 255, 255, 0.17);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"].is-text-label {
+  width: auto;
+  min-width: 0;
+  padding: 0 14px;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"].is-accent {
+  background: rgba(255, 69, 58, 0.92);
+  color: #fff;
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"].is-accent:hover:not(:disabled) {
+  background: #ff5c52;
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"].is-primary {
+  padding: 0 18px;
+  background: #0a84ff;
+  color: #fff;
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"].is-primary:hover:not(:disabled) {
+  background: #2f97ff;
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"].is-ghost {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"].is-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.image-annotation-swatch {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.image-annotation-bar button.image-annotation-button[type="button"].is-active .image-annotation-swatch {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 3px rgba(255, 255, 255, 0.35);
+}
+
+.image-annotation-width-dot {
+  display: block;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.image-annotation-glyph {
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-none);
+}
+
+.image-annotation-status {
+  padding: 0 6px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: var(--text-sm);
+}
+
+.image-annotation-text-entry {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: var(--radius-sm);
+  background: rgba(40, 41, 45, 0.98);
+  color: #fff;
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.image-annotation-text-entry:focus {
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.generated-image-viewer-annotation-dock {
+  box-sizing: border-box;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 68px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.generated-image-viewer-annotation-dock .image-annotation-bar {
+  pointer-events: auto;
+}
+
+.generated-image-viewer.has-annotation-bar .generated-image-viewer-thumbs {
+  bottom: 128px;
+}
+
+.generated-image-viewer.is-annotation-editing .generated-image-viewer-thumbs,
+.generated-image-viewer.is-annotation-editing .generated-image-viewer-step {
+  display: none;
+}

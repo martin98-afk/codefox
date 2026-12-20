@@ -8,7 +8,8 @@ export type WorkPanelTabKind =
   | "review"
   | "file"
   | "plugin"
-  | "subagent";
+  | "subagent"
+  | "terminal";
 
 export type WorkPanelTab = {
   id: string;
@@ -96,9 +97,14 @@ export function switchWorkPanelContextState(
 }
 
 export function toolWorkPanelTab(
-  kind: Exclude<WorkPanelTabKind, "new" | "file" | "plugin" | "subagent">,
+  kind: Exclude<WorkPanelTabKind, "new" | "file" | "plugin" | "subagent" | "terminal">,
 ): WorkPanelTab {
   return { id: kind, kind };
+}
+
+/** The host-owned interactive terminal page (DriFox terminal parity). */
+export function terminalWorkPanelTab(): WorkPanelTab {
+  return { id: "terminal", kind: "terminal" };
 }
 
 /**
@@ -281,14 +287,21 @@ export function isKnownWorkPanelTab(tab: WorkPanelTab): boolean {
     Boolean(tab) &&
     (tab.kind === "new" || tab.kind === "review" ||
       tab.kind === "file" || tab.kind === "plugin" ||
-      tab.kind === "subagent")
+      tab.kind === "subagent" || tab.kind === "terminal")
   );
 }
 
 export function sanitizeWorkPanelTabsState(
   state: WorkPanelTabsState,
 ): WorkPanelTabsState {
-  const tabs = state.tabs.filter(isKnownWorkPanelTab);
+  let startSeen = false;
+  const tabs = state.tabs.filter((tab) => {
+    if (!isKnownWorkPanelTab(tab)) return false;
+    if (tab.kind !== "new") return true;
+    if (startSeen) return false;
+    startSeen = true;
+    return true;
+  });
   if (tabs.length === state.tabs.length) return state;
   if (
     state.activeTabId === null ||
@@ -375,6 +388,29 @@ export function openWorkPanelTabState(
   }
   const tabs = [...state.tabs];
   tabs[index] = tab;
+  return { tabs, activeTabId: tab.id };
+}
+
+/**
+ * DriFox browser-style page open: when the active tab is the start page and
+ * the destination is not already open, the start page transforms in place
+ * (same index, active tab becomes the destination) instead of stacking a new
+ * tab beside it. Any other active tab appends as usual.
+ */
+export function openWorkPanelTabReplacingStartState(
+  state: WorkPanelTabsState,
+  tab: WorkPanelTab,
+): WorkPanelTabsState {
+  if (tab.kind === "new") return openWorkPanelTabState(state, tab);
+  if (state.tabs.some((item) => item.id === tab.id)) {
+    return openWorkPanelTabState(state, tab);
+  }
+  const activeIndex = state.tabs.findIndex(
+    (item) => item.id === state.activeTabId && item.kind === "new",
+  );
+  if (activeIndex < 0) return openWorkPanelTabState(state, tab);
+  const tabs = [...state.tabs];
+  tabs[activeIndex] = tab;
   return { tabs, activeTabId: tab.id };
 }
 

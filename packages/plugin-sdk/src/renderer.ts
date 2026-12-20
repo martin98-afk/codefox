@@ -19,6 +19,8 @@
  * - `composerTrigger` — the item list behind one of the composer's trigger
  *   symbols; not a component, the host draws the list
  *   (`./renderer-composer.ts`).
+ * - `welcomeTab` — one tab of the new-task welcome card, shown in the strip
+ *   above the home composer; its `title` labels the tab.
  *
  * Self-dialogs are not a slot: a component draws them itself
  * (`docs/plugin-plan/ui/self-dialog/`), into a layer `pi.ui.openLayer` hands
@@ -29,6 +31,7 @@
  * host's way; the `renderer.extension` grant is what trusts the code.
  */
 
+import { type PluginLocalizedString } from "./localized-string.js";
 import {
   composerTriggerKey,
   type PluginAttachment,
@@ -47,7 +50,7 @@ import {
 export const PLUGIN_RENDERER_SCHEME = "plugin-renderer";
 
 export const PLUGIN_RENDERER_SLOTS = [
-  "userAction", "assistantAction", "entryExtra", "toolCard", "blockRenderer", "composerControl", "composerTrigger",
+  "userAction", "assistantAction", "entryExtra", "toolCard", "blockRenderer", "composerControl", "composerTrigger", "welcomeTab",
 ] as const;
 
 export type PluginRendererSlot = (typeof PLUGIN_RENDERER_SLOTS)[number];
@@ -60,6 +63,7 @@ export const PLUGIN_SLOT_DEFINITIONS = {
   blockRenderer: { placement: "language", message: false },
   composerControl: { placement: "sides", message: false },
   composerTrigger: { placement: "symbol", message: false },
+  welcomeTab: { placement: "stack", message: false },
 } as const satisfies Record<PluginRendererSlot, { placement: "sides" | "stack" | "tool" | "language" | "symbol"; message: boolean }>;
 
 /** Sides of the action bars and of the composer toolbar. */
@@ -149,6 +153,11 @@ export type PluginComposerControlSlotProps = {
   readonly position: PluginSlotPosition;
 };
 
+/** `welcomeTab` props: whether this tab's card is the one on screen. */
+export type PluginWelcomeTabSlotProps = {
+  readonly active: boolean;
+};
+
 /**
  * A slot component: a React function component, rendered with the React the
  * host shares through its import map (`import React from "react"`).
@@ -188,13 +197,21 @@ export type PluginComposerControlSlotRegistration = {
   readonly positions?: readonly PluginSlotPosition[];
 };
 
+/** One tab of the new-task welcome card; `title` labels the tab strip. */
+export type PluginWelcomeTabSlotRegistration = {
+  readonly slot: "welcomeTab";
+  readonly title: string | PluginLocalizedString;
+  readonly component: PluginSlotComponent<PluginWelcomeTabSlotProps>;
+};
+
 /** What `pi.slots.register` accepts, discriminated by `slot`. */
 type EagerRegistration =
   | PluginActionSlotRegistration
   | PluginEntryExtraSlotRegistration
   | PluginToolCardSlotRegistration
   | PluginBlockRendererSlotRegistration
-  | PluginComposerControlSlotRegistration;
+  | PluginComposerControlSlotRegistration
+  | PluginWelcomeTabSlotRegistration;
 
 type WithLoader<Registration extends EagerRegistration> = Registration extends EagerRegistration
   ? Omit<Registration, "component"> & {
@@ -528,7 +545,21 @@ export function slotRegistrationRefusal(
       );
     }
   }
+  if (slot === "welcomeTab" && !slotTitle(candidate.title)) {
+    return refusal("PLUGIN_SLOT_INVALID_KEY", "welcomeTab requires a title");
+  }
   return null;
+}
+
+function slotTitle(value: unknown): boolean {
+  const text = (candidate: unknown): boolean => typeof candidate === "string" &&
+    candidate.trim().length > 0 && new TextEncoder().encode(candidate).length <= 128 &&
+    !/[\u0000-\u001f\u007f]/u.test(candidate);
+  if (text(value)) return true;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  return Object.keys(record).every((key) => key === "en" || key === "zh-CN") &&
+    text(record.en) && text(record["zh-CN"]);
 }
 
 function composerTriggerRefusal(candidate: Record<string, unknown>): PluginSlotRefusal | null {

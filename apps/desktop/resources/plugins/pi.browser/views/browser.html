@@ -6,93 +6,186 @@
     <meta name="pi-plugin-chrome" content="v2" />
     <title>Browser</title>
     <style>
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       :root {
         color-scheme: dark;
-        --bg: #181818;
-        --surface: #181818;
-        --fg: #ffffff;
-        --muted: color-mix(in oklab, #ffffff 52%, transparent);
-        --faint: color-mix(in oklab, #ffffff 38%, transparent);
-        --border: color-mix(in oklab, #ffffff 5%, transparent);
-        --accent: #ffffff;
-        font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        --surface: #222423;
+        --ink: #f3f4f3;
+        --muted: #aaafac;
+        --wash: #191b1a;
+        --hover: #353936;
+        --border: #3d423f;
+        --accent: #76dfbd;
+        --tint: #203f35;
+        --shadow: 0 12px 34px #0005;
+        font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
       }
       :root[data-base="light"] {
         color-scheme: light;
-        --bg: #fafafa;
         --surface: #ffffff;
-        --fg: #1a1c1f;
-        --muted: #5d5d5d;
-        --faint: #afafaf;
-        --border: color-mix(in oklab, #1a1c1f 5%, transparent);
-        --accent: #1a1c1f;
+        --ink: #242726;
+        --muted: #686e6c;
+        --wash: #f4f5f4;
+        --hover: #e9ecea;
+        --border: #dedfdf;
+        --accent: #087f67;
+        --tint: #e1f4ee;
+        --shadow: 0 10px 34px rgba(12, 25, 23, 0.12), 0 2px 5px rgba(12, 25, 23, 0.05);
       }
-      * { box-sizing: border-box; }
       html, body {
         height: 100%;
         margin: 0;
-        background: var(--bg);
-        color: var(--fg);
+        background: var(--surface);
+        color: var(--ink);
+        overflow: hidden;
       }
-      body { padding-top: var(--pi-plugin-titlebar-height, 0px); overflow: hidden; }
-      button, input { font: inherit; color: inherit; }
-      button {
-        background: transparent;
+      body {
+        padding-top: var(--pi-plugin-titlebar-height, 0px);
+        font: inherit;
+      }
+      button, input {
+        margin: 0;
         border: 0;
-        padding: 0;
+        background: transparent;
+        font: inherit;
+        color: inherit;
+      }
+      button, .icon-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      button {
+        height: 30px;
+        min-width: 30px;
+        padding: 0 8px;
+        border-radius: 7px;
+        gap: 6px;
+        white-space: nowrap;
         cursor: pointer;
       }
-      button:disabled { opacity: 0.35; cursor: default; }
+      button:hover:not(:disabled) { background: var(--hover); }
+      button:active:not(:disabled) { opacity: 0.7; }
+      button:disabled { cursor: default; opacity: 0.32; }
       button:focus-visible, input:focus-visible {
-        outline: 2px solid color-mix(in oklab, var(--accent) 58%, transparent);
+        outline: 2px solid var(--accent);
         outline-offset: -2px;
       }
+      svg { width: 16px; height: 16px; flex-shrink: 0; pointer-events: none; }
+      input { flex: 1; min-width: 0; padding: 0 4px; outline: none; }
+      .line { display: flex; align-items: center; min-width: 0; }
       .app {
         display: flex;
         flex-direction: column;
         height: 100%;
         min-height: 0;
       }
-      .chrome {
-        display: flex;
+      .nav {
+        height: 45px;
         flex: 0 0 auto;
-        align-items: center;
-        gap: 4px;
-        min-height: 36px;
-        padding: 4px 8px;
+        gap: 2px;
+        padding: 4px 8px 7px;
         border-bottom: 1px solid var(--border);
         background: var(--surface);
       }
-      .icon-btn {
-        display: inline-flex;
-        width: 28px;
-        height: 28px;
+      .nav > button { padding: 0 6px; }
+      #omnibox {
+        height: 33px;
+        flex: 1;
+        margin: 0 5px;
+        padding: 0 1px 0 10px;
+        border: 1px solid transparent;
+        border-radius: 16px;
+        background: var(--wash);
+        font-size: 0.95em;
+      }
+      #omnibox:focus-within, .search:focus-within {
+        border-color: var(--accent);
+        background: var(--surface);
+        box-shadow: 0 0 0 3px var(--tint);
+      }
+      #protocol {
+        display: flex;
         align-items: center;
         justify-content: center;
-        border-radius: 6px;
+        flex-shrink: 0;
+        margin-right: 4px;
         color: var(--muted);
       }
-      .icon-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--fg) 6%, transparent); }
-      .icon-btn[data-audible="true"], .icon-btn[aria-pressed="true"] { color: var(--fg); }
-      .icon-btn[aria-pressed="true"] { background: color-mix(in oklab, var(--fg) 12%, transparent); }
-      #mute[aria-pressed="true"] .mute-on, #mute:not([aria-pressed="true"]) .mute-off { display: none; }
-      form.url {
-        display: flex;
-        flex: 1;
-        min-width: 0;
-      }
-      form.url input {
-        width: 100%;
+      #protocol svg { width: 14px; height: 14px; }
+      #external {
         height: 28px;
-        padding: 0 10px;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        background: color-mix(in oklab, var(--fg) 4%, transparent);
+        min-width: 28px;
+        padding: 0 4px;
+        flex-shrink: 0;
+        color: var(--muted);
       }
+      #mute { padding: 0 6px; }
+      #mute[data-audible="true"], #mute[aria-pressed="true"] { color: var(--ink); }
+      #mute[aria-pressed="true"] .mute-on,
+      #mute:not([aria-pressed="true"]) .mute-off { display: none; }
       .guest {
         position: relative;
         flex: 1;
         min-height: 0;
+      }
+      .home {
+        position: absolute;
+        inset: 0;
+        overflow: auto;
+        background: var(--surface);
+      }
+      .start {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: clamp(16px, 12vh, 136px) 26px 28px;
+        text-align: center;
+      }
+      #orbit {
+        width: 141px;
+        height: 91px;
+        vertical-align: bottom;
+        color: var(--muted);
+      }
+      #orbit .orbit-line { stroke: var(--accent); }
+      #orbit .orbit-dot { fill: var(--accent); }
+      .start h1 {
+        margin: 6px 0 27px;
+        font-size: 32px;
+        line-height: 1.2;
+        font-weight: 600;
+        letter-spacing: -1.5px;
+        color: var(--ink);
+      }
+      .search {
+        padding: 7px 9px 7px 18px;
+        gap: 7px;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: var(--surface);
+        box-shadow: 0 5px 22px #182a220b, 0 1px 4px #182a220a;
+      }
+      .search > span { color: var(--muted); }
+      .search svg { width: 19px; height: 19px; }
+      .search input {
+        height: 36px;
+        font-size: 1.08em;
+      }
+      .search input::placeholder { color: var(--muted); }
+      #go {
+        height: 34px;
+        min-width: 34px;
+        border-radius: 10px;
+        background: var(--ink);
+        color: var(--surface);
+      }
+      #go:hover { background: var(--ink); opacity: 0.85; }
+      .home-hint {
+        margin: 18px 0 0;
+        color: var(--muted);
+        font-size: 0.88em;
       }
       .empty {
         position: absolute;
@@ -103,43 +196,84 @@
         justify-content: center;
         gap: 6px;
         padding: 24px;
+        background: var(--surface);
         color: var(--muted);
         text-align: center;
       }
-      .empty[hidden] { display: none; }
       .empty h1 {
         margin: 0;
-        font-size: 13px;
+        font-size: 15px;
         font-weight: 600;
-        color: var(--fg);
+        color: var(--ink);
       }
-      .empty p { margin: 0; max-width: 240px; }
+      .empty p { margin: 0; max-width: 280px; }
+      @media (max-width: 520px) {
+        .nav { gap: 0; padding-left: 4px; padding-right: 4px; }
+        #omnibox { margin: 0 2px; }
+        .start { padding-left: 18px; padding-right: 18px; }
+      }
+      @media (max-height: 500px) {
+        .start { padding-top: 12px; }
+        #orbit { width: 84px; height: 54px; }
+        .start h1 { margin: 0 0 12px; font-size: 24px; }
+      }
     </style>
   </head>
   <body>
     <div class="app">
-      <div class="chrome">
-        <button type="button" class="icon-btn" id="back" disabled title="Back" aria-label="Back">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      <header class="line nav">
+        <button type="button" id="back" disabled title="Back" aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
-        <button type="button" class="icon-btn" id="forward" disabled title="Forward" aria-label="Forward">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        <button type="button" id="forward" disabled title="Forward" aria-label="Forward">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
         </button>
-        <button type="button" class="icon-btn" id="reload" disabled title="Reload" aria-label="Reload">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" id="reload-icon"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+        <button type="button" id="reload" disabled title="Reload" aria-label="Reload">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" id="reload-icon"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
         </button>
-        <form class="url" id="form">
-          <input id="url" spellcheck="false" autocapitalize="off" autocorrect="off" />
+        <form class="line" id="form">
+          <div class="line" id="omnibox">
+            <span id="protocol" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            </span>
+            <input id="url" spellcheck="false" autocapitalize="off" autocorrect="off" />
+            <button type="button" id="external" disabled title="Open externally" aria-label="Open externally">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5"/><path d="M19 5l-9 9"/><path d="M5 9v10h10"/></svg>
+            </button>
+          </div>
         </form>
-        <button type="button" class="icon-btn" id="mute" disabled aria-pressed="false" title="Mute tab" aria-label="Mute tab">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="mute-on" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="mute-off" d="M16 9l5 6M21 9l-5 6"/></svg>
+        <button type="button" id="mute" disabled aria-pressed="false" title="Mute tab" aria-label="Mute tab">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="mute-on" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="mute-off" d="M16 9l5 6M21 9l-5 6"/></svg>
         </button>
-        <button type="button" class="icon-btn" id="external" disabled title="Open externally" aria-label="Open externally">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5"/><path d="M19 5l-9 9"/><path d="M5 9v10h10"/></svg>
-        </button>
-      </div>
+      </header>
       <div class="guest" id="guest">
-        <div class="empty" id="empty">
+        <main class="home" id="home" hidden>
+          <div class="start">
+            <svg id="orbit" viewBox="0 0 180 116" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <g transform="rotate(-23 90 59)">
+                <circle cx="90" cy="59" r="41" fill="none"/>
+                <ellipse cx="90" cy="59" rx="21" ry="41"/>
+                <path d="M49 59h82M90 18v82M55 38q35 14 70 0M55 80q35-14 70 0"/>
+              </g>
+              <path d="M51 51C-42 124 163 69 161 34Q160 21 124 31" style="stroke:var(--surface)" stroke-width="8"/>
+              <path class="orbit-line" d="M51 51C-42 124 163 69 161 34Q160 21 124 31" stroke-width="2.5"/>
+              <circle class="orbit-dot" cx="137" cy="56" r="4.5" stroke="none"/>
+              <path d="M39 8q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12M145 75q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9" fill="currentColor" stroke="none"/>
+            </svg>
+            <h1 id="home-title">CodeFox</h1>
+            <form class="line search" id="homeForm">
+              <span aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              </span>
+              <input id="homeSearch" autocomplete="off" spellcheck="false" />
+              <button type="submit" id="go" title="Go" aria-label="Go">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </button>
+            </form>
+            <p class="home-hint" id="homeHint"></p>
+          </div>
+        </main>
+        <div class="empty" id="empty" hidden>
           <h1 id="empty-title">No page open</h1>
           <p id="empty-body">Enter an address, or preview an HTML file from the conversation.</p>
         </div>
@@ -158,6 +292,11 @@
       const empty = document.getElementById("empty");
       const emptyTitle = document.getElementById("empty-title");
       const emptyBody = document.getElementById("empty-body");
+      const home = document.getElementById("home");
+      const homeForm = document.getElementById("homeForm");
+      const homeSearch = document.getElementById("homeSearch");
+      const homeTitle = document.getElementById("home-title");
+      const homeHint = document.getElementById("homeHint");
       let inputFocused = false;
       let started = false;
       let muted = false;
@@ -173,6 +312,9 @@
           mute: "Mute tab",
           unmute: "Unmute tab",
           placeholder: "Search or enter a URL",
+          homePlaceholder: "Search or enter a URL",
+          homeHint: "Search the web or type an address to start browsing.",
+          go: "Go",
           loadingTitle: "Loading page…",
           loadingBody: "Waiting for the website to respond. You can stop or enter another address.",
           stoppedTitle: "Loading stopped",
@@ -192,6 +334,9 @@
           mute: "静音此标签页",
           unmute: "取消静音",
           placeholder: "搜索或输入网址",
+          homePlaceholder: "搜索或输入网址",
+          homeHint: "搜索网页，或输入网址开始浏览。",
+          go: "前往",
           loadingTitle: "正在加载网页…",
           loadingBody: "正在等待网站响应，可以停止加载或输入其他地址。",
           stoppedTitle: "已停止加载",
@@ -223,6 +368,9 @@
         external.title = t("external");
         external.setAttribute("aria-label", t("external"));
         input.placeholder = t("placeholder");
+        homeSearch.placeholder = t("homePlaceholder");
+        homeSearch.setAttribute("aria-label", t("homePlaceholder"));
+        homeHint.textContent = t("homeHint");
         emptyTitle.textContent = t("emptyTitle");
         emptyBody.textContent = t("emptyBody");
       };
@@ -236,7 +384,33 @@
         const next = String(appearance?.locale ?? navigator.language).toLowerCase();
         locale = next.startsWith("zh") ? "zh" : "en";
         document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
+        homeTitle.textContent = "CodeFox";
         applyCopy();
+      };
+
+      // DriFox omnibox: URLs/paths go straight to the guest; anything else is
+      // a web search. Local paths and explicit schemes stay untouched.
+      const addressTarget = (raw) => {
+        const value = String(raw || "").trim();
+        if (!value) return "";
+        if (/^(?:[a-z][a-z0-9+.-]*:|\/|~|\.{1,2}[\\/])/i.test(value)) return value;
+        if (/^(?:localhost|\[[0-9a-f:]+\]|\d{1,3}(?:\.\d{1,3}){3})(?::\d+)?(?:[\/?#]|$)/i.test(value)) {
+          return "http://" + value;
+        }
+        if (/^[^\s]+\.[^\s]+$/.test(value)) return "https://" + value;
+        return "https://www.bing.com/search?q=" + encodeURIComponent(value);
+      };
+
+      const navigateTo = (raw) => {
+        const target = addressTarget(raw);
+        if (!target) return;
+        const request = ++navigationRequest;
+        paint({ url: target, isLoading: true });
+        void bridge.invoke("browser.navigate", { url: target, ...navigationContext }).then((state) => {
+          if (request === navigationRequest && state) paint(state);
+        }).catch(() => {
+          if (request === navigationRequest) paint({ url: target, loadError: "navigation failed" });
+        });
       };
 
       const paint = (state) => {
@@ -249,8 +423,12 @@
           navigationContext = { sessionId: state.sessionId, tabId: state.tabId };
         }
         started = Boolean(state?.url) && !state?.loadError;
-        empty.hidden = started && !state?.isLoading;
-        const phase = state?.loadError === "ERR_ABORTED" ? "stopped" : state?.loadError ? "failed" : state?.isLoading ? "loading" : "empty";
+        const phase = state?.loadError === "ERR_ABORTED"
+          ? "stopped"
+          : state?.loadError ? "failed" : state?.isLoading ? "loading" : "empty";
+        const homeVisible = !started && phase === "empty";
+        home.hidden = !homeVisible;
+        empty.hidden = phase === "empty";
         emptyTitle.textContent = t(`${phase}Title`);
         emptyBody.textContent = state?.loadError === "LOCAL_FILE_NOT_ALLOWED"
           ? t("localFileBody") : t(`${phase}Body`);
@@ -283,15 +461,11 @@
 
       form.addEventListener("submit", (event) => {
         event.preventDefault();
-        const value = input.value.trim();
-        if (!value) return;
-        const request = ++navigationRequest;
-        paint({ url: value, isLoading: true });
-        void bridge.invoke("browser.navigate", { url: value, ...navigationContext }).then((state) => {
-          if (request === navigationRequest && state) paint(state);
-        }).catch(() => {
-          if (request === navigationRequest) paint({ url: value, loadError: "navigation failed" });
-        });
+        navigateTo(input.value);
+      });
+      homeForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        navigateTo(homeSearch.value);
       });
       back.addEventListener("click", () => void bridge.invoke("browser.action", { action: "back", ...navigationContext }));
       forward.addEventListener("click", () => void bridge.invoke("browser.action", { action: "forward", ...navigationContext }));

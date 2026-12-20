@@ -34,6 +34,7 @@ import { registerStorageIpc } from "../storage/ipc";
 import { registerBrowserCookiesIpc } from "../browser-cookies/ipc";
 import { registerConfigSyncIpc } from "./config-sync-ipc";
 import { registerBackgroundTasksIpc } from "./background-tasks-ipc";
+import { registerTerminalIpc } from "./terminal-ipc";
 import { registerGoalsIpc } from "./goals-ipc";
 import { registerSkillsIpc } from "./skills-ipc";
 import { registerAgentImportIpc } from "./agent-import-ipc";
@@ -356,6 +357,10 @@ export function registerIpcHandlers(dependencies: RegisterIpcDependencies) {
   registerBackgroundTasksIpc({
     registrar,
     getHost,
+  });
+  registerTerminalIpc({
+    registrar,
+    sendToRenderer,
   });
   // The Host returns the authoritative continuation decision after Goal resume.
   registerGoalsIpc({

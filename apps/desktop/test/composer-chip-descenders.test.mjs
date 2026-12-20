@@ -58,21 +58,20 @@ test("composer runtime chips keep compact line-height for descenders", () => {
   );
 });
 
-test("mode selector reserves the longest localized label width", () => {
+test("mode selector hugs its label instead of reserving a fixed width", () => {
   assert.match(
     composerSource,
     /className={`icon-btn mode-chip composer-mode-chip/
   );
 
   const block = styles.match(/\.composer-mode-chip\s*\{[^}]+\}/)?.[0] ?? "";
-  // The reservation scales with the label's font (--font-scale), so the
-  // localized mode name stays complete at every appearance font size (#1866).
-  for (const prop of ["width", "min-width", "max-width", "flex"]) {
-    assert.match(
-      block,
-      new RegExp(`${prop.replace("-", "\\-")}:\\s*${prop === "flex" ? "0 0 " : ""}calc\\(96px \\* var\\(--font-scale, 1\\)\\);`),
-    );
-  }
+  assert.ok(block, "composer-mode-chip rule is missing");
+  assert.match(block, /width:\s*auto;/);
+  assert.match(block, /flex:\s*0 0 auto;/);
+  // The cap scales with the label's font so a long custom mode name still
+  // truncates instead of pushing the toolbar, and the label ellipsizes
+  // inside it (#1866).
+  assert.match(block, /max-width:\s*calc\(160px \* var\(--font-scale, 1\)\);/);
   assert.match(styles, /\.composer-mode-chip-label\s*\{[\s\S]*?text-overflow:\s*ellipsis;/);
 });
 

@@ -18,6 +18,7 @@ const {
   launcherWorkPanelTab,
   normalizeWorkPanelFilePath,
   newWorkPanelTab,
+  openWorkPanelTabReplacingStartState,
   openWorkPanelTabState,
   pluginWorkPanelTab,
   preferredFileWorkPanelTab,
@@ -38,6 +39,41 @@ test("work panel tabs open on demand and deduplicate by resource", () => {
 
   assert.deepEqual(reopened.tabs.map((tab) => tab.id), ["review", "file:src/App.tsx"]);
   assert.equal(reopened.activeTabId, "review");
+});
+
+test("opening a page from the active start tab replaces it in place", () => {
+  const start = newWorkPanelTab();
+  const review = toolWorkPanelTab("review");
+  const state = { tabs: [start], activeTabId: start.id };
+  const browser = browserPluginTab("https://example.com");
+
+  const replaced = openWorkPanelTabReplacingStartState(state, browser);
+  assert.deepEqual(replaced.tabs.map((tab) => tab.id), [browser.id]);
+  assert.equal(replaced.activeTabId, browser.id);
+
+  // A tab already open elsewhere activates instead of consuming the start page.
+  const activeElsewhere = { tabs: [start, review], activeTabId: start.id };
+  const activated = openWorkPanelTabReplacingStartState(activeElsewhere, review);
+  assert.deepEqual(activated.tabs.map((tab) => tab.id), [start.id, review.id]);
+  assert.equal(activated.activeTabId, review.id);
+
+  // When the active tab is not the start page, the destination appends.
+  const onReview = { tabs: [start, review], activeTabId: review.id };
+  const appended = openWorkPanelTabReplacingStartState(onReview, browser);
+  assert.deepEqual(appended.tabs.map((tab) => tab.id), [start.id, review.id, browser.id]);
+  assert.equal(appended.activeTabId, browser.id);
+});
+
+test("sanitize keeps at most one start page tab", () => {
+  const first = newWorkPanelTab();
+  const second = newWorkPanelTab();
+  const review = toolWorkPanelTab("review");
+  const sanitized = sanitizeWorkPanelTabsState({
+    tabs: [first, review, second],
+    activeTabId: second.id,
+  });
+  assert.deepEqual(sanitized.tabs.map((tab) => tab.id), [first.id, review.id]);
+  assert.equal(sanitized.activeTabId, review.id);
 });
 
 test("new tabs are unique launcher pages and replace themselves with a tool", () => {

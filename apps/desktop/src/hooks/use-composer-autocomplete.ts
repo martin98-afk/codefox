@@ -13,6 +13,7 @@ import {
   type ComposerTrigger,
   type FsIndexEntry,
   type FuzzyMatch,
+  type SessionSearchHit,
 } from "@pi-desktop/shared";
 import { api } from "../lib/api";
 import {
@@ -21,6 +22,9 @@ import {
   prewarmComposerCommands,
   readComposerCommandsCache,
 } from "../lib/composer-command-source";
+import { isRemoteSession } from "../lib/remote-session-safety";
+import { isAutomationSession } from "../lib/session-origin";
+import { searchMatchRanges } from "../lib/session-search";
 import { useAppStore } from "../stores/app-store";
 
 /**
@@ -35,12 +39,16 @@ const MAX_FILE_ITEMS = 50;
 const SOURCE_TTL_MS = 10_000;
 /** Typing pause before a query searches past a truncated file index. */
 const FILE_SEARCH_DEBOUNCE_MS = 150;
+/** Typing pause before the `@` query also searches conversations. */
+const SESSION_SEARCH_DEBOUNCE_MS = 150;
+const MAX_SESSION_ITEMS = 8;
 
 export type AutocompleteAgent = { name: string; description: string };
 
 export type AutocompleteItem =
   | { kind: "command"; command: ComposerCommand; match: FuzzyMatch }
   | { kind: "agent"; agent: AutocompleteAgent; match: FuzzyMatch }
+  | { kind: "session"; sessionId: string; title: string; detail?: string; ranges: Array<[number, number]> }
   | { kind: "path"; entry: FsIndexEntry; match: FuzzyMatch; directoryAction?: "select" | "select-or-browse" };
 
 /**
@@ -269,6 +277,10 @@ export function useComposerAutocomplete({
     entries: FsIndexEntry[];
     truncated: boolean;
   } | null>(null);
+  const [sessionFound, setSessionFound] = useState<{
+    scope: string;
+    hits: SessionSearchHit[];
+  } | null>(null);
   const agentKey = JSON.stringify([workspaceKey, sessionId, agentMode]);
   const [agentRows, setAgentRows] = useState<{key: string; rows: AutocompleteAgent[]} | null>(null);
   const agents = agentRows?.key === agentKey ? agentRows.rows : null;
@@ -406,6 +418,42 @@ export function useComposerAutocomplete({
   const fileTruncated =
     (files?.truncated ?? false) && (!fileQuery || !foundHere || foundHere.truncated);
 
+  // An `@` with a query also searches conversations, so a session can be
+  // referenced from the draft without leaving the composer. Bare `@` stays
+  // files and agents only; automation transcripts are never offered.
+  const sessionQuery =
+    trigger?.mode === "file" && !dismissed ? trigger.query.trim() : "";
+  const sessionScope = `${sessionId ?? ""}\n${sessionQuery}`;
+  useEffect(() => {
+    if (!sessionQuery) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      // A rejected IPC read only empties the Conversations group.
+      Promise.resolve()
+        .then(() => api.searchSessions(sessionQuery))
+        .then((res) => {
+          if (cancelled) return;
+          setSessionFound({
+            scope: sessionScope,
+            hits: res.hits
+              .filter((hit) =>
+                hit.session.id !== sessionId &&
+                !isAutomationSession(hit.session) &&
+                !isRemoteSession(hit.session),
+              )
+              .slice(0, MAX_SESSION_ITEMS),
+          });
+        })
+        .catch(() => {
+          if (!cancelled) setSessionFound({ scope: sessionScope, hits: [] });
+        });
+    }, SESSION_SEARCH_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [sessionQuery, sessionScope, sessionId]);
+
   // Warm the `/` source once bootstrap settles, so the first slash of a session
   // does not wait for a cold host round trip (#1543). Waiting for `ready` keeps
   // the pre-warm off the pre-hydration empty workspace key, which would spend a
@@ -427,9 +475,25 @@ export function useComposerAutocomplete({
         : [];
     }
     if (!files) return [];
+    const sessionItems: AutocompleteItem[] =
+      sessionQuery !== "" && sessionFound?.scope === sessionScope
+        ? sessionFound.hits.map((hit) => {
+            const title = hit.session.title.trim() || hit.session.id.slice(0, 8);
+            const snippet = hit.matches[0]?.snippet?.trim();
+            const detail = snippet || hit.projectName?.trim() || undefined;
+            return {
+              kind: "session",
+              sessionId: hit.session.id,
+              title,
+              ...(detail ? { detail } : {}),
+              ranges: searchMatchRanges(title, sessionQuery),
+            };
+          })
+        : [];
     const agentItems =
       agentsEnabled && agents ? filterAgents(agents, trigger.query, files.entries) : [];
     return [
+      ...sessionItems,
       ...agentItems,
       ...filterFiles(
         foundHere ? [...foundHere.entries, ...files.entries] : files.entries,
@@ -437,7 +501,7 @@ export function useComposerAutocomplete({
         !remoteSession,
       ),
     ];
-  }, [trigger, dismissed, commands, remoteSession, files, foundHere, agentsEnabled, agents]);
+  }, [trigger, dismissed, commands, remoteSession, files, foundHere, agentsEnabled, agents, sessionQuery, sessionFound, sessionScope]);
 
   // New query or mode restarts keyboard navigation at the top hit.
   const itemsKey = trigger ? `${trigger.mode}:${trigger.query}` : "";
@@ -464,12 +528,18 @@ export function useComposerAutocomplete({
           cursor: number;
           fileReference?: { path: string; name: string };
           directoryPath?: string;
-          mention?: { kind: "agent" | "skill"; id: string; label: string };
+          mention?: { kind: "agent" | "skill" | "session"; id: string; label: string };
         }
       | null => {
       if (!trigger) return null;
       const item = items[index];
       if (!item) return null;
+      if (item.kind === "session") {
+        return {
+          ...applyCompletion(value, trigger, ""),
+          mention: { kind: "session", id: item.sessionId, label: item.title },
+        };
+      }
       if (item.kind === "agent") {
         return {
           ...applyCompletion(value, trigger, ""),

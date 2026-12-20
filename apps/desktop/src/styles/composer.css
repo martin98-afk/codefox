@@ -166,7 +166,9 @@
   width: 100%;
   border-radius: var(--ds-composer-radius, var(--radius-2xl));
   background: var(--ds-bg-composer);
-  box-shadow: var(--ds-shadow-composer);
+  /* Visible hairline rim at rest; the light/dark shell overrides reuse it. */
+  --composer-rim: inset 0 0 0 1px color-mix(in oklab, var(--ds-text-primary) 18%, transparent);
+  box-shadow: var(--composer-rim), var(--ds-shadow-composer);
   isolation: isolate;
   transition:
     background var(--motion-duration-fast) var(--motion-ease-out),
@@ -174,9 +176,21 @@
     transform var(--motion-duration-normal) var(--motion-ease-out);
 }
 
-/* Focus deepens the lift; the shell never gains a stroke (D297). */
-.composer-shell:focus-within {
-  box-shadow: 0 7px 24px color-mix(in oklab, var(--ds-text-primary) 9%, transparent);
+/* Focus paints an accent halo around the shell. The :root prefix lifts the
+   specificity above the light/dark shell rules so their rest shadow cannot
+   replace the halo. Menus opened from the composer portal to <body> and move
+   focus out of the shell, so the halo also stays while one of them is open. */
+:root .composer-shell:focus-within,
+:root:has(.composer-model-thinking-menu.is-open) .composer-dock .composer-shell,
+:root:has(.composer-mode-menu.is-open) .composer-dock .composer-shell,
+:root:has(.composer-permission-menu.is-open) .composer-dock .composer-shell,
+:root:has(.live-voice-popup.is-open) .composer-dock .composer-shell,
+:root:has(.context-inspector-popover.is-open) .composer-dock .composer-shell {
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklab, var(--ds-accent) 62%, transparent),
+    0 0 0 4px color-mix(in oklab, var(--ds-accent) 10%, transparent),
+    0 0 24px 4px color-mix(in oklab, var(--ds-accent) 26%, transparent),
+    0 7px 24px color-mix(in oklab, var(--ds-text-primary) 9%, transparent);
 }
 
 /* Native file-system drops get a target cue without changing shell geometry. */
@@ -197,6 +211,94 @@
 .composer-input-stage {
   position: relative;
   width: 100%;
+}
+
+.composer-image-previews {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.composer-image-previews::-webkit-scrollbar {
+  display: none;
+}
+
+.composer-image-tile {
+  position: relative;
+  flex: 0 0 auto;
+  width: 212px;
+  height: 196px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--ds-bg-secondary);
+  box-shadow: inset 0 0 0 1px var(--ds-border-default);
+}
+
+.composer-image-tile-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text-secondary);
+  cursor: zoom-in;
+}
+
+.composer-image-tile-open img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.composer-image-tile-name {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 12px;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.composer-image-tile-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--ds-bg-primary) 84%, transparent);
+  color: var(--ds-text-primary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.composer-image-tile:hover .composer-image-tile-remove,
+.composer-image-tile:focus-within .composer-image-tile-remove {
+  opacity: 1;
+}
+
+.composer-image-tile-open:focus-visible,
+.composer-image-tile-remove:focus-visible {
+  outline: 2px solid var(--ds-text-primary);
+  outline-offset: 2px;
 }
 
 .composer-placeholder {
@@ -382,7 +484,7 @@
   min-width: 0;
   max-width: 100%;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   animation: composer-mode-face-in var(--motion-duration-fast)
     var(--motion-ease-out) both;
 }
@@ -2321,8 +2423,3 @@
   transform: translateY(-50%);
 }
 
-.composer-shell:focus-within {
-  box-shadow:
-    0 0 0 1.5px var(--ds-accent),
-    0 7px 24px color-mix(in oklab, var(--ds-text-primary) 9%, transparent);
-}

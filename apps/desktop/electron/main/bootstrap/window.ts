@@ -1596,7 +1596,7 @@ export async function createWindow({
                   scene: ${JSON.stringify(scene)},
                   viewport: { width: innerWidth, height: innerHeight },
                   blankPage: Boolean(blank),
-                  launcherRows: blank?.querySelectorAll('.work-panel-launcher-row').length ?? 0,
+                  launcherRows: blank?.querySelectorAll('[data-start-entry]').length ?? 0,
                   popupCount: blank?.querySelectorAll('[role="menu"]').length ?? 0,
                   addHasPopup: add?.hasAttribute('aria-haspopup') ?? false,
                 };
@@ -1619,7 +1619,7 @@ export async function createWindow({
             await setTheme("light");
             await new Promise((r) => setTimeout(r, 250));
             await windowState.mainWindow!.webContents.executeJavaScript(`
-              document.querySelector('[data-work-panel-launcher-item="pi.browser/browser"]')?.dispatchEvent(
+              document.querySelector('[data-start-entry="pi.browser/browser"]')?.dispatchEvent(
                 new MouseEvent('click', { bubbles: true }),
               )
             `);

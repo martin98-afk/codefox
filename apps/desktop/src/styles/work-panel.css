@@ -179,12 +179,22 @@
 /* The header is a clipped tab strip plus a fixed add trigger. On Windows/Linux
    the shared control lane and 120px margin reserve the toggle and native
    controls without allowing the strip to claim either hit target. */
+/* DriFox tab bar parity: the strip only takes its content width while the tabs
+   fit, so the "+" trigger sits right after the last tab. When the strip
+   overflows it shrinks (flex-shrink) and the trigger stays pinned at its
+   current right edge instead of disappearing. */
 .work-panel-tab-strip-wrap {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   align-items: center;
   overflow: hidden;
+}
+
+/* Absorbs the leftover header space when the strip is shorter than the bar. */
+.work-panel-header-fill {
+  flex: 1 1 auto;
+  align-self: stretch;
 }
 
 .work-panel-tab-strip {
@@ -495,107 +505,441 @@
   line-height: var(--leading-body);
 }
 
-.work-panel-launcher {
-  container-type: inline-size;
+/* Work-panel start page, ported from DriFox's workbench start page:
+   search box (plugins + web), plugin card grid, and manage view. */
+.wp-start {
   display: flex;
-  width: 100%;
   min-height: 0;
   flex: 1;
   flex-direction: column;
   overflow: hidden;
 }
 
-.work-panel-launcher-list {
-  --launcher-inset: 10px;
+.wp-start-view {
+  container-type: inline-size;
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
-  gap: 8px;
-  padding-block: var(--launcher-inset);
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-gutter: stable both-edges;
+  overflow: auto;
+  padding: 0 18px 22px;
 }
 
-/* A quiet, persistent thumb makes an overflowing tool list discoverable even
-   before hover. The shared scrollbar still renders only when needed. */
-.work-panel-launcher-list::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--ds-text-primary) 16%, transparent);
+.wp-start-content {
+  display: flex;
+  width: 100%;
+  max-width: 860px;
+  flex-direction: column;
+  align-self: center;
+  margin: auto;
+  padding: 22px 0;
 }
 
-.work-panel-launcher-list::-webkit-scrollbar-thumb:hover,
-.work-panel-launcher-list::-webkit-scrollbar-thumb:active {
-  background: color-mix(in oklab, var(--ds-text-primary) 28%, transparent);
+.wp-start-search-wrap {
+  position: relative;
+  flex: 0 0 auto;
 }
 
-.work-panel-launcher-row {
-  width: calc(min(100cqi, var(--work-panel-min-width)) - 2 * var(--launcher-inset));
-  max-width: 100%;
-  min-width: 0;
+.wp-start-search-box {
+  display: flex;
   height: 46px;
-  flex-shrink: 0;
-  justify-content: flex-start;
-  gap: 11px;
-  padding-block: 0;
-  padding-inline: 15px 12px;
-  border-radius: var(--radius-md);
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: 12px;
   background: var(--ds-work-panel-card);
   box-shadow: var(--ds-work-panel-card-shadow);
-  color: var(--ds-text-primary);
-  font-size: var(--text-md-plus);
-  font-weight: var(--font-weight-medium);
-  text-align: start;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-out);
 }
 
-.work-panel-launcher-row:hover {
-  background: var(--ds-bg-hover);
+.wp-start-search-box:focus-within {
+  border-color: var(--ds-border-strong);
+  box-shadow: 0 0 0 3px var(--ds-bg-hover);
 }
 
-.work-panel-launcher-row:focus-visible {
-  outline: 2px solid var(--ds-focus);
-  outline-offset: -2px;
-}
-
-.work-panel-launcher-icon {
+.wp-start-search-icon {
   display: inline-flex;
-  width: calc(18px * var(--font-scale));
+  flex: 0 0 auto;
+  color: var(--ds-text-muted);
+}
+
+.wp-start-search-input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  font-size: var(--text-md-plus);
+}
+
+.wp-start-search-input::placeholder {
+  color: var(--ds-text-muted);
+}
+
+.wp-start-kbd {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: 4px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-2xs);
+  line-height: 1.4;
+}
+
+.wp-start-pop {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  left: 0;
+  z-index: 60;
+  padding: 5px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: 10px;
+  background: var(--ds-bg-elevated-opaque);
+  box-shadow: var(--ds-shadow-dialog);
+}
+
+.wp-start-pop-label {
+  padding: 5px 8px 3px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-2xs);
+}
+
+.wp-start-pop-item {
+  appearance: none;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  font-size: var(--text-sm-plus);
+  text-align: left;
+  cursor: pointer;
+}
+
+.wp-start-pop-item:hover,
+.wp-start-pop-item.is-selected {
+  background: var(--ds-bg-active);
+}
+
+.wp-start-pop-ic {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
+  color: var(--ds-text-secondary);
 }
 
-.work-panel-launcher-label {
+.wp-start-pop-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--ds-border-default);
+}
+
+.wp-start-pop-foot {
+  padding: 4px 8px 2px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-2xs);
+}
+
+.wp-start-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 22px 2px 10px;
+}
+
+.wp-start-sec-title {
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm-plus);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.wp-start-ghost-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ds-text-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.wp-start-ghost-btn:hover {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.wp-start-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 10px;
+}
+
+.wp-start-card {
+  appearance: none;
+  display: flex;
+  min-height: 92px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: 14px;
+  background: var(--ds-work-panel-card);
+  box-shadow: var(--ds-work-panel-card-shadow);
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    transform var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.wp-start-card:hover {
+  border-color: var(--ds-border-strong);
+  transform: translateY(-1px);
+}
+
+.wp-start-card:active {
+  transform: translateY(0);
+}
+
+.wp-start-card:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+
+.wp-start-card-icon {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--ds-tile);
+  color: var(--ds-text-primary);
+}
+
+.wp-start-card-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ds-text-primary);
+  font-size: var(--text-md-plus);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wp-start-first-char {
+  color: var(--ds-text-primary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.wp-start-empty {
+  padding: 26px 0;
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+@container (min-width: 620px) {
+  .wp-start-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wp-start-card {
+    min-height: 104px;
+  }
+}
+
+/* Manage view */
+.wp-start-manager {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px 16px 14px;
+}
+
+.wp-start-mgr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+
+.wp-start-mgr-title {
+  color: var(--ds-text-primary);
+  font-size: var(--text-sm-plus);
+  font-weight: 600;
+}
+
+.wp-start-done-btn {
+  appearance: none;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--ds-bg-active);
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.wp-start-mgr-hint {
+  margin: 2px 0 9px;
+  color: var(--ds-text-muted);
+  font-size: var(--text-2xs);
+}
+
+.wp-start-mgr-list {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 2px 2px 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.wp-start-mgr-list > li {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.wp-start-mrow {
+  appearance: none;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: 9px;
+  background: var(--ds-work-panel-card);
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  font-size: var(--text-sm-plus);
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-out),
+    opacity var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.wp-start-mrow.is-off {
+  opacity: 0.5;
+}
+
+.wp-start-mrow.is-dragging {
+  opacity: 0.96;
+  border-color: var(--ds-border-strong);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+  cursor: grabbing;
+}
+
+.wp-start-grip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 2px 0;
+  color: var(--ds-text-muted);
+}
+
+.wp-start-mpic {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--ds-tile);
+  color: var(--ds-text-primary);
+}
+
+.wp-start-mname {
   min-width: 0;
-  margin-inline-end: auto;
-  line-height: var(--leading-normal);
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.work-panel-launcher-row kbd {
+.wp-start-eye {
+  appearance: none;
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--ds-text-muted);
-  font-size: var(--text-2xs);
+  cursor: pointer;
 }
 
-.work-panel-launcher-chevron {
-  flex: none;
-  color: color-mix(in oklab, var(--ds-text-primary) 44%, transparent);
+.wp-start-eye:hover {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
 }
 
-@container (width < 210px) {
-  .work-panel-launcher-row {
-    gap: 6px;
-    padding-inline: 8px;
-  }
+.wp-start-placeholder {
+  flex: 0 0 auto;
+  border: 1px dashed var(--ds-border-strong);
+  border-radius: 9px;
+}
 
-  .work-panel-launcher-chevron {
-    display: none;
-  }
+.wp-start-mgr-foot {
+  padding-top: 8px;
+}
+
+.wp-start-link-btn {
+  appearance: none;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.wp-start-link-btn:hover {
+  color: var(--ds-text-primary);
+  text-decoration: underline;
 }
 
 /* Work panel — review tab */
@@ -1013,3 +1357,236 @@
 
 .review-history.is-nowrap .review-change-diff .diff-line { min-width: max-content; }
 .review-history.is-nowrap .diff-line-text { white-space: pre; overflow-wrap: normal; }
+
+/* ---------- Terminal tab (DriFox terminal parity) ---------------------- */
+
+.terminal-tab {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ds-bg-primary);
+}
+
+.terminal-header {
+  display: flex;
+  height: 36px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--ds-border-default);
+  background: var(--ds-bg-primary);
+}
+
+.terminal-selector {
+  position: relative;
+  min-width: 0;
+  max-width: 45%;
+}
+
+.terminal-shell-select {
+  display: inline-flex;
+  max-width: 100%;
+  height: 26px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.terminal-shell-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-shell-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 60;
+  display: flex;
+  min-width: 168px;
+  max-width: 260px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: 8px;
+  background: var(--ds-bg-elevated-opaque);
+  box-shadow: var(--ds-shadow-dialog);
+}
+
+.terminal-shell-option {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.terminal-shell-option:hover,
+.terminal-shell-option.is-selected {
+  background: var(--ds-bg-hover);
+}
+
+.terminal-shell-check {
+  display: inline-flex;
+  width: 13px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.terminal-shell-option-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-shell-select:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.terminal-shell-select.is-empty {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ds-text-secondary);
+  cursor: default;
+}
+
+.terminal-shell-select:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: -1px;
+}
+
+.terminal-directory {
+  min-width: 0;
+  flex: 1;
+  margin-left: 4px;
+  overflow: hidden;
+  color: var(--ds-text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.terminal-header-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.terminal-header-btn {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ds-text-muted);
+  cursor: pointer;
+}
+
+.terminal-header-btn:hover:not(:disabled) {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.terminal-header-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.terminal-header-btn:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: -2px;
+}
+
+.terminal-stack {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.terminal-pane {
+  display: none;
+  min-height: 0;
+  flex: 1;
+}
+
+.terminal-pane.is-active {
+  display: flex;
+}
+
+.terminal-xterm {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 6px 0 4px 8px;
+}
+
+.terminal-xterm .xterm {
+  height: 100%;
+}
+
+.terminal-xterm .xterm-viewport {
+  background-color: transparent !important;
+}
+
+.terminal-xterm .xterm-viewport::-webkit-scrollbar {
+  width: 8px;
+}
+
+.terminal-xterm .xterm-viewport::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--ds-text-primary) 22%, transparent);
+}
+
+.terminal-xterm .xterm-viewport::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--ds-text-primary) 36%, transparent);
+}
+
+.terminal-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.terminal-empty:hover {
+  color: var(--ds-text-primary);
+}

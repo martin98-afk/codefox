@@ -50,7 +50,6 @@
   /* WorkBuddy-style restraint: one solid plate, no decorative gradient. */
   background: var(--ds-bg-composer);
   background-image: none;
-  box-shadow: var(--ds-shadow-composer);
   outline: none;
   border: 0;
 }
@@ -255,8 +254,8 @@
 
 .mode-chip {
   height: 28px !important;
-  padding: 0 10px !important;
-  gap: 6px !important;
+  padding: 0 6px !important;
+  gap: 4px !important;
   border-radius: var(--radius-full) !important;
   color: var(--ds-text-secondary) !important;
   /* Keep labels fully inked; tight line-height under overflow clips descenders. */
@@ -265,18 +264,16 @@
   white-space: nowrap;
 }
 
-/* Keep the mode trigger stable while its localized label changes.
-   The width covers the longest built-in label plus the menu caret, and scales
-   with the label's font: the label multiplies --font-scale (--text-sm), so a
-   fixed 96px clipped it to "智…" at 115% (#1866). The icon and caret keep
-   their fixed pixel sizes, so the scaled width over-provisions slightly —
-   the slack lands on the label, which is where clipping actually happened. */
+/* The mode trigger hugs its glyph, label, and caret: a fixed 96px reservation
+   left a short label like PTC trailing a wide empty gap. The cap still keeps
+   a long custom mode name inside the toolbar and scales with the label's font
+   so the label ellipsizes only at extreme font scales (#1866). */
 .composer-mode-chip {
-  width: calc(96px * var(--font-scale, 1));
-  min-width: calc(96px * var(--font-scale, 1));
-  max-width: calc(96px * var(--font-scale, 1));
-  flex: 0 0 calc(96px * var(--font-scale, 1));
-  justify-content: space-between;
+  width: auto;
+  min-width: 0;
+  max-width: calc(160px * var(--font-scale, 1));
+  flex: 0 0 auto;
+  justify-content: flex-start;
 }
 
 .composer-mode-chip-caret {

@@ -176,7 +176,7 @@ test("a viewport-fixed toggle is the sole pointer collapse control", () => {
   assert.match(mainSource, /pi-panel-new/);
   assert.match(mainSource, /pi-panel-new-dark/);
   assert.match(mainSource, /WORK_PANEL_NEW_PAGE_PROBE/);
-  assert.match(mainSource, /data-work-panel-launcher-item/);
+  assert.match(mainSource, /data-start-entry/);
   assert.doesNotMatch(mainSource, /WORK_PANEL_MENU_PROBE|pi-panel-browser-menu|pi-panel-menu/);
   assert.match(
     globalStyles,
@@ -281,7 +281,8 @@ test("work panel header exposes a scrollable tab strip and direct new-page actio
   // `file` *kind* remains: a `file:<path>` tab is a transcript artifact.
   assert.doesNotMatch(panelSource, /\{ kind: "file", Icon/);
   assert.match(panelSource, /onClick=\{openNewWorkPanelTab\}/);
-  assert.match(panelSource, /data-work-panel-launcher-item=\{item\.id\}/);
+  assert.match(panelSource, /<WorkPanelStartPage/);
+  assert.match(panelSource, /entries=\{startEntries\}/);
   assert.doesNotMatch(panelSource, /aria-haspopup|work-panel-new-menu|role="menuitemradio"/);
   assert.match(panelSource, /role="tabpanel"/);
   // Subagent details are tabs, not a dock takeover: the bot icon labels the
@@ -384,7 +385,7 @@ test("closing the final tab keeps the panel open for the New launcher", () => {
   assert.match(closeBlock, /nextContext[\s\S]*open:\s*state\.workPanelOpen/);
   assert.match(closeBlock, /workPanelOpen:\s*state\.workPanelOpen/);
   assert.match(panelSource, /panel\.new\.title/);
-  assert.match(panelSource, /work-panel-launcher/);
+  assert.match(panelSource, /<WorkPanelStartPage/);
 });
 
 test("work panel width is renderer-owned inside the fixed window", () => {
@@ -515,9 +516,10 @@ test("Electron enforces the responsive shell minimum", () => {
   assert.doesNotMatch(mainSource, /setMinimumSize\(windowMinWidth, windowMinHeight\);\n\s*\/\/ Prefer normal layer/);
 });
 
-test("built-in terminal is absent while the work panel keeps its other surfaces", () => {
-  assert.doesNotMatch(panelSource, /TerminalTab|terminalOpen|kind: "terminal"/);
-  assert.doesNotMatch(panelSource, /work-panel-surface-terminal|activeTab\?\.kind !== "terminal"/);
+test("the DriFox terminal tab lives beside the work panel's other surfaces", () => {
+  assert.match(panelSource, /TerminalTab/);
+  assert.match(panelSource, /terminalWorkPanelTab\(\)/);
+  assert.match(panelSource, /activeTab\?\.kind === "terminal"/);
   assert.match(panelSource, /activeTab\?\.kind === "review"/);
   assert.match(panelSource, /activeTab\?\.kind === "plugin"/);
   assert.match(panelSource, /activeTab\?\.kind === "file"/);
@@ -579,7 +581,7 @@ test("background panel updates do not replace or resize the visible session", ()
     "visible-session updates require the active session and matching pending selection",
   );
   assert.match(openForSessionBlock, /workPanelContexts/);
-  assert.match(openForSessionBlock, /openWorkPanelTabState/);
+  assert.match(openForSessionBlock, /openWorkPanelTabReplacingStartState/);
   assert.match(
     openForSessionBlock,
     /\.\.\.\(affectsVisibleSession[\s\S]*workPanelOpen:\s*true[\s\S]*:\s*\{\}\)/,
@@ -607,52 +609,54 @@ test("deleting a session also removes its retained work panel context", () => {
   assert.match(deleteBlock, /clearLocalSessionState\(/);
 });
 
-test("the panel and a new tab share the same launcher rows", async () => {
+test("the panel and a new tab share the same start page", async () => {
   const emptySource = await readFile(
     new URL("../src/components/workpanel/WorkTabEmpty.tsx", import.meta.url),
     "utf8",
   );
+  const startPageSource = await readFile(
+    new URL("../src/components/workpanel/WorkPanelStartPage.tsx", import.meta.url),
+    "utf8",
+  );
   // `Cmd/Ctrl+J` reveals the panel without creating a tab, while `+` creates
-  // an explicit launcher tab. Both states offer the same tool rows.
+  // an explicit launcher tab. Both states offer the same start page.
   assert.match(panelSource, /\(\!activeTab \|\| activeTab\.kind === "new"\)/);
   assert.match(panelSource, /data-testid="work-panel-empty"/);
-  assert.match(panelSource, /panel\.new\.title/);
-  assert.match(panelSource, /panel\.toolsAndPanels/);
-  assert.match(panelSource, /className="work-panel-launcher"/);
-  assert.match(panelSource, /className="work-panel-launcher-row"/);
-  assert.doesNotMatch(panelSource, /work-panel-launcher-title/);
+  assert.match(panelSource, /<WorkPanelStartPage/);
+  assert.match(panelSource, /entries=\{startEntries\}/);
+  assert.match(panelSource, /onWebSearch=\{openWebSearch\}/);
   assert.match(panelSource, /tools\.map\(\(item\) =>/);
   assert.doesNotMatch(panelSource, /panel\.empty\.title|panel\.empty\.body/);
   assert.doesNotMatch(panelSource, /work-panel-empty-tools|openPluginView\(view\)/);
   // The explicit New tab gets a labelled tabpanel; the legacy no-tab reveal
-  // remains a plain body with a labelled launcher group.
+  // remains a plain body with a labelled start page.
   assert.match(panelSource, /role=\{activeTab \? "tabpanel" : undefined\}/);
-  assert.match(panelSource, /role="group"/);
+  assert.match(startPageSource, /data-testid="work-panel-start-page"/);
+  assert.match(startPageSource, /data-start-entry=\{entry\.key\}/);
+  assert.match(startPageSource, /data-start-row=\{entry\.key\}/);
   // Tab empty states share one component so they keep one visual treatment.
   assert.match(emptySource, /work-tab-empty-icon/);
   assert.match(emptySource, /work-tab-empty-title/);
   assert.match(emptySource, /work-tab-empty-body/);
 });
 
-test("the launcher tool list scrolls when it outgrows the panel body", () => {
-  // The launcher sits in the flex tabpane; without min-height: 0 it grows past
-  // the pane and the rows below the fold become unreachable (issue #2026).
-  const launcher = globalStyles.match(/\.work-panel-launcher \{[^}]*\}/)?.[0] ?? "";
-  assert.match(launcher, /min-height: 0/);
-  assert.match(launcher, /flex: 1/);
-  assert.match(launcher, /overflow: hidden/);
-  const list = globalStyles.match(/\.work-panel-launcher-list \{[^}]*\}/)?.[0] ?? "";
+test("the start page stays scrollable when it outgrows the panel body", () => {
+  // The start page sits in the flex tabpane; without min-height: 0 it grows past
+  // the pane and cards below the fold become unreachable.
+  const start = globalStyles.match(/\.wp-start \{[^}]*\}/)?.[0] ?? "";
+  assert.match(start, /min-height: 0/);
+  assert.match(start, /flex: 1/);
+  assert.match(start, /overflow: hidden/);
+  const view = globalStyles.match(/\.wp-start-view \{[^}]*\}/)?.[0] ?? "";
+  assert.match(view, /min-height: 0/);
+  assert.match(view, /overflow: auto/);
+  assert.match(view, /flex: 1/);
+  const list = globalStyles.match(/\.wp-start-mgr-list \{[^}]*\}/)?.[0] ?? "";
   assert.match(list, /min-height: 0/);
-  assert.match(list, /overflow-y: auto/);
+  assert.match(list, /overflow: auto/);
   assert.match(list, /flex: 1/);
-  assert.match(list, /overflow-x: hidden/);
-  assert.match(list, /overscroll-behavior-y: contain/);
-  assert.match(list, /scrollbar-gutter: stable both-edges/);
-  const row = globalStyles.match(/\.work-panel-launcher-row \{[^}]*\}/)?.[0] ?? "";
-  assert.match(row, /flex-shrink: 0/);
-  // Overflow remains discoverable without hover; use the shared theme ink.
-  const thumb = globalStyles.match(/\.work-panel-launcher-list::-webkit-scrollbar-thumb \{[^}]*\}/)?.[0] ?? "";
-  assert.match(thumb, /var\(--ds-text-primary\) 16%, transparent/);
+  const grid = globalStyles.match(/\.wp-start-grid \{[^}]*\}/)?.[0] ?? "";
+  assert.match(grid, /grid-template-columns: repeat\(auto-fill, minmax\(168px, 1fr\)\)/);
 });
 
 test("work panel empty states match the app's other empty-state proportions", () => {
@@ -667,18 +671,20 @@ test("work panel empty states match the app's other empty-state proportions", ()
   const body = globalStyles.match(/\.work-tab-empty-body \{[^}]*\}/)?.[0] ?? "";
   assert.match(body, /font-size: var\(--text-md\)/);
   assert.match(body, /max-width: 34ch/);
-  // Launcher rows stay compact and keyboard-visible.
-  const tool = globalStyles.match(/\.work-panel-launcher-row \{[^}]*\}/)?.[0] ?? "";
-  assert.match(tool, /height: 46px/);
-  assert.match(tool, /border-radius: var\(--radius-md\)/);
-  assert.match(tool, /background: var\(--ds-work-panel-card\)/);
-  assert.match(tool, /box-shadow: var\(--ds-work-panel-card-shadow\)/);
-  assert.doesNotMatch(tool, /border: 1px/);
-  assert.match(globalStyles, /\.work-panel-launcher-row:hover \{\s*background: var\(--ds-bg-hover\);/);
+  // Start page cards and search box follow the DriFox proportions.
+  const card = globalStyles.match(/\.wp-start-card \{[^}]*\}/)?.[0] ?? "";
+  assert.match(card, /min-height: 92px/);
+  assert.match(card, /border: 1px solid var\(--ds-border-default\)/);
+  assert.match(card, /border-radius: 14px/);
+  assert.match(card, /background: var\(--ds-work-panel-card\)/);
+  assert.match(globalStyles, /\.wp-start-card:hover \{\s*border-color: var\(--ds-border-strong\);/);
   assert.match(
     globalStyles,
-    /\.work-panel-launcher-row:focus-visible \{\s*outline: 2px solid var\(--ds-focus\)/,
+    /\.wp-start-card:focus-visible \{\s*outline: 2px solid var\(--ds-focus\)/,
   );
+  const searchBox = globalStyles.match(/\.wp-start-search-box \{[^}]*\}/)?.[0] ?? "";
+  assert.match(searchBox, /height: 46px/);
+  assert.match(searchBox, /border-radius: 12px/);
 });
 
 test("the shell budgets the three columns inside the fixed client area", () => {
@@ -764,4 +770,40 @@ test("the active tab scrolls its wrapper so the sibling close button stays visib
   // structural guarantee against sub-pixel clipping.
   const strip = globalStyles.match(/\.work-panel-tab-strip \{[^}]*\}/)?.[0] ?? "";
   assert.match(strip, /scroll-padding-inline:\s*2px 24px;/);
+});
+
+test("the start page is a single compass tab with one conditional new trigger", () => {
+  // DriFox workbench parity: the start page is one tab, labelled Start with a
+  // compass glyph; while it exists the + trigger is hidden, and when visible
+  // it sits immediately after the last tab (shrinking to the right edge when
+  // tabs overflow).
+  assert.match(panelSource, /new: IconCompass/);
+  assert.match(panelSource, /IconCompass,/);
+  assert.match(panelSource, /if \(tab\.kind === "new"\) return t\("panel\.new\.title"\);/);
+  assert.match(panelSource, /const hasStartTab = tabs\.some\(\(tab\) => tab\.kind === "new"\);/);
+  assert.match(panelSource, /\{!hasStartTab \? \(/);
+  const newButtonIndex = panelSource.indexOf("work-panel-new-tab no-drag");
+  const stripWrapIndex = panelSource.indexOf('className="work-panel-tab-strip-wrap"');
+  const actionsIndex = panelSource.indexOf('className="work-panel-actions no-drag"');
+  assert.ok(stripWrapIndex >= 0 && newButtonIndex > stripWrapIndex && newButtonIndex < actionsIndex);
+  const wrapRule = globalStyles.match(/\.work-panel-tab-strip-wrap \{[^}]*\}/)?.[0] ?? "";
+  assert.match(wrapRule, /flex:\s*0 1 auto/);
+  assert.match(globalStyles, /\.work-panel-header-fill \{[^}]*flex:\s*1 1 auto/);
+
+  // Store/state parity: + is a no-op while the start page exists; opening
+  // from the start tab transforms it in place; closing the last tab spawns a
+  // fresh start page; opening an empty panel creates one.
+  assert.match(
+    storeSource,
+    /if \(get\(\)\.workPanelTabs\.some\(\(tab\) => tab\.kind === "new"\)\) return;/,
+  );
+  assert.match(storeSource, /openWorkPanelTabReplacingStartState/);
+  const closeBlock = storeSource.match(
+    /closeWorkPanelTab: \(tabId\) => \{[\s\S]*?\n  \},\n  closeOtherWorkPanelTabs:/,
+  )?.[0] ?? "";
+  assert.match(closeBlock, /if \(tabs\.length === 0\) \{[\s\S]*?const start = newWorkPanelTab\(\);/);
+  const openBlock = storeSource.match(
+    /openWorkPanel: \(\) => \{[\s\S]*?\n  \},\n\n  toggleWorkPanel:/,
+  )?.[0] ?? "";
+  assert.match(openBlock, /current\.tabs\.length > 0[\s\S]*?const start = newWorkPanelTab\(\);/);
 });

@@ -7,6 +7,13 @@ import { useBlockingOverlay } from "../../../lib/blocking-overlay";
 import { portalToBody } from "../../../lib/portal-visibility";
 import { useImagePreviewPan } from "../composer/hooks/useImagePreviewPan";
 import { CopyGeneratedImageButton, useCopyGeneratedImage, useImageContextMenu } from "./CopyGeneratedImageButton";
+import { copyImageDataUrlToClipboard, imageDataUrlToBlob } from "../../../lib/image-clipboard";
+import { annotatedImageName } from "../image-annotation/annotation-marks";
+import { ImageAnnotationCanvas } from "../image-annotation/ImageAnnotationCanvas";
+import { ImageAnnotationTextEntry } from "../image-annotation/ImageAnnotationTextEntry";
+import { ImageAnnotationToolbar } from "../image-annotation/ImageAnnotationToolbar";
+import { useImageAnnotation } from "../image-annotation/useImageAnnotation";
+import { composerImageBridge, useComposerImageInjectionAvailable } from "../composer/image-injection-bridge";
 import { ImageViewerThumbnail, useImageViewerSource, type ImageViewerItem } from "./ImageViewerThumbnail";
 
 /** Room the floating controls keep clear around a fitted image. */
@@ -15,6 +22,7 @@ const FOOTER_SPACE = 76;
 const THUMBNAIL_SPACE = 52;
 const SIDE_SPACE = 32;
 const STEP_SPACE = 76;
+const ANNOTATION_SPACE = 56;
 
 /**
  * Lightbox shared by generated images and transcript images: the image floats
@@ -46,9 +54,14 @@ export function ImageViewer({ items, showThumbnails = false, selectedIndex, onSe
   const selected = items[selectedIndex];
   const src = useImageViewerSource(selected);
   const size = src && failedSrc !== src && natural?.src === src ? natural : null;
+  // Only bytes the host reader produced can be annotated, copied, or saved.
+  const localSrc = selected?.kind === "local" ? src : null;
+  const annotationAvailable = Boolean(localSrc && size && failedSrc !== src);
   const hasThumbnails = showThumbnails && items.length > 1;
   const sideSpace = items.length > 1 ? STEP_SPACE : SIDE_SPACE;
-  const verticalSpace = hasThumbnails ? 2 * (FOOTER_SPACE + THUMBNAIL_SPACE) : TOOLBAR_SPACE + FOOTER_SPACE;
+  const verticalSpace = hasThumbnails
+    ? 2 * (FOOTER_SPACE + THUMBNAIL_SPACE)
+    : TOOLBAR_SPACE + FOOTER_SPACE + (annotationAvailable ? ANNOTATION_SPACE : 0);
   const room = {
     width: Math.max(1, viewport.width - 2 * sideSpace),
     height: Math.max(1, viewport.height - verticalSpace),
@@ -63,14 +76,23 @@ export function ImageViewer({ items, showThumbnails = false, selectedIndex, onSe
     x: size ? Math.max(0, (viewport.width + size.width * zoom) / 2 - Math.min(32, size.width * zoom / 2)) : 0,
     y: size ? Math.max(0, (viewport.height + size.height * zoom) / 2 - Math.min(32, size.height * zoom / 2)) : 0,
   });
-  // Only bytes the host reader produced can be copied or saved.
-  const localSrc = selected?.kind === "local" ? src : null;
+  const annotation = useImageAnnotation({
+    width: size?.width ?? 0,
+    height: size?.height ?? 0,
+    zoom,
+    resetKey: `${selected?.key ?? ""}:${src ?? ""}`,
+  });
+  const injectAvailable = useComposerImageInjectionAvailable();
+  const [applying, setApplying] = useState(false);
   const downloadName = selected?.kind === "local" && localSrc ? selected.downloadName(localSrc) : null;
-  // Toasts render below the modal top layer, so copy feedback stays in the viewer.
-  const [copyStatus, setCopyStatus] = useState<{ id: number; copied: boolean } | null>(null);
-  const reportCopy = useCallback((copied: boolean) => {
-    setCopyStatus((current) => ({ id: (current?.id ?? 0) + 1, copied }));
+  // Toasts render below the modal top layer, so feedback stays in the viewer.
+  const [status, setStatus] = useState<{ id: number; text: string } | null>(null);
+  const showStatus = useCallback((text: string) => {
+    setStatus((current) => ({ id: (current?.id ?? 0) + 1, text }));
   }, []);
+  const reportCopy = useCallback((copied: boolean) => {
+    showStatus(t(copied ? "chat.copied" : "chat.copyFailed"));
+  }, [showStatus, t]);
   const copyImage = useCopyGeneratedImage(reportCopy);
   const imageMenu = useImageContextMenu(localSrc, {
     label: selected?.label ?? "",
@@ -81,10 +103,10 @@ export function ImageViewer({ items, showThumbnails = false, selectedIndex, onSe
   useBlockingOverlay();
 
   useEffect(() => {
-    if (!copyStatus) return;
-    const timer = window.setTimeout(() => setCopyStatus(null), 2000);
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(null), 2000);
     return () => window.clearTimeout(timer);
-  }, [copyStatus]);
+  }, [status]);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -122,20 +144,15 @@ export function ImageViewer({ items, showThumbnails = false, selectedIndex, onSe
     if (src) setManualZoom({ src, value: Math.min(4, Math.max(Math.min(0.1, fit), value)) });
   };
 
-  // Pinch (ctrl+wheel) zooms; a plain wheel pans a zoomed image.
+  // The wheel zooms by default; dragging pans a zoomed image.
   useEffect(() => {
     const element = viewportRef.current;
     if (!element) return;
     const wheel = (event: WheelEvent) => {
-      if (!size) return;
-      const unit = (page: number) => event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? page : 1;
-      if (event.ctrlKey) {
-        event.preventDefault();
-        changeZoom(zoom * Math.exp(-event.deltaY * unit(element.clientHeight) / 300));
-      } else if (pannable) {
-        event.preventDefault();
-        pan.moveBy(-event.deltaX * unit(element.clientWidth), -event.deltaY * unit(element.clientHeight));
-      }
+      if (!size || event.deltaY === 0) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1;
+      changeZoom(zoom * Math.exp(-event.deltaY * unit / 300));
     };
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
@@ -172,6 +189,54 @@ export function ImageViewer({ items, showThumbnails = false, selectedIndex, onSe
     pendingSelection.current = null;
     onClose();
   };
+  const applyAnnotatedImage = async () => {
+    const image = imageRef.current;
+    if (applying || !localSrc || !size || !image) return;
+    setApplying(true);
+    try {
+      const dataUrl = annotation.composeDataUrl(image);
+      const blob = imageDataUrlToBlob(dataUrl);
+      if (!blob) throw new Error("image encoding failed");
+      const name = annotatedImageName(downloadName ?? selected?.label);
+      const attached = await composerImageBridge.attach({
+        name,
+        mimeType: "image/png",
+        data: await blob.arrayBuffer(),
+      });
+      if (!attached) throw new Error("composer unavailable");
+      closeViewer();
+    } catch {
+      showStatus(t("chat.imageAnnotation.applyFailed"));
+    } finally {
+      setApplying(false);
+    }
+  };
+  const copyAnnotatedImage = async (): Promise<boolean> => {
+    const image = imageRef.current;
+    if (!localSrc || !size || !image) return false;
+    try {
+      await copyImageDataUrlToClipboard(annotation.composeDataUrl(image));
+      return true;
+    } catch {
+      showStatus(t("chat.copyFailed"));
+      return false;
+    }
+  };
+  const textEntryWidth = Math.min(220, Math.max(120, viewport.width - 16));
+  const imageOrigin = size && viewport.width > 0 && viewport.height > 0 ? {
+    x: viewport.width / 2 + pan.offset.x - (size.width * zoom) / 2,
+    y: viewport.height / 2 + pan.offset.y - (size.height * zoom) / 2,
+  } : null;
+  const textEntryPosition = annotation.pendingText && imageOrigin ? {
+    left: Math.max(0, Math.min(
+      imageOrigin.x + annotation.pendingText.point.x * zoom,
+      viewport.width - textEntryWidth,
+    )),
+    top: Math.max(0, Math.min(
+      imageOrigin.y + annotation.pendingText.point.y * zoom,
+      viewport.height - 140,
+    )),
+  } : null;
   // Empty space around the image belongs to the backdrop: a click there closes.
   const dismiss = (event: MouseEvent<HTMLElement>) => {
     if (event.target === event.currentTarget) closeViewer();
@@ -181,16 +246,28 @@ export function ImageViewer({ items, showThumbnails = false, selectedIndex, onSe
   return portalToBody(
     <dialog
       ref={dialogRef}
-      className="generated-image-viewer"
+      className={`generated-image-viewer${annotationAvailable ? " has-annotation-bar" : ""}${annotation.editing ? " is-annotation-editing" : ""}`}
       aria-label={selected.label}
-      onCancel={(event) => { event.preventDefault(); closeViewer(); }}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (annotation.pendingText) annotation.cancelText();
+        else closeViewer();
+      }}
       onClick={dismiss}
       // The dialog renders in the top layer, but React still bubbles through
       // the transcript row that opened it; that row's menu would open hidden.
       onContextMenu={(event) => event.stopPropagation()}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (
+          annotation.editing && (event.metaKey || event.ctrlKey) &&
+          !event.altKey && !event.shiftKey && event.key.toLowerCase() === "z"
+        ) {
+          event.preventDefault();
+          annotation.undo();
+          return;
+        }
+        if (!annotation.editing && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
           event.preventDefault();
           move(event.key === "ArrowLeft" ? -1 : 1);
           return;
@@ -237,11 +314,27 @@ export function ImageViewer({ items, showThumbnails = false, selectedIndex, onSe
           }}
           onError={() => setFailedSrc(src)}
         /> : <p className="generated-image-viewer-unavailable" role="status">{t("settings.imagePreviewUnavailable")}</p>}
+        {annotationAvailable && size ? (
+          <ImageAnnotationCanvas
+            annotation={annotation}
+            style={{
+              width: size.width * zoom,
+              height: size.height * zoom,
+              transform: `translate(-50%, -50%) translate(${pan.offset.x}px, ${pan.offset.y}px)`,
+            }}
+          />
+        ) : null}
+        {annotation.pendingText && textEntryPosition ? (
+          <ImageAnnotationTextEntry
+            annotation={annotation}
+            left={textEntryPosition.left}
+            top={textEntryPosition.top}
+            width={textEntryWidth}
+          />
+        ) : null}
       </div>
       <div className="generated-image-viewer-toolbar">
-        {copyStatus ? <span className="generated-image-viewer-status" role="status">
-          {t(copyStatus.copied ? "chat.copied" : "chat.copyFailed")}
-        </span> : null}
+        {status ? <span className="generated-image-viewer-status" role="status">{status.text}</span> : null}
         <div className="generated-image-viewer-actions">
           {selected.kind === "remote" ? (
             <TooltipButton type="button" onClick={() => { closeViewer(); selected.openInBrowser(); }} tooltip={t("chat.imagePreview.openInBrowser")}><IconGlobe size={18} /></TooltipButton>
@@ -285,6 +378,20 @@ export function ImageViewer({ items, showThumbnails = false, selectedIndex, onSe
           <Button type="button" variant="ghost" disabled={!size} onClick={() => { setManualZoom(null); pan.reset(); }}>{t("chat.imagePreview.fit")}</Button>
         </div>
       </div>
+      {annotationAvailable ? (
+        <div className="generated-image-viewer-annotation-dock">
+          <ImageAnnotationToolbar
+            annotation={annotation}
+            apply={injectAvailable ? {
+              label: t("chat.imageAnnotation.inject"),
+              tooltip: t("chat.imageAnnotation.injectTooltip"),
+              onApply: () => void applyAnnotatedImage(),
+              busy: applying,
+            } : undefined}
+            onCopy={copyAnnotatedImage}
+          />
+        </div>
+      ) : null}
       {imageMenu.menu}
     </dialog>,
   );

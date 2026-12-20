@@ -8,6 +8,7 @@ import type {
 import {
   IconBookOpen,
   IconBot,
+  IconChat,
   IconChevronRight,
   IconFileText,
   IconFolder,
@@ -95,7 +96,9 @@ export function ComposerAutocomplete({
             ? `a:${item.agent.name}`
             : item.kind === "plugin"
               ? `pl:${item.pluginId}:${index}`
-              : `p:${item.entry.path}`,
+              : item.kind === "session"
+                ? `s:${item.sessionId}`
+                : `p:${item.entry.path}`,
       type: "button" as const,
       role: "option" as const,
       "aria-selected": active,
@@ -126,6 +129,19 @@ export function ComposerAutocomplete({
           {item.command.description ? (
             <span className="composer-ac-desc">{item.command.description}</span>
           ) : null}
+        </button>
+      );
+    }
+    if (item.kind === "session") {
+      return (
+        <button {...commonProps} aria-label={item.title} title={item.title}>
+          <span className="composer-ac-icon">
+            <IconChat size={14} />
+          </span>
+          <span className="composer-ac-name">
+            <Highlighted text={item.title} ranges={item.ranges} />
+          </span>
+          {item.detail ? <span className="composer-ac-desc">{item.detail}</span> : null}
         </button>
       );
     }
@@ -188,15 +204,28 @@ export function ComposerAutocomplete({
 
   const rows: React.ReactNode[] = [];
   let lastGroup: string | null = null;
-  // Files carry a heading only beside an Agents group (ADR 0346); a plain
-  // `@` file list stays as it was.
-  const hasAgents = ac.items.some((item) => item.kind === "agent");
+  // Agents, conversations and files carry a heading only in a mixed `@`
+  // list; a plain file list stays as it was.
+  const hasMentionGroups = ac.items.some(
+    (item) => item.kind === "agent" || item.kind === "session",
+  );
   ac.items.forEach((item, index) => {
-    if ((item.kind === "agent" || (item.kind === "path" && hasAgents)) && lastGroup !== item.kind) {
+    if (
+      (item.kind === "session" ||
+        item.kind === "agent" ||
+        (item.kind === "path" && hasMentionGroups)) &&
+      lastGroup !== item.kind
+    ) {
       lastGroup = item.kind;
       rows.push(
         <div key={`g:${item.kind}`} className="composer-model-group-label">
-          {t(item.kind === "agent" ? "chat.mentionGroupAgents" : "chat.mentionGroupFiles")}
+          {t(
+            item.kind === "session"
+              ? "chat.mentionGroupSessions"
+              : item.kind === "agent"
+                ? "chat.mentionGroupAgents"
+                : "chat.mentionGroupFiles",
+          )}
         </div>,
       );
     } else if (item.kind === "command") {

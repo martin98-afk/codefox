@@ -16,6 +16,7 @@ import {
   fileWorkPanelTab,
   newWorkPanelTab,
   normalizeWorkPanelFilePath,
+  openWorkPanelTabReplacingStartState,
   openWorkPanelTabState,
   parsePluginViewRef,
   reorderWorkPanelTabsState,
@@ -102,8 +103,13 @@ export function switchWorkPanelSession(
     },
     to: { session, context: received?.context ?? switched.visible },
   });
-  const visible = carried ?? received?.context ?? switched.visible;
-  const changed = Boolean(received || carried);
+  let visible = carried ?? received?.context ?? switched.visible;
+  const baseVisible = visible;
+  if (visible.open && visible.tabs.length === 0) {
+    const start = newWorkPanelTab();
+    visible = { ...visible, tabs: [start], activeTabId: start.id };
+  }
+  const changed = Boolean(received || carried) || visible !== baseVisible;
   return {
     fileManagerTabReceipts: received?.receipts ?? state.fileManagerTabReceipts,
     workPanelContexts: changed && nextSessionId ? { ...switched.contexts, [nextSessionId]: visible } : switched.contexts,
@@ -185,9 +191,18 @@ export function createWorkPanelSlice({
     const state = get();
     const sessionId = state.activeSessionId;
     if (!sessionId) return;
-    const context = currentWorkPanelContext(state);
+    const current = currentWorkPanelContext(state);
+    const context =
+      current.tabs.length > 0
+        ? current
+        : (() => {
+            const start = newWorkPanelTab();
+            return { ...current, tabs: [start], activeTabId: start.id };
+          })();
     set({
       workPanelOpen: true,
+      workPanelTabs: context.tabs,
+      activeWorkPanelTabId: context.activeTabId,
       workPanelContexts: {
         ...state.workPanelContexts,
         [sessionId]: { ...context, open: true },
@@ -232,7 +247,7 @@ export function createWorkPanelSlice({
       const context = affectsVisibleSession
         ? currentWorkPanelContext(state)
         : state.workPanelContexts[sessionId] ?? emptyWorkPanelContext();
-      const next = openWorkPanelTabState(
+      const next = openWorkPanelTabReplacingStartState(
         {
           tabs: context.tabs,
           activeTabId: context.activeTabId,
@@ -288,6 +303,9 @@ export function createWorkPanelSlice({
   openNewWorkPanelTab: () => {
     const sessionId = get().activeSessionId;
     if (!sessionId) return;
+    // DriFox: the workbench has at most one start page; the + trigger is a
+    // no-op while it exists.
+    if (get().workPanelTabs.some((tab) => tab.kind === "new")) return;
     get().openWorkPanelTabForSession(sessionId, newWorkPanelTab());
   },
   replaceWorkPanelTab: (sourceTabId, tab) => {
@@ -394,26 +412,33 @@ export function createWorkPanelSlice({
     set((state) => {
       const sessionId = state.activeSessionId;
       if (!sessionId) return {};
-      const next = closeWorkPanelTabState(
+      const closed = closeWorkPanelTabState(
         {
           tabs: state.workPanelTabs,
           activeTabId: state.activeWorkPanelTabId,
         },
         tabId,
       );
-      const activeTab = next.tabs.find((tab) => tab.id === next.activeTabId);
+      // DriFox: closing the last tab never leaves the panel tab-less; a fresh
+      // start page tab takes its place.
+      let tabs = closed.tabs;
+      let activeTabId = closed.activeTabId;
+      if (tabs.length === 0) {
+        const start = newWorkPanelTab();
+        tabs = [start];
+        activeTabId = start.id;
+      }
+      const activeTab = tabs.find((tab) => tab.id === activeTabId);
       const fileRequest = nextFileRequest(activeTab) ?? state.workPanelFileRequest;
       const nextContext: WorkPanelContext = {
-        // Closing the final tab leaves the panel open so the user can choose
-        // another tool from the new-tab launcher instead of losing the dock.
         open: state.workPanelOpen,
-        tabs: next.tabs,
-        activeTabId: next.activeTabId,
+        tabs,
+        activeTabId,
         fileRequest,
       };
       return {
-        workPanelTabs: next.tabs,
-        activeWorkPanelTabId: next.activeTabId,
+        workPanelTabs: tabs,
+        activeWorkPanelTabId: activeTabId,
         workPanelOpen: state.workPanelOpen,
         workPanelFileRequest: fileRequest,
         workPanelContexts: {
@@ -471,15 +496,22 @@ export function createWorkPanelSlice({
         closeBrowserWorkPanelTab(sessionId, tab.id);
       }
     }
+    let tabs = next.tabs;
+    let activeTabId = next.activeTabId;
+    if (tabs.length === 0) {
+      const start = newWorkPanelTab();
+      tabs = [start];
+      activeTabId = start.id;
+    }
     const nextContext: WorkPanelContext = {
       open: current.workPanelOpen,
-      tabs: next.tabs,
-      activeTabId: next.activeTabId,
+      tabs,
+      activeTabId,
       fileRequest: null,
     };
     set({
-      workPanelTabs: next.tabs,
-      activeWorkPanelTabId: next.activeTabId,
+      workPanelTabs: tabs,
+      activeWorkPanelTabId: activeTabId,
       workPanelFileRequest: null,
       workPanelContexts: {
         ...current.workPanelContexts,

@@ -24,6 +24,7 @@ import {
   type PluginComposerTrigger,
   type PluginComposerTriggerRegistration,
   type PluginDisposer,
+  type PluginLocalizedString,
   type PluginSlotPosition,
   type PluginSlotRegistration,
   type PluginSlotOptions,
@@ -54,6 +55,8 @@ export type SlotEntry = PluginSlotOptions & {
   readonly key?: string;
   /** `toolCard` only: the bare tool name the card registered for. */
   readonly toolName?: string;
+  /** `welcomeTab` only: the label the tab strip shows for this tab. */
+  readonly title?: string | PluginLocalizedString;
 };
 
 /** A `composerTrigger` registration: the symbol it owns and its provider. */
@@ -261,6 +264,7 @@ export class SlotRegistry {
       id, sequence,
       pluginId,
       slot: accepted.slot,
+      title: accepted.slot === "welcomeTab" ? accepted.title : undefined,
       component: accepted.component as SlotEntry["component"],
       load: lazy?.resolve,
       order: accepted.order,

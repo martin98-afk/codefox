@@ -109,11 +109,13 @@ test("bulk tab closing retains the target and releases Browser resources", () =>
   });
   get().closeAllWorkPanelTabs();
 
-  assert.deepEqual(get().workPanelTabs, []);
-  assert.equal(get().activeWorkPanelTabId, null);
+  assert.equal(get().workPanelTabs.length, 1);
+  assert.equal(get().workPanelTabs[0].kind, "new");
+  assert.equal(get().activeWorkPanelTabId, get().workPanelTabs[0].id);
   assert.equal(get().workPanelOpen, true);
   assert.equal(get().workPanelFileRequest, null);
-  assert.deepEqual(get().workPanelContexts.A.tabs, []);
+  assert.equal(get().workPanelContexts.A.tabs.length, 1);
+  assert.equal(get().workPanelContexts.A.tabs[0].kind, "new");
   assert.deepEqual(closedBrowserTabs[2], {
     sessionId: "A",
     tabId: remainingBrowser.id,

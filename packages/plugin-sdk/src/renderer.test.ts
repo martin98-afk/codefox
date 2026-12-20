@@ -24,6 +24,7 @@ describe("renderer vocabulary", () => {
       "blockRenderer",
       "composerControl",
       "composerTrigger",
+      "welcomeTab",
     ]);
     expect(PLUGIN_RENDERER_ACTIONS).toEqual([
       "plugin.call",
@@ -47,6 +48,17 @@ describe("slotRegistrationRefusal", () => {
     expect(codeOf({ slot: "toolCard", toolName: "query_db", component }, ["query_db"])).toBeNull();
     expect(codeOf({ slot: "blockRenderer", language: "demo.lab:chart", component })).toBeNull();
     expect(codeOf({ slot: "composerTrigger", trigger: "#", items: () => [] })).toBeNull();
+    expect(codeOf({ slot: "welcomeTab", title: "Usage", component })).toBeNull();
+    expect(codeOf({ slot: "welcomeTab", title: { en: "Usage", "zh-CN": "用量" }, component })).toBeNull();
+  });
+
+  it("requires a welcome tab title, as text or both contract locales", () => {
+    expect(codeOf({ slot: "welcomeTab", component })).toBe("PLUGIN_SLOT_INVALID_KEY");
+    expect(codeOf({ slot: "welcomeTab", title: " ", component })).toBe("PLUGIN_SLOT_INVALID_KEY");
+    expect(codeOf({ slot: "welcomeTab", title: { en: "Usage" }, component })).toBe("PLUGIN_SLOT_INVALID_KEY");
+    expect(codeOf({ slot: "welcomeTab", title: { en: "Usage", "zh-CN": "用量", fr: "Usage" }, component })).toBe("PLUGIN_SLOT_INVALID_KEY");
+    expect(codeOf({ slot: "welcomeTab", title: 42, component })).toBe("PLUGIN_SLOT_INVALID_KEY");
+    expect(codeOf({ slot: "welcomeTab", title: "Usage", component, positions: ["left"] })).toBe("PLUGIN_SLOT_INVALID_POSITION");
   });
 
   it("refuses a slot outside the vocabulary", () => {
