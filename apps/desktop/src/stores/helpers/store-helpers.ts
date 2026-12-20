@@ -31,7 +31,7 @@ export function promptAttachmentsFromDraft(
     // A session link is prompt text: main resolves it into a conversation
     // reference, and it never travels as a structured attachment.
     // Agent and Skill mentions are resolved from prompt text at send time.
-    if (reference.kind === "session" || reference.kind === "directory" || reference.kind === "agent" || reference.kind === "skill") return [];
+    if (reference.kind === "session" || reference.kind === "directory" || reference.kind === "agent" || reference.kind === "skill" || reference.kind === "context") return [];
     const kind =
       reference.kind ??
       (/\.(avif|bmp|gif|heic|jpe?g|png|tiff?|webp)$/i.test(reference.path)

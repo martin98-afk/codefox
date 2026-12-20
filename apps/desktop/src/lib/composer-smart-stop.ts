@@ -22,17 +22,24 @@ export type ComposerPluginPart =
       readonly size: number;
     };
 
+export type ComposerContextPart = {
+  readonly title: string;
+  readonly text: string;
+};
+
 export type ComposerDraftFileReference = {
   size?: number;
   localReference?: string;
   lineRange?: import("@pi-desktop/shared").FileLineRange;
   path: string;
   name: string;
-  kind?: "image" | "file" | "session" | "directory" | "agent" | "skill";
+  kind?: "image" | "file" | "session" | "directory" | "agent" | "skill" | "context";
   mimeType?: string;
   /** Visible inline token for a generated large-text paste reference. */
   token?: string;
   plugin?: ComposerPluginPart;
+  /** Text attached through the composer's context-reference cards, never inline. */
+  context?: ComposerContextPart;
 };
 
 export type ComposerDraftSnapshot = {

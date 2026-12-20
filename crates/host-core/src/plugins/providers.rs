@@ -281,6 +281,9 @@ pub(crate) fn sync_plugin_providers(
             )
             .optional()?
             .unwrap_or((None, None, None, None));
+        // The declaration owns the model list: every load refreshes it, so a
+        // plugin update reaches the row and a dropped model forgets its cached
+        // answer. The user's switch, account label and headers are kept below.
         let models = providers::normalize_model_bindings(&provider.models);
         // A declaration that moves the endpoint abandons the answer the previous
         // one produced: the cached rows carry no endpoint of their own, so the
@@ -336,7 +339,8 @@ pub(crate) fn sync_plugin_providers(
                 .execute(params![oauth_ref])?;
         }
         // The public projection derives the default from the first binding, so
-        // the declared order is the plugin's choice of default.
+        // the declared order is the plugin's choice of default until the user
+        // picks their own (kept above with the model selection).
         let default_model_id = models.first().map(|model| model.id.clone());
         db.conn()
             .prepare_cached(
@@ -350,7 +354,6 @@ pub(crate) fn sync_plugin_providers(
                     name = excluded.name,
                     vendor_key = excluded.vendor_key,
                     protocol = excluded.protocol,
-                    enabled = excluded.enabled,
                     base_url = excluded.base_url,
                     auth_kind = excluded.auth_kind,
                     api_style = excluded.api_style,

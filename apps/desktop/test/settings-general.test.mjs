@@ -388,15 +388,16 @@ test("a service row opens its editor and keeps only a switch and one menu", () =
   // presses on the row's own controls never open the editor.
   assert.match(serviceRowSource, /const OWN_CONTROLS = "button, input, select, textarea, a, label/);
   assert.match(serviceRowSource, /event\.target !== event\.currentTarget \|\| !onOpen \|\| busy/);
-  // An account has no enable switch; a plugin's switch belongs to the plugin.
-  assert.match(serviceRowSource, /kind !== "account" \? \(/);
+  // Every row, accounts included, carries an enable switch; only an API-key
+  // plugin row's switch belongs to the plugin.
+  assert.doesNotMatch(serviceRowSource, /kind !== "account" \? \(/);
   assert.match(serviceRowSource, /disabled=\{busy \|\| kind === "plugin"\}/);
-  // Plugin-owned rows are not editable, including OAuth account rows; those
-  // rows still expose sign-out through the overflow menu.
+  // Plugin-owned API-key rows are not editable; an OAuth account row stays
+  // editable (account label, model selection) and still signs out via menu.
   assert.match(serviceListSource, /const pluginOAuth = kind === "account" && !!provider\.ownerPluginId/);
   assert.match(
     serviceListSource,
-    /if \(kind !== "plugin" && !pluginOAuth\) \{\s*items\.push\(\{\s*key: "edit"/,
+    /if \(kind !== "plugin"\) \{\s*items\.push\(\{\s*key: "edit"/,
   );
   assert.match(serviceListSource, /t\(pluginOAuth\s*\?\s*"settings\.vendorSignOut"/);
   assert.match(serviceListSource, /if \(kind !== "plugin"\) \{\s*const isArmed/);

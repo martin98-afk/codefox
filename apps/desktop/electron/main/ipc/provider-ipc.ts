@@ -10,7 +10,12 @@ import {
   type OAuthRespondInput,
 } from "@pi-desktop/shared";
 import { OAUTH_AUTH_KIND, type VendorOAuth } from "../oauth";
-import type { PluginProviderUsageFetchResult, PluginProviderUsageQuery } from "../plugin-runtime";
+import type {
+  PluginProviderBalanceFetchResult,
+  PluginProviderBalanceQuery,
+  PluginProviderUsageFetchResult,
+  PluginProviderUsageQuery,
+} from "../plugin-runtime";
 import { probeProviderEndpoint } from "../model-discovery";
 import {
   probeDiscoveryCandidates,
@@ -89,6 +94,10 @@ export type ProviderIpcDependencies = {
   queryProviderUsage?: (
     query: PluginProviderUsageQuery,
   ) => Promise<PluginProviderUsageFetchResult | null>;
+  /** Plugin-runtime bridge for account-balance fetchers (provider.balance). */
+  queryProviderBalance?: (
+    query: PluginProviderBalanceQuery,
+  ) => Promise<PluginProviderBalanceFetchResult | null>;
 };
 
 /** Register provider catalog, model discovery, OAuth and secret channels. */
@@ -104,6 +113,7 @@ export function registerProviderIpc({
   onProviderInvalidated,
   invalidateCacheWarming,
   queryProviderUsage,
+  queryProviderBalance,
 }: ProviderIpcDependencies): void {
   let host: HostProcess | null = null;
   const handle = (channel: string, fn: (...args: any[]) => Promise<any>) => {
@@ -261,6 +271,64 @@ export function registerProviderIpc({
       return {
         ok: false,
         error: error instanceof Error ? error.message : "usage-query-failed",
+      };
+    }
+  });
+  handle(IPC.invoke.providersBalance, async (input?: { providerId?: unknown }) => {
+    if (!host) return { ok: false, error: "host-unavailable" };
+    const providerId = typeof input?.providerId === "string" ? input.providerId : "";
+    if (!providerId) return { ok: false, error: "provider-not-found" };
+    if (!queryProviderBalance) return { ok: false, error: "balance-plugin-unavailable" };
+    const providers = await listRuntimeProviders();
+    const provider = providers.find((entry) => entry.id === providerId);
+    if (!provider) return { ok: false, error: "provider-not-found" };
+    let apiKey: string | undefined;
+    if (provider.authKind === OAUTH_AUTH_KIND) {
+      // OAuth rows keep their grant in the main process; resolveAuth refreshes
+      // an expiring token and hands back the short-lived access token.
+      try {
+        apiKey = (await vendorOAuth.resolveAuth(provider.id)).apiKey;
+      } catch (error) {
+        return {
+          ok: false,
+          error: error instanceof Error ? error.message : "provider-auth-unavailable",
+        };
+      }
+    } else {
+      try {
+        apiKey = (await host.call<{ value?: string }>("providers.getSecret", { id: provider.id }))?.value;
+      } catch {
+        apiKey = undefined;
+      }
+    }
+    try {
+      const matched = await queryProviderBalance({
+        providerId: provider.id,
+        vendorKey: provider.vendorKey,
+        baseUrl: provider.baseUrl,
+        apiKey,
+      });
+      if (!matched) return { ok: false, error: "no-balance-data" };
+      if ("hide" in matched.balance) {
+        return {
+          ok: true,
+          pluginId: matched.pluginId,
+          contributionId: matched.contributionId,
+          balance: null,
+          hide: true,
+          ...(matched.balance.tooltip ? { tooltip: matched.balance.tooltip } : {}),
+        };
+      }
+      return {
+        ok: true,
+        pluginId: matched.pluginId,
+        contributionId: matched.contributionId,
+        balance: matched.balance,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : "balance-query-failed",
       };
     }
   });

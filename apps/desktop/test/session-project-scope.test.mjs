@@ -87,21 +87,22 @@ function fixture(t) {
   return { get, set, createRequests, moveRequests };
 }
 
-test("global New Task starts a temporary conversation inside a project", async (t) => {
+test("global New Task opens an unpersisted temporary draft inside a project", async (t) => {
   const f = fixture(t);
   await f.get().newSession();
-  assert.equal(f.createRequests.length, 1);
-  assert.equal(f.createRequests[0].projectPath, undefined, "the active project is not inherited");
+  assert.equal(f.createRequests.length, 0, "New Task must not persist a durable empty row");
   assert.equal(f.get().workspace, null, "the visible project is released");
-  assert.equal(f.get().sessions[0].projectPath, undefined);
+  assert.equal(f.get().activeSessionId, undefined);
+  assert.deepEqual(f.get().sessions, []);
 });
 
-test("an explicit project target still attaches the new conversation", async (t) => {
+test("an explicit project target opens the draft in that project without creating a row", async (t) => {
   const f = fixture(t);
   f.set({ workspace: null, activeProjectPath: undefined });
   await f.get().newSession({ projectPath: "/synthetic/other" });
-  assert.equal(f.createRequests[0].projectPath, "/synthetic/other");
+  assert.equal(f.createRequests.length, 0);
   assert.equal(f.get().workspace?.path, "/synthetic/other");
+  assert.equal(f.get().activeSessionId, undefined);
 });
 
 test("an idle conversation leaves its project and joins another", async (t) => {

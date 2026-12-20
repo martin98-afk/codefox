@@ -1043,15 +1043,13 @@ folder/mixed-selection behavior. No system clipboard contents are changed.
   project conversation to load. 3) Type a prompt and inspect the Send control.
   4) Send without clicking New session again.
 - **Expected**: Project activation commits as one renderer navigation flow.
-  Reuse is decided from the in-memory list plus renderer empty signals
-  (`messageCount`, live rows, running flag, submitted drafts), not a blocking
-  `session.list`. If the latest session is empty, the existing row is selected
-  on the first frame; if it is non-empty, the empty home replaces the previous
-  transcript immediately and one durable empty session is created from
-  `session.create`. The composer becomes editable with the Send control
-  enabled as soon as the destination is selected; an earlier project's
-  background turn cannot leave it disabled. Repeating the click while the slot
-  is empty selects the same row and creates no duplicate.
+  The empty home replaces the previous transcript immediately as an unpersisted
+  draft; no `session.list`, `session.get`, `session.create`, or empty-row
+  reuse runs at click time. The composer becomes editable with the Send control
+  enabled as soon as the draft is revealed; an earlier project's background
+  turn cannot leave it disabled. Repeating the click keeps the same home draft
+  and creates no row. The durable session is created only when the first prompt
+  or a pasted file materializes the draft.
 - **Specs linked**: `03-runtime/01-ipc-protocol.md`,
   `04-ux/09-interaction-patterns.md` (§1.6), `04-ux/08-component-spec.md` (§11.4)
 - **Acceptance**: C (project session creation and send readiness)
@@ -1180,7 +1178,7 @@ folder/mixed-selection behavior. No system clipboard contents are changed.
   persistence); store callback race regression is covered by
   `apps/desktop/test/composer-input-history.test.mjs`.
 
-## E2E-011d: New task creates an immediate durable empty slot
+## E2E-011d: New task opens an unpersisted home draft
 
 - **Preconditions**: Provider configured; at least one real session exists so
   the sidebar history is non-empty.
@@ -1189,18 +1187,14 @@ folder/mixed-selection behavior. No system clipboard contents are changed.
   2) Inspect the sidebar history and the composer. 3) Click the same target's
   New Task control several times quickly. 4) Type a message and send it. 5)
   Inspect the sidebar history again and repeat for a different project group.
-- **Expected**: Global New Task creates a path-less conversation in the
-  temporary group and clears the visible workspace, whatever project was
-  active (issue #2455); only a project row's `+` or the empty-home project
-  switcher creates inside a project. When the target group's latest session is
-  non-empty, the empty home
-  replaces the previous transcript on the first frame, then one new row is
-  persisted from `session.create` (without a blocking `session.list` /
-  `session.get` round-trip) and selected before the first send. Once that row
-  is the group's latest empty session, repeated clicks select it (or do
-  nothing when already selected) and create no duplicate. Sending updates the
-  same row's title and message count; the project and temporary groups keep
-  independent slots.
+- **Expected**: Global New Task opens a path-less temporary draft and clears the
+  visible workspace, whatever project was active (issue #2455); only a project
+  row's `+` or the empty-home project switcher opens inside a project. The
+  empty home replaces the previous transcript on the first frame and no
+  durable row is created or reused at click time, so local history gains no
+  untitled empty session per group. Repeated clicks keep the one home draft.
+  Sending materializes exactly one row with the prompt's title and message
+  count; the project and temporary drafts remain independent.
 - **Specs linked**: `03-runtime/01-ipc-protocol.md`,
   `04-ux/08-component-spec.md` (§11), `04-ux/01-ui-ia.md` (§5)
 - **Acceptance**: C (history integrity and group-scoped creation)
@@ -1212,21 +1206,20 @@ folder/mixed-selection behavior. No system clipboard contents are changed.
 
 ## E2E-011h: An unsent New Task follows a project switch
 
-- **Preconditions**: Two projects are open plus the Temporary group; the active
-  New Task has not sent a message yet.
+- **Preconditions**: Two projects are open plus the Temporary group; the home
+  New Task draft has not sent a message yet.
 - **Steps**: 1) Start a New Task in the first project and type text into the
   composer without sending. 2) Switch projects from the sidebar project row,
   then from the empty-home switcher, then leave for Temporary, then return to
-  the first project. 3) Send the message. 4) After the reply, switch projects
-  again.
-- **Expected**: Every switch in step 2 keeps the same session id visible with
-  its draft text intact while the session row regroups into the opened project
-  (or Temporary), and no second empty row is created. Sending posts that one
-  session in the project it was last moved to. In step 4 the sent conversation
-  stays in its project and the target group's empty slot is resolved as usual.
-  Session selection and forking never move an unsent draft.
+  the first project. 3) Send the message. 4) Select another conversation, then
+  click New Task again.
+- **Expected**: Every switch in step 2 keeps the same unpersisted composer draft
+  intact without creating or moving any session row. Sending materializes one
+  session in the project selected last. In step 4 selecting another
+  conversation keeps the unsent home draft in its `__home__` slot, so the
+  next New Task restores it.
 - **Specs linked**: `04-ux/01-ui-ia.md` (§5), `04-ux/09-interaction-patterns.md`
-  (§7.2), ADR 0113, ADR 0351
+  (§7.2), ADR 0352
 - **Acceptance**: C (session lifecycle), F (persistence)
 - **Milestone**: M2
 - **Status**: Source-level regression covered
@@ -1467,16 +1460,17 @@ folder/mixed-selection behavior. No system clipboard contents are changed.
   row and send. Also send while creation is still pending, and overlap two
   first-input materialization requests with the host response delayed.
 - **Expected**: A's transcript is gone on the first frame (empty home, idle
-  Send). The composer does not stay on A's draft. After `session.create` the
-  same empty session is selected, any text typed during the wait belongs to
-  that session, and sending does not create a second row. Repeating New Task
-  before sending reuses the row. The host is not asked to `session.list` or
-  `session.get` before the empty destination is visible. Overlapping inputs
-  share one creation and its session id; the first send does not invalidate
-  New Task navigation. Superseded creation returns no target to waiting inputs,
-  and a failed create releases the slot so retry can succeed.
+  Send). The composer does not stay on A's draft. The home draft creates no
+  durable row; the first prompt or pasted file materializes one session,
+  adopts the home draft onto it, and sends without creating a second row.
+  Repeating New Task while the home draft is active keeps that draft. The host
+  is not asked to `session.list` or `session.get` before the empty destination
+  is visible. Overlapping first inputs share one creation and its session id;
+  the first send does not invalidate its materialization navigation. Superseded
+  creation returns no target to waiting inputs, and a failed create releases
+  the slot so retry can succeed.
 - **Specs linked**: `04-ux/09-interaction-patterns.md` (§1.6),
-  `04-ux/08-component-spec.md` (§11), ADR 0154
+  `04-ux/08-component-spec.md` (§11), ADR 0352
 - **Acceptance**: C (session creation), Quality
 - **Milestone**: M2
 - **Status**: `pnpm test:e2e:composer-paste` covers first Send, oversized

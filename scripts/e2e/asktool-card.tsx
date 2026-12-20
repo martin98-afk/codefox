@@ -325,55 +325,34 @@ export async function asktoolCardProbe() {
       `the question number shares the first line with the question text (${numberBox.top}, ${boxes[0]!.top})`,
     );
 
-    // Flow F: a long prompt scrolls inside the card, keeps header actions in
-    // view, and resets to the top when Next replaces the current question.
+    // Flow F: a long prompt grows the card in flow; nothing scrolls inside.
     mount("ask-overflow", LONG_QUESTIONS);
-    await until(() => {
-      const body = host.querySelector<HTMLElement>(".asktool-question-body");
-      return Boolean(body && body.clientHeight > 0 && body.scrollHeight > body.clientHeight);
-    }, "long question has an internal scroll range");
+    await until(() => options().length > 0, "long question mounts");
     const firstBody = element<HTMLElement>(".asktool-question-body");
-    assert(firstBody.tabIndex === 0, "the question scroller is keyboard reachable");
-    const tabOrder = [
-      ...host.querySelectorAll<HTMLElement>("button, input, [tabindex='0']"),
-    ];
-    const bodyTabIndex = tabOrder.indexOf(firstBody);
+    const firstOptions = element<HTMLElement>(".asktool-options");
     assert(
-      tabOrder.indexOf(headerButtons().primary) < bodyTabIndex &&
-        bodyTabIndex < tabOrder.indexOf(options()[0]!),
-      "Tab reaches the question scroller between header actions and answers",
+      getComputedStyle(firstBody).overflowY !== "auto" &&
+        getComputedStyle(firstBody).overflowY !== "scroll",
+      "the question body is not an internal scroller",
     );
     assert(
-      getComputedStyle(firstBody).overflowY === "auto",
-      "the long question scrolls inside its own body",
+      firstBody.scrollHeight <= firstBody.clientHeight + 1,
+      "the long question renders in full",
     );
-    const actionRects = Object.values(headerButtons()).map((button) => {
-      const rect = button.getBoundingClientRect();
-      return { top: rect.top, bottom: rect.bottom };
-    });
     assert(
-      actionRects.every(({ top, bottom }) => top >= 0 && bottom <= window.innerHeight),
-      "header actions stay inside the visible window",
-    );
-    firstBody.scrollTop = firstBody.scrollHeight;
-    await frame();
-    assert(firstBody.scrollTop > 0, "the question body accepts scrolling");
-    assert(
-      Object.values(headerButtons()).every((button, index) => {
-        const rect = button.getBoundingClientRect();
-        return Math.abs(rect.top - actionRects[index]!.top) < 1 &&
-          Math.abs(rect.bottom - actionRects[index]!.bottom) < 1;
-      }),
-      "scrolling the prompt does not move its header actions",
+      getComputedStyle(firstOptions).overflowY !== "auto" &&
+        getComputedStyle(firstOptions).overflowY !== "scroll",
+      "the option list is not an internal scroller",
     );
     flushSync(() => headerButtons().primary.click());
     await until(
       () => questionText().includes("Second long question"),
-      "Next advances from the scrolled prompt",
+      "Next advances from the long prompt",
     );
+    const secondBody = element<HTMLElement>(".asktool-question-body");
     assert(
-      element<HTMLElement>(".asktool-question-body").scrollTop === 0,
-      "the next long question starts at the top",
+      secondBody.scrollHeight <= secondBody.clientHeight + 1,
+      "the second long question also renders in full",
     );
 
     // Flow G: the maximum permitted prompt remains visible and answerable.
@@ -426,6 +405,42 @@ export async function asktoolCardProbe() {
     assert(
       options()[1]!.classList.contains("selected"),
       "the answer selected before the remount is still selected",
+    );
+
+    // Flow I: the top-left chevron folds the card body while the header,
+    // progress, and actions stay in place.
+    mount("ask-collapse");
+    await until(() => options().length > 0, "collapse flow mounts");
+    const collapseButton = element<HTMLButtonElement>(".asktool-collapse");
+    assert(
+      collapseButton.getAttribute("aria-expanded") === "true",
+      "the card starts expanded",
+    );
+    const headerTopBefore = element(".asktool-card-header").getBoundingClientRect().top;
+    flushSync(() => collapseButton.click());
+    assert(
+      collapseButton.getAttribute("aria-expanded") === "false",
+      "collapse flips aria-expanded",
+    );
+    const collapsedBody = element<HTMLElement>(".asktool-body");
+    assert(collapsedBody.hidden, "the card body is hidden while collapsed");
+    assert(
+      element(".asktool-question").getBoundingClientRect().height === 0,
+      "the question is not laid out while collapsed",
+    );
+    assert(
+      element(".asktool-card-header").getBoundingClientRect().top === headerTopBefore,
+      "the header stays in place while collapsed",
+    );
+    assert(
+      host.querySelector(".asktool-card-header-actions .btn-primary"),
+      "header actions remain reachable while collapsed",
+    );
+    flushSync(() => collapseButton.click());
+    assert(!collapsedBody.hidden, "expand restores the card body");
+    assert(
+      element(".asktool-question").getBoundingClientRect().height > 0,
+      "the question is laid out again after expanding",
     );
 
     assert(errors.length === 0, `render errors: ${errors.map(String)}`);

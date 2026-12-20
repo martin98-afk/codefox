@@ -114,6 +114,7 @@ import type {
   WorktreeMergeOutcome,
   WorktreeMergePreview,
   WorktreePendingWork,
+  WorktreeBranchList,
   WorktreeSyncOutcome,
   WorktreeBehindCounts,
   WorktreeProbeResult,
@@ -885,6 +886,13 @@ export const api = {
     invoke<WorktreeSyncOutcome>(IPC.invoke.worktreeSync, { sessionId }),
   getWorktreePendingWork: (sessionId: string) =>
     invoke<WorktreePendingWork>(IPC.invoke.worktreePendingWork, { sessionId }),
+  /** Local branches of the session's checkout, with the current one marked. */
+  listWorktreeBranches: (sessionId: string) =>
+    invoke<WorktreeBranchList | null>(IPC.invoke.worktreeBranches, { sessionId }),
+  switchWorktreeBranch: (sessionId: string, branch: string) =>
+    invoke<{ branch: string }>(IPC.invoke.worktreeSwitchBranch, { sessionId, branch }),
+  createWorktreeBranch: (sessionId: string, branch: string) =>
+    invoke<{ branch: string }>(IPC.invoke.worktreeCreateBranch, { sessionId, branch }),
   getWorktreeSetupLog: (sessionId: string) =>
     invoke<WorktreeSetupLog>(IPC.invoke.worktreeSetupLog, { sessionId }),
   revealWorktree: (sessionId: string) =>
@@ -1147,6 +1155,16 @@ export const api = {
         monthly?: { percent: number; resetSec: number } | null;
       } | null;
     }>(IPC.invoke.providersUsage, { providerId }),
+  /** Account balance snapshot for one configured provider (composer balance label). */
+  providerBalance: (providerId: string) =>
+    invoke<{
+      ok: boolean;
+      error?: string;
+      /** Null when the provider reported hide (no balance to show). */
+      balance?: { balance: number; currency: string } | null;
+      hide?: boolean;
+      tooltip?: string;
+    }>(IPC.invoke.providersBalance, { providerId }),
   /**
    * Discover models from the provider's own endpoint. Saved providers pass
    * providerId (stored secret is reused); the setup form may pass raw config
@@ -2119,7 +2137,7 @@ export const api = {
    */
   onComposerFileLines: (listener: (payload: { sessionId: string; reference: import("@pi-desktop/shared").FileLineReference }) => void) =>
     window.piDesktop?.on?.(IPC.event.composerFileLines, (payload) => listener(payload as Parameters<typeof listener>[0])) ?? (() => {}),
-  onComposerInsertText: (listener: (payload: { sessionId?: string; text: string }) => void) =>
+  onComposerInsertText: (listener: (payload: { sessionId?: string; title?: string; text: string }) => void) =>
     window.piDesktop?.on?.(IPC.event.composerInsertText, (payload) => listener(payload as Parameters<typeof listener>[0])) ?? (() => {}),
   /** Shell-only composer target, offer and clear messages. */
   onPluginComposerSuggestion: (listener: (event: ComposerSuggestionMessage) => void) => {

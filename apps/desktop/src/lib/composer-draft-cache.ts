@@ -1,4 +1,5 @@
 import type {
+  ComposerContextPart,
   ComposerDraftFileReference,
   ComposerDraftSnapshot,
   ComposerPluginPart,
@@ -31,6 +32,7 @@ export type ComposerDraftFileInput = {
   mimeType?: string;
   token?: string;
   plugin?: ComposerPluginPart;
+  context?: ComposerContextPart;
 };
 
 /** The draft-snapshot form of a live reference: its fields without session or id. */
@@ -44,6 +46,7 @@ export function draftFileReference({
   token,
   plugin,
   lineRange,
+  context,
 }: ComposerDraftFileInput): ComposerDraftFileReference {
   return {
     ...(size !== undefined ? { size } : {}),
@@ -55,6 +58,7 @@ export function draftFileReference({
     ...(token ? { token } : {}),
     ...(plugin ? { plugin } : {}),
     ...(lineRange ? { lineRange } : {}),
+    ...(context ? { context: { ...context } } : {}),
   };
 }
 
@@ -86,7 +90,9 @@ export function sameDraftFileReference(
     a.token === b.token &&
     a.lineRange?.start === b.lineRange?.start &&
     a.lineRange?.end === b.lineRange?.end &&
-    samePluginPart(a.plugin, b.plugin)
+    samePluginPart(a.plugin, b.plugin) &&
+    a.context?.title === b.context?.title &&
+    a.context?.text === b.context?.text
   );
 }
 
@@ -149,7 +155,10 @@ export function writeComposerDraft(
   const existing = cache.get(key);
   const next: CachedComposerDraft = {
     ...snapshot,
-    fileReferences: snapshot.fileReferences.map((reference) => ({ ...reference })),
+    fileReferences: snapshot.fileReferences.map((reference) => ({
+      ...reference,
+      ...(reference.context ? { context: { ...reference.context } } : {}),
+    })),
   };
   if (workspacePath !== undefined) {
     next.workspacePath = workspacePath;
@@ -205,6 +214,11 @@ export function scheduleHomeDraftAdopt(sessionId: string): void {
   if (!sessionId) return;
   scheduledHomeAdoptSessionId = sessionId;
   adoptHomeDraftForSession(sessionId);
+}
+
+/** The session waiting to receive the home draft, if any. */
+export function homeDraftAdoptTarget(): string | null {
+  return scheduledHomeAdoptSessionId;
 }
 
 export function flushScheduledHomeDraftAdopt(sessionId: string): void {

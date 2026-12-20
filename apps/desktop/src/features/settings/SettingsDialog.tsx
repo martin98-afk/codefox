@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { portalOverlay } from "../../components/ui";
+import { WindowControls } from "../../components/WindowControls";
 import { ModalLayer } from "../../lib/portal-visibility";
 import { useModalDialog } from "../../lib/use-modal-dialog";
 import { SettingsPage } from "./SettingsPage";
@@ -27,6 +28,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         data-surface="settings-dialog"
       >
         <div className="settings-page-drag" aria-hidden="true" />
+        <WindowControls />
         <SettingsPage onBack={onClose} />
       </div>
     </ModalLayer>,

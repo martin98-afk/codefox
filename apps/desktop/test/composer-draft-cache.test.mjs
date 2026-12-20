@@ -13,6 +13,7 @@ import {
   draftKeyForSession,
   draftOwnerSessionId,
   flushScheduledHomeDraftAdopt,
+  homeDraftAdoptTarget,
   markComposerDraftEdited,
   pruneComposerDrafts,
   readComposerDraft,
@@ -146,6 +147,15 @@ test("flushing a scheduled adopt uses the Composer persist that rewrote home", (
   assert.equal(readComposerDraft(HOME_DRAFT_KEY)?.text, "stale home");
 });
 
+test("the pending home adopt target identifies only the materialized session", () => {
+  scheduleHomeDraftAdopt("sess-new");
+  assert.equal(homeDraftAdoptTarget(), "sess-new");
+  flushScheduledHomeDraftAdopt("other");
+  assert.equal(homeDraftAdoptTarget(), "sess-new");
+  flushScheduledHomeDraftAdopt("sess-new");
+  assert.equal(homeDraftAdoptTarget(), null);
+});
+
 test("composer hydrates from the shared cache and persists across unmount and hidden windows", () => {
   assert.match(draftHook, /composer-draft-cache/);
   assert.match(composer, /readComposerDraft\(draftKey\)/);
@@ -172,6 +182,10 @@ test("composer hydrates from the shared cache and persists across unmount and hi
 test("composer handles home drafts, deleted sessions, and async sends by key", () => {
   assert.match(composer, /pruneComposerDrafts\(\[/);
   assert.match(composer, /HOME_DRAFT_KEY,/);
+  assert.match(draftHook, /persistDraft\(HOME_DRAFT_KEY\)/);
+  assert.match(draftHook, /flushScheduledHomeDraftAdopt\(nextSessionId\)/);
+  assert.doesNotMatch(draftHook, /deleteComposerDraft\(HOME_DRAFT_KEY\)/);
+  assert.doesNotMatch(draftHook, /homeDraftAdoptTarget\(\) === nextSessionId/);
   assert.match(composer, /const clearDraftForKey = \(\s*key: string,\s*expectedRevision\?: number,\s*submitted\?: ComposerDraftSnapshot/);
   assert.match(composer, /deleteComposerDraft\(key\)/);
   assert.match(composer, /draftKeyForSession\(useAppStore\.getState\(\)\.activeSessionId\)/);

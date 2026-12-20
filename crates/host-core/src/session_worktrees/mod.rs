@@ -2,6 +2,7 @@
 //! (ADR 0329). host-core owns every worktree path and every git command; the
 //! renderer and the agent runtime only name a session or delegation.
 
+pub mod checkout;
 pub mod delegate;
 pub mod git;
 pub mod history;

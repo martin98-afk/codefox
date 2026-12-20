@@ -24,6 +24,7 @@ import {
   sessionNeedsModelPin,
 } from "../../lib/session-model";
 import {
+  clearSessionPanes,
   retainSessionPane,
 } from "../../lib/session-panes";
 import {
@@ -92,6 +93,7 @@ export type SessionSliceDependencies = StoreAccess & {
     intent: number;
     projectPath?: string | null;
     draftConfiguration?: DraftSessionConfiguration | null;
+    isolated?: boolean;
   }) => Promise<string | null>;
 };
 
@@ -795,7 +797,11 @@ export function createSessionSlice({
         if (!runtime.navigationIntentIsCurrent(intent)) return;
       }
       set((state) => {
-        if (wasHomeDraft && isUnpersistedHomeState(state)) return {};
+        if (wasHomeDraft && isUnpersistedHomeState(state)) {
+          return state.selectingSessionId === undefined
+            ? {}
+            : { selectingSessionId: undefined };
+        }
         return {
           ...switchWorkPanelSession(state, undefined),
           ...clearSessionPanes(),

@@ -21,7 +21,7 @@
   "permissions": ["provider.usage", "net.fetch"],
   "enabledByDefault": true,
   "net": {
-    "domains": ["opencode.ai"]
+    "domains": ["opencode.ai", "api.deepseek.com", "api.siliconflow.cn", "copilot.tencent.com"]
   },
   "contributes": {
     "providerUsage": [
@@ -32,6 +32,23 @@
       {
         "id": "opencode-go-base",
         "baseUrlPrefixes": ["https://opencode.ai/zen/go", "https://opencode.ai/inference/go"]
+      }
+    ],
+    "providerBalance": [
+      {
+        "id": "deepseek",
+        "vendorKeys": ["deepseek"],
+        "baseUrlPrefixes": ["https://api.deepseek.com"]
+      },
+      {
+        "id": "siliconflow",
+        "vendorKeys": ["siliconflow"],
+        "baseUrlPrefixes": ["https://api.siliconflow.cn"]
+      },
+      {
+        "id": "codebuddy",
+        "vendorKeys": ["codebuddy"],
+        "baseUrlPrefixes": ["https://copilot.tencent.com"]
       }
     ]
   },

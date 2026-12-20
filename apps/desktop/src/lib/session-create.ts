@@ -1,13 +1,16 @@
 import { isAutomationSession } from "./session-origin";
 
 /**
- * New Task empty-slot reuse (ADR 0113) and first-frame empty reveal (ADR 0154).
+ * Empty-session read shortcut and remote-open reuse (ADR 0352).
+ *
+ * Ordinary New Task is an unpersisted home draft and neither creates nor
+ * reuses a durable slot. These helpers remain for opening a legacy empty row
+ * (first-frame reveal without waiting for `session.get`) and for remote
+ * project sessions, which still resolve their own host-side slot.
  *
  * Host `messageCount` is the durable empty predicate, but the renderer may
- * already know the latest session is no longer empty: a prompt can be
- * streaming, live in the transcript cache, or sitting in the submitted-draft
- * map before `session.list` refreshes. Those in-memory signals replace a
- * blocking list round-trip on New Task.
+ * already know a row is no longer empty: a prompt can be streaming, live in
+ * the transcript cache, or sitting in the submitted-draft map.
  */
 
 export const EMPTY_SESSION_WINDOW = {

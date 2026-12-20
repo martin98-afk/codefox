@@ -7,10 +7,9 @@ register(new URL("./helpers/ts-import-hooks.mjs", import.meta.url));
 const { api } = await import("../src/lib/api.ts");
 const {
   captureComposerDraft,
-  draftKeyForSession,
+  HOME_DRAFT_KEY,
   readComposerDraft,
 } = await import("../src/lib/composer-draft-cache.ts");
-const { sessionIsUnsentDraft } = await import("../src/lib/session-create.ts");
 const { createSessionRuntime } = await import("../src/stores/runtime/session-runtime.ts");
 const { createSessionCoordination } = await import("../src/stores/runtime/session-coordination.ts");
 const { createSessionSlice } = await import("../src/stores/slices/session-slice.ts");
@@ -25,29 +24,20 @@ Object.defineProperty(globalThis, "localStorage", {
 const DRAFT_TEXT = "half typed prompt";
 
 /**
- * A New Task in one project with an unsent draft in the composer. These tests
- * drive the real session and project store slices so the project-switch path is
- * the one the sidebar and the empty-home switcher use.
+ * A New Task is an unpersisted renderer draft with no host session behind it.
+ * Project switches keep the one home draft key and never create or move a
+ * durable session; selecting another conversation keeps the unsent home draft
+ * in its `__home__` slot for the next New Task.
  */
 function fixture(t) {
   const createRequests = [];
   const moveRequests = [];
   let created = 0;
-  let resets = 0;
   let state = {
-    activeSessionId: "draft",
+    activeSessionId: undefined,
     page: "chat",
     messages: [],
-    sessions: [
-      {
-        id: "draft",
-        title: "New task",
-        mode: "agent",
-        messageCount: 0,
-        projectPath: "/synthetic/project",
-        updatedAt: "2026-11-20T00:00:00Z",
-      },
-    ],
+    sessions: [],
     sessionMeta: {},
     pendingPlans: {},
     planCheckpoints: {},
@@ -58,8 +48,8 @@ function fixture(t) {
     sessionOutcomes: {},
     sessionCompactions: {},
     sessionHistory: {},
-    retainedSessionIds: ["draft"],
-    retainedTranscripts: { draft: [] },
+    retainedSessionIds: [],
+    retainedTranscripts: {},
     fileManagerProjects: new Set(),
     fileManagerTabReceipts: {},
     workPanelContexts: {},
@@ -67,6 +57,7 @@ function fixture(t) {
     activeWorkPanelTabId: null,
     workPanelOpen: false,
     workPanelFileRequest: null,
+    pluginViews: [],
     navStack: [],
     navIndex: -1,
     settings: {},
@@ -83,9 +74,7 @@ function fixture(t) {
     refreshSessions: async () => {},
     rememberModel: () => {},
     showToast: () => {},
-    resetWorkPanelContext: () => {
-      resets += 1;
-    },
+    resetWorkPanelContext: () => {},
   };
   const get = () => state;
   const set = (update) => {
@@ -114,7 +103,6 @@ function fixture(t) {
   t.mock.method(api, "moveSessionProject", async (sessionId, projectPath) => {
     moveRequests.push({ sessionId, projectPath });
     const session = state.sessions.find((item) => item.id === sessionId);
-    // The host omits `projectPath` for a temporary session.
     const { projectPath: _old, ...rest } = session;
     return { session: projectPath === null ? rest : { ...rest, projectPath } };
   });
@@ -158,120 +146,90 @@ function fixture(t) {
     activateProject: project.activateProject,
     clearProject: project.clearProject,
   });
-  return {
-    get,
-    set,
-    project,
-    createRequests,
-    moveRequests,
-    resets: () => resets,
-    session,
-  };
+  return { get, set, project, createRequests, moveRequests, session };
 }
 
-test("only an unsent New Task slot is carried across a project switch", () => {
-  const empty = { messageCount: 0 };
-  assert.equal(sessionIsUnsentDraft(empty), true);
-  assert.equal(sessionIsUnsentDraft({ messageCount: 1 }), false);
-  assert.equal(sessionIsUnsentDraft(empty, { running: true }), false);
-  assert.equal(sessionIsUnsentDraft(empty, { liveMessageCount: 1 }), false);
-  assert.equal(sessionIsUnsentDraft(empty, { submitted: true }), false);
-  assert.equal(
-    sessionIsUnsentDraft({ messageCount: 0, worktree: { branch: "pi-desktop/a" } }),
-    false,
-    "an isolated worktree session belongs to its worktree",
-  );
-  assert.equal(sessionIsUnsentDraft({ messageCount: 0, scheduledRun: true }), false);
-  assert.equal(
-    sessionIsUnsentDraft({ messageCount: 0, source: "pi-native" }),
-    false,
-    "the host refuses to move a native Pi session",
-  );
-});
-
-test("switching projects keeps the one unsent New Task session and its draft", async (t) => {
+test("switching projects keeps the unpersisted New Task draft and its home slot", async (t) => {
   const f = fixture(t);
-  const draftKey = draftKeyForSession(f.get().activeSessionId);
+  const draftKey = HOME_DRAFT_KEY;
   captureComposerDraft(draftKey, DRAFT_TEXT, [], "/synthetic/project");
 
   await f.get().newSession({ projectPath: "/synthetic/other" });
-  assert.equal(f.createRequests.length, 0, "no second New Task slot is created");
-  assert.deepEqual(f.moveRequests, [{ sessionId: "draft", projectPath: "/synthetic/other" }]);
-  assert.equal(f.get().activeSessionId, "draft", "the visible session does not switch");
-  assert.equal(f.get().sessions.find((item) => item.id === "draft").projectPath, "/synthetic/other");
+  assert.equal(f.createRequests.length, 0, "no durable New Task row is created");
+  assert.equal(f.moveRequests.length, 0, "nothing durable is moved between projects");
+  assert.equal(f.get().activeSessionId, undefined, "the home draft stays active");
   assert.equal(f.get().workspace?.path, "/synthetic/other");
   assert.equal(f.get().activeProjectPath, "/synthetic/other");
-  assert.deepEqual(f.get().retainedSessionIds, ["draft"], "the visible pane stays mounted");
-  assert.equal(f.resets(), 1, "the work panel still follows the opened project");
-  assert.equal(
-    draftKeyForSession(f.get().activeSessionId),
-    draftKey,
-    "the composer reads the same draft slot",
-  );
-  assert.equal(readComposerDraft(draftKey).text, DRAFT_TEXT);
+  assert.deepEqual(f.get().sessions, []);
+  assert.equal(readComposerDraft(draftKey)?.text, DRAFT_TEXT);
 
-  // The Temporary scope is another project switch, not another conversation.
+  // The Temporary scope is another project switch for the same draft.
   await f.get().newSession({ projectPath: null });
-  assert.deepEqual(f.moveRequests.at(-1), { sessionId: "draft", projectPath: null });
-  assert.equal(f.get().activeSessionId, "draft");
-  assert.equal(f.get().sessions.find((item) => item.id === "draft").projectPath, undefined);
+  assert.equal(f.createRequests.length, 0);
+  assert.equal(f.moveRequests.length, 0);
+  assert.equal(f.get().activeSessionId, undefined);
   assert.equal(f.get().workspace, null);
-  assert.equal(readComposerDraft(draftKey).text, DRAFT_TEXT);
+  assert.equal(readComposerDraft(draftKey)?.text, DRAFT_TEXT);
 
-  // And back into a project: still the same single session.
+  // And back into a project: still the same one renderer draft.
   await f.get().newSession({ projectPath: "/synthetic/project" });
   assert.equal(f.createRequests.length, 0);
-  assert.deepEqual(f.moveRequests.at(-1), { sessionId: "draft", projectPath: "/synthetic/project" });
-  assert.equal(f.get().activeSessionId, "draft");
-  assert.equal(readComposerDraft(draftKey).text, DRAFT_TEXT);
+  assert.equal(f.get().activeSessionId, undefined);
+  assert.equal(f.get().workspace?.path, "/synthetic/project");
+  assert.equal(readComposerDraft(draftKey)?.text, DRAFT_TEXT);
 });
 
-test("a sidebar project switch also carries the unsent draft session", async (t) => {
+test("a sidebar project switch also keeps the unsent draft without touching sessions", async (t) => {
   const f = fixture(t);
-  const draftKey = draftKeyForSession(f.get().activeSessionId);
-  captureComposerDraft(draftKey, DRAFT_TEXT, [], "/synthetic/project");
+  captureComposerDraft(HOME_DRAFT_KEY, DRAFT_TEXT, [], "/synthetic/project");
 
   const workspace = await f.project.activateProject("/synthetic/other");
   assert.equal(workspace?.path, "/synthetic/other");
-  assert.deepEqual(f.moveRequests, [{ sessionId: "draft", projectPath: "/synthetic/other" }]);
-  assert.equal(f.get().activeSessionId, "draft");
-  assert.equal(f.get().sessions.find((item) => item.id === "draft").projectPath, "/synthetic/other");
-  assert.equal(f.get().messages.length, 0);
-  assert.deepEqual(f.get().retainedSessionIds, ["draft"]);
-  assert.equal(readComposerDraft(draftKeyForSession(f.get().activeSessionId)).text, DRAFT_TEXT);
-
-  await f.project.clearProject();
-  assert.deepEqual(f.moveRequests.at(-1), { sessionId: "draft", projectPath: null });
-  assert.equal(f.get().activeSessionId, "draft");
-  assert.equal(f.get().sessions.find((item) => item.id === "draft").projectPath, undefined);
-  assert.equal(readComposerDraft(draftKeyForSession(f.get().activeSessionId)).text, DRAFT_TEXT);
-});
-
-test("once the first prompt is sent, a project switch no longer carries the session", async (t) => {
-  const f = fixture(t);
-  const draftKey = draftKeyForSession(f.get().activeSessionId);
-  captureComposerDraft(draftKey, DRAFT_TEXT, [], "/synthetic/project");
-  f.set({ messages: [{ id: "m1", role: "user", content: DRAFT_TEXT }] });
-
-  await f.get().newSession({ projectPath: "/synthetic/other" });
-  assert.equal(f.createRequests.length, 1, "a fresh session is created in the opened project");
-  assert.equal(f.moveRequests.length, 0, "the conversation stays in the project it was written in");
-  assert.equal(f.get().activeSessionId, "created-1");
-  assert.equal(f.get().sessions.find((item) => item.id === "draft").projectPath, "/synthetic/project");
-  assert.equal(
-    readComposerDraft(draftKeyForSession("draft")).text,
-    DRAFT_TEXT,
-    "the conversation keeps its own draft",
-  );
-});
-
-test("a caller that replaces the conversation does not drag the draft along", async (t) => {
-  const f = fixture(t);
-  // Forking another conversation activates its project before replacing the
-  // visible session, so that switch must not move the unsent draft.
-  await f.project.activateProject("/synthetic/other", { carryUnsentDraft: false });
+  assert.equal(f.createRequests.length, 0);
   assert.equal(f.moveRequests.length, 0);
   assert.equal(f.get().activeSessionId, undefined);
-  assert.equal(f.get().sessions.find((item) => item.id === "draft").projectPath, "/synthetic/project");
+  assert.equal(f.get().messages.length, 0);
+  assert.deepEqual(f.get().sessions, []);
+  assert.equal(readComposerDraft(HOME_DRAFT_KEY)?.text, DRAFT_TEXT);
+
+  await f.project.clearProject();
+  assert.equal(f.createRequests.length, 0);
+  assert.equal(f.get().activeSessionId, undefined);
+  assert.equal(f.get().workspace, null);
+  assert.equal(readComposerDraft(HOME_DRAFT_KEY)?.text, DRAFT_TEXT);
+});
+
+test("New Task from an active conversation leaves that conversation untouched in its project", async (t) => {
+  const f = fixture(t);
+  const conversation = {
+    id: "conv-1",
+    title: "Work",
+    mode: "agent",
+    messageCount: 2,
+    projectPath: "/synthetic/project",
+    updatedAt: "2026-11-20T00:00:00Z",
+  };
+  f.set({
+    activeSessionId: "conv-1",
+    sessions: [conversation],
+    messages: [{ id: "m1", role: "user", content: "hi" }],
+    retainedSessionIds: ["conv-1"],
+    retainedTranscripts: { "conv-1": [{ id: "m1", role: "user", content: "hi" }] },
+    draftConfiguration: { mode: "plan" },
+  });
+  captureComposerDraft("conv-1", "conversation draft", [], "/synthetic/project");
+
+  await f.get().newSession({ projectPath: "/synthetic/other" });
+  assert.equal(f.createRequests.length, 0);
+  assert.equal(f.moveRequests.length, 0);
+  assert.equal(f.get().activeSessionId, undefined);
+  assert.deepEqual(f.get().messages, []);
   assert.deepEqual(f.get().retainedSessionIds, []);
+  assert.equal(f.get().draftConfiguration, null, "a fresh New Task starts from its own draft configuration");
+  assert.equal(
+    f.get().sessions.find((item) => item.id === "conv-1").projectPath,
+    "/synthetic/project",
+    "the finished conversation keeps its project",
+  );
+  assert.equal(readComposerDraft("conv-1")?.text, "conversation draft");
 });

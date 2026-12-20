@@ -293,14 +293,26 @@ pub async fn create_session_worktree(
     project_path: &str,
 ) -> Result<CreatedWorktree, WorktreeError> {
     let project = Path::new(project_path);
-    let repo = probe(git, project).await?;
-    let project_had_uncommitted_changes = !merge::worktree_status(git, project).await?.is_empty();
+    // The git probes and the checkout are independent of the pre-flight
+    // status scan; run them together so the session appears sooner.
+    let (repo, status) = tokio::join!(
+        probe(git, project),
+        merge::worktree_status(git, project),
+    );
+    let repo = repo?;
+    let project_had_uncommitted_changes = !status?.is_empty();
     let _guard = repo_lock::lock(&repo.common_dir).await;
 
     let data_dir = state.lock().await.data_dir.clone();
     let parent = worktrees_dir(&data_dir).join(project_key(&repo.toplevel));
-    std::fs::create_dir_all(&parent)?;
-    let parent = crate::workspace::simple_canonicalize(&parent)?;
+    // Directory creation and canonicalisation walk the filesystem; keep them
+    // off the async executor so the UI and other RPCs are not stalled.
+    let parent = tokio::task::spawn_blocking(move || -> Result<PathBuf, WorktreeError> {
+        std::fs::create_dir_all(&parent)?;
+        Ok(crate::workspace::simple_canonicalize(&parent)?)
+    })
+    .await
+    .map_err(|error| WorktreeError::new("WORKTREE_INTERNAL", error.to_string()))??;
     let name = short_id(session_id);
     let root = parent.join(&name);
     if root.exists() {

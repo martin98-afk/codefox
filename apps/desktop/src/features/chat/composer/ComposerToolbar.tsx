@@ -27,6 +27,8 @@ import { LiveVoiceControls } from "../../voice/live/LiveVoiceControls";
 import { ComputerUseIndicator } from "../../computer-use/ComputerUseIndicator";
 import { ComposerModelPicker } from "./ComposerModelPicker";
 import { PlanBalanceRing, type PlanBalanceUsage } from "./PlanBalanceRing";
+import { ProviderBalance } from "./ProviderBalance";
+import type { ProviderBalanceState } from "./useProviderBalance";
 import type { useComposerModelMenu } from "./hooks/useComposerModelMenu";
 import { useLiveSubagentsPassive, useLiveSubagentsStore } from "../subagents/live-subagents-store";
 
@@ -61,6 +63,8 @@ export type ComposerToolbarProps = {
   contextUsage: ContextUsage | null;
   /** Coding-plan quota windows; omitted or all-null keeps the ring hidden. */
   planBalanceUsage?: PlanBalanceUsage | null;
+  /** Account balance; omitted keeps the balance label hidden. */
+  providerBalance?: ProviderBalanceState | null;
   value: string;
   modelReady: boolean;
   revisingPlan?: boolean;
@@ -105,6 +109,7 @@ export function ComposerToolbar({
   modelFastMode = false,
   contextUsage,
   planBalanceUsage,
+  providerBalance,
   value,
   modelReady,
   revisingPlan,
@@ -141,6 +146,7 @@ export function ComposerToolbar({
         {contextUsage && (contextUsage.usage?.totalTokens ?? 0) > 0 ? (
           <ContextUsageInspector {...contextUsage} />
         ) : null}
+        <ProviderBalance balance={providerBalance} />
         <PlanBalanceRing usage={planBalanceUsage} />
         <ModelSwitchIndicator sessionId={workSessionId} />
         <ComposerModePicker

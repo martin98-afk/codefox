@@ -186,6 +186,10 @@ export const IPC = {
     /** Behind counts of every isolated session, for the sidebar marker. */
     worktreeBehindAll: "pi-desktop/worktree/behindAll",
     worktreeSetupLog: "pi-desktop/worktree/setupLog",
+    /** Local branch list and switch for a session's checkout. */
+    worktreeBranches: "pi-desktop/worktree/branches",
+    worktreeSwitchBranch: "pi-desktop/worktree/switchBranch",
+    worktreeCreateBranch: "pi-desktop/worktree/createBranch",
     /** Opens the worktree folder in the OS file manager; no path is returned. */
     worktreeReveal: "pi-desktop/worktree/reveal",
     worktreeSetupCommandGet: "pi-desktop/worktree/setupCommand/get",
@@ -347,6 +351,8 @@ export const IPC = {
     providersTest: "pi-desktop/providers/testConnection",
     /** Coding-plan usage snapshot for one configured provider (DriFox usage ring). */
     providersUsage: "pi-desktop/providers/usage",
+    /** Account balance snapshot for one configured provider (composer balance label). */
+    providersBalance: "pi-desktop/providers/balance",
     /**
      * Check a TypeSafe key before the Jev settings row keeps it.
      *

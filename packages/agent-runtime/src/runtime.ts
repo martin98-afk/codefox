@@ -148,6 +148,7 @@ import {
   isCommandShellOption,
   isAskToolQuestionWithinLimit,
   isToolsOutputParams,
+  MAX_ASK_TOOL_OPTIONS,
   MAX_ASK_TOOL_QUESTION_CHARS,
   MAX_SUBAGENT_CONCURRENCY,
   normalizeAskToolOption,
@@ -3677,7 +3678,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
         case "TodoWrite":
           return todoWriteDescription;
         case ASK_TOOL_NAME:
-          return `Ask the user one or more questions. Keep each question to ${MAX_ASK_TOOL_QUESTION_CHARS} characters or fewer. Use Markdown in question text and option labels when formatting helps (for example, emphasis, inline code, or lists); the desktop card renders it safely. Plain strings and existing { label, description? } options are accepted; descriptions remain plain text and answers return the selected source label. The card always provides a custom user-input option.`;
+          return `Ask the user one or more questions. Keep each question to ${MAX_ASK_TOOL_QUESTION_CHARS} characters or fewer and offer at most ${MAX_ASK_TOOL_OPTIONS} options per question. Use Markdown in question text and option labels when formatting helps (for example, emphasis, inline code, or lists); the desktop card renders it safely. Plain strings and existing { label, description? } options are accepted; descriptions remain plain text and answers return the selected source label. The card always provides a custom user-input option.`;
         case "PluginScaffold":
           return "Create a CodeFox plugin from a template and load it for development. `directory` is workspace-relative and must be empty or new; `template` is one of panel-basic, agent-tool-basic, skill-pack, full-demo. Use this instead of hand-writing plugin files.";
         case "PluginCheck":
@@ -4335,6 +4336,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
                   description: Type.Optional(Type.String()),
                 }),
               ]),
+              { maxItems: MAX_ASK_TOOL_OPTIONS },
             ),
             multiSelect: Type.Optional(Type.Boolean()),
           }),
@@ -4348,7 +4350,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
             content: [
               {
                 type: "text",
-                text: `${ASK_TOOL_NAME} requires 1–20 questions. Each question must contain 1–${MAX_ASK_TOOL_QUESTION_CHARS} characters and at least one option.`,
+                text: `${ASK_TOOL_NAME} requires 1–20 questions. Each question must contain 1–${MAX_ASK_TOOL_QUESTION_CHARS} characters and 1–${MAX_ASK_TOOL_OPTIONS} options.`,
               },
             ],
             details: { errorCode: "ASKTOOL_INVALID_ARGUMENT" },
@@ -6465,7 +6467,7 @@ Do not invent objections or turn speculative risks into blockers. Stop when the 
           options.push(option);
         }
       }
-      if (options.length === 0) return undefined;
+      if (options.length === 0 || options.length > MAX_ASK_TOOL_OPTIONS) return undefined;
       questions.push({
         question,
         options,

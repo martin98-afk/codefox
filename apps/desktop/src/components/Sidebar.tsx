@@ -665,11 +665,10 @@ export function Sidebar({
     // point (issue #1291). The session stays in the store so the chat surface
     // can still resolve its title, source, and capabilities when it is opened
     // from there.
+    // listableSessions drops automation transcripts and legacy untitled empty
+    // placeholder rows (ADR 0352); renamed or worktree rows remain listed.
     const candidates = listableSessions(sessions)
       .filter((session) => showArchived || !sessionArchived(session, sessionMeta[session.id]));
-    // Empty sessions are durable sidebar rows now. Their message count, not
-    // their title, controls New Task reuse, so a manual rename never changes
-    // the empty-slot behavior.
     return candidates;
   }, [sessions, showArchived, sessionMeta]);
 

@@ -677,7 +677,7 @@ test("work panel empty states match the app's other empty-state proportions", ()
   const card = globalStyles.match(/\.wp-start-card \{[^}]*\}/)?.[0] ?? "";
   assert.match(card, /min-height: 92px/);
   assert.match(card, /border: 1px solid var\(--ds-border-default\)/);
-  assert.match(card, /border-radius: 14px/);
+  assert.match(card, /border-radius: var\(--radius-md-plus\)/);
   assert.match(card, /background: var\(--ds-work-panel-card\)/);
   assert.match(globalStyles, /\.wp-start-card:hover \{\s*border-color: var\(--ds-border-strong\);/);
   assert.match(
@@ -686,7 +686,7 @@ test("work panel empty states match the app's other empty-state proportions", ()
   );
   const searchBox = globalStyles.match(/\.wp-start-search-box \{[^}]*\}/)?.[0] ?? "";
   assert.match(searchBox, /height: 46px/);
-  assert.match(searchBox, /border-radius: 12px/);
+  assert.match(searchBox, /border-radius: var\(--radius-md\)/);
 });
 
 test("the shell budgets the three columns inside the fixed client area", () => {
@@ -724,7 +724,7 @@ test("preview mode keeps shell actions and restores routes before navigation", (
   // follow the boot surface that is actually up (splash or startup recovery).
   assert.match(
     appSource,
-    /\{\(ready && !showSplash\) \|\| startupPhase !== "starting" \? \(\s*<WindowControls \/>/,
+    /\{!settingsOpen && \(\(ready && !showSplash\) \|\| startupPhase !== "starting"\) \? \(\s*<WindowControls \/>/,
   );
   assert.match(appSource, /const workPanelMaximizedRef = useRef\(false\)/);
   assert.match(

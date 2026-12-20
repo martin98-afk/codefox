@@ -172,23 +172,23 @@ test("asktool card is a stepwise, non-expiring composer question surface", () =>
   assert.match(askCardSource, /Decline all|askTool\.decline/);
   assert.match(askCardSource, /draft\.skipped/);
   assert.doesNotMatch(askCardSource, /permissionSecondsLeft|setInterval/);
-  assert.match(messageStyleSource, /\.asktool-options[\s\S]*?overflow-y:\s*auto/);
-  assert.match(messageStyleSource, /\.asktool-options[\s\S]*?max-height:\s*min\(208px,\s*24dvh\)/);
-  assert.match(messageStyleSource, /\.asktool-options[\s\S]*?overscroll-behavior-y:\s*contain/);
-  // A long question prompt scrolls inside the question body. Header actions
-  // stay outside that scroller so Decline, Skip, and Next/Submit remain
-  // reachable (issue #1531). The cap matches the option list.
+  // The card never scrolls inside: options cap at six and the card grows in flow.
+  const optionsBlock = messageStyleSource.match(
+    /\n\.asktool-options \{([^}]*)\}/,
+  )?.[1];
+  assert.ok(optionsBlock);
+  assert.doesNotMatch(optionsBlock, /max-height|overflow|overscroll|scrollbar-gutter/);
   const questionBody = messageStyleSource.match(
     /\n\.asktool-question-body \{([^}]*)\}/,
   )?.[1];
   assert.ok(questionBody);
-  assert.match(questionBody, /max-height:\s*min\(208px,\s*24vh\)/);
-  assert.match(questionBody, /max-height:\s*min\(208px,\s*24dvh\)/);
-  assert.match(questionBody, /overflow-x:\s*hidden/);
-  assert.match(questionBody, /overflow-y:\s*auto/);
-  assert.match(questionBody, /overscroll-behavior-y:\s*contain/);
-  assert.doesNotMatch(questionBody, /scrollbar-gutter/);
+  assert.doesNotMatch(questionBody, /max-height|overflow-x|overflow-y|overscroll|scrollbar-gutter/);
   assert.match(questionBody, /overflow-wrap:\s*anywhere/);
+  // The top-left chevron folds the card body; the header stays visible.
+  assert.match(askCardSource, /className="asktool-collapse"/);
+  assert.match(askCardSource, /aria-expanded=\{!collapsed\}/);
+  assert.match(askCardSource, /hidden=\{collapsed\}/);
+  assert.match(messageStyleSource, /\.asktool-collapse\s*\{/);
   assert.match(
     askCardSource,
     /className="asktool-card-header-actions"[\s\S]*className="asktool-question-body"/,

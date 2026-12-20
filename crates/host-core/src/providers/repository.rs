@@ -310,13 +310,30 @@ pub fn update_provider(
     let Some(current) = get_provider(db, secrets, &input.id)? else {
         return Ok(None);
     };
-    // A plugin-declared row is refreshed from its manifest on every load, so a
-    // generic edit would be silently reverted. The plugin path owns it.
+    // A plugin-declared row is refreshed from its manifest on every load, so
+    // the plugin owns its name, endpoint, wire style and credentials. The user
+    // still owns the row's enabled switch, account label, model selection and
+    // headers — those edits survive the next sync.
     if let Some(owner) = current.owner_plugin_id.as_deref() {
-        bail!(
-            "PROVIDER_OWNED_BY_PLUGIN: provider {} belongs to plugin {owner}",
-            input.id
-        );
+        let plugin_owned_field = input.name.is_some()
+            || input.vendor_key.is_some()
+            || input.provider_type.is_some()
+            || input.protocol.is_some()
+            || input.base_url.is_some()
+            || input.auth_kind.is_some()
+            || input.secret_value.is_some()
+            || input.api_style.is_some()
+            || input.supports_reasoning.is_some()
+            || input.supported_thinking_levels.is_some()
+            || input.context_window.is_some()
+            || input.max_output_tokens.is_some()
+            || input.temperature.is_some();
+        if plugin_owned_field {
+            bail!(
+                "PROVIDER_OWNED_BY_PLUGIN: provider {} belongs to plugin {owner}",
+                input.id
+            );
+        }
     }
     // Validate before any side effect: a rejected alias must not replace the
     // stored secret.

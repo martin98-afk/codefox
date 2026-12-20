@@ -2,6 +2,19 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const zhTWEntries: ChangelogEntry[] = [
   {
+    version: "0.1.0",
+    date: "2026-12-20",
+    highlights: [
+      "CodeFox 0.1.0 首個版本：本地優先的 AI 編碼代理桌面用戶端，由 PI-Desktop 更名而來，新增歡迎頁與歡迎外掛卡片。",
+      "模型選擇器重構：分組顯示真實供應商圖示、新增模型參數二級頁，並支援 OAuth 廠商內嵌登入。",
+      "供應商設定內嵌化並支援 API 金鑰顯示切換，方案用量圓環懸停即可查看 5 小時、每週與每月進度。",
+      "新增工作區開始頁、終端機分頁與圖片標註能力。",
+      "內建外掛新增 Token 用量與供應商用量面板，接入歡迎頁與設定。",
+      "設定改為全視窗頁面，並支援工作區與瀏覽器標註。",
+      "輸入框支援跨工作階段歷史輸入與草稿快取。",
+    ],
+  },
+  {
     version: "0.25.1",
     date: "2026-12-20",
     highlights: [

@@ -891,6 +891,7 @@
         const text = buildAnnotationsPrompt(url, title, items);
         void bridge.invoke("browser.annotateSend", {
           ...annotationContextPayload(context),
+          title: `页面批注 · ${items.length} 处`,
           text,
         }).then(() => showNotice(t("annotSent"))).catch(() => showNotice(t("annotFailed")));
       };

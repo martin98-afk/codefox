@@ -411,17 +411,19 @@ no eligible rows the sidebar does not request the collaboration list.
   navigation, return-to-latest, and send/retry/regenerate take priority over
   restoration; obsolete reads cannot reclaim the viewport. A missing anchor
   falls back to latest, and read failures use the existing error notification.
-- New Task is not a cold switch. Creating a session reveals the empty home on
-  the first frame (the previous conversation and retained panes clear before
-  `session.create`). Reusing the target group's latest empty session commits
-  that empty transcript on the same frame rather than waiting for
-  `session.get`. The
-  durable row is inserted from the `session.create` summary; send and paste wait
-  for that in-flight create instead of opening a second slot (ADR 0154).
-  Concurrent first-input materializations share the same project-scoped
-  creation result, including cancellation and failure. A first send does not
-  supersede an in-flight New Task's navigation intent or adopt an unrelated
-  session selected while waiting. A failed create releases the slot for retry.
+- New Task is not a cold switch. It reveals the empty home on the first frame
+  by clearing the previous conversation and retained panes synchronously, then
+  leaves the composer as an unpersisted home draft: no `session.create` or
+  empty-slot reuse runs at click time, so no durable row or per-project empty
+  session accumulates. The first prompt or pasted file awaits the
+  scope-serialized `materializeDraftSession` create, inserts the durable row
+  from its summary, and adopts the home draft onto that session. A failed
+  create releases the slot for retry and a superseded creation never adopts an
+  unrelated session.
+- Selecting another conversation keeps an unsent home draft in the `__home__`
+  slot, so a later New Task restores it; only materialization adopts the home
+  draft onto the created session. A project switch while the home draft stays
+  active keeps the same `__home__` draft without moving any session.
 - A first-opened session settles at its newest turn. A revisited pane returns to
   the offset the user left, and a pane still pinned re-anchors to the bottom;
   activation no longer resets manual-scroll state for a revisit (ADR 0137).
@@ -437,13 +439,11 @@ no eligible rows the sidebar does not request the collaboration list.
   path to that same store transaction; sidebar and project-index handlers do
   not perform a second project navigation before session creation or selection.
   Global New Task actions pass no path, so they clear the visible workspace and
-  resolve only the temporary group. While the active New Task is still an
-  unsent draft, either switch carries that one session into the opened group
-  (`session.moveProject`) and keeps it visible, so the session id — and the
-  composer draft keyed by it — survives any run of project switches; session
-  selection and forking opt out because they replace the visible conversation.
-  Once the first message is sent the conversation belongs to its project and
-  the target group's empty slot is resolved as before.
+  resolve only the temporary group. A New Task is an unpersisted home draft, so
+  switching projects while composing keeps the same `__home__` composer draft
+  without creating or moving a session row; session selection and forking
+  replace the visible conversation but keep the unsent home draft for the next
+  New Task.
 - Run state, permission grants, and streamed events are keyed by session id.
   A project/tab switch does not abort a background turn or copy its events into
   the visible transcript. Background message and tool events update that
@@ -1314,11 +1314,10 @@ control.
 
 During project or session initialization, the home composer can render before
 an `activeSessionId` is projected. Idle mode, Thinking, and permission
-controls remain usable in that interval; the durable empty session row is
-created or selected by the New Task action and the first configuration action
-applies to that session once it is projected. The startup-only home composer
-may still materialize a session when pasted input arrives before selection.
-Running turns and pending approvals continue to gate the controls.
+controls remain usable in that interval; the home composer itself is an
+unpersisted draft, and the first input materializes a session with the retained
+configuration. Running turns and pending approvals continue to gate the
+controls.
 
 ## 6. Toast vs inline error
 

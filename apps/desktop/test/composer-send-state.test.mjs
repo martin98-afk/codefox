@@ -202,16 +202,19 @@ test("editing a queued prompt needs an empty composer and restores its draft", (
   assert.doesNotMatch(queueSlice, /text: item\.content/);
 });
 
-test("new task persists or reuses an empty session and keeps the run flag scoped", () => {
+test("new task stays an unpersisted home draft and keeps the run flag scoped", () => {
   const newSession = sessionSlice.match(
     /newSession: async [\s\S]*?\n    forkSession: async/,
   )?.[0] ?? "";
   assert.ok(newSession.length > 0, "newSession implementation not found");
-  assert.match(newSession, /latestSessionInScope/);
-  assert.match(newSession, /sessionIsReusableEmpty/);
-  assert.match(newSession, /persistSessionAndSelect/);
-  assert.match(newSession, /pendingNewSessionRequests/);
+  assert.match(newSession, /isUnpersistedHomeState/);
+  assert.match(newSession, /activeSessionId: undefined/);
+  assert.match(newSession, /clearSessionPanes\(\)/);
+  assert.doesNotMatch(newSession, /sessionIsReusableEmpty/);
+  assert.doesNotMatch(newSession, /latestSessionInScope/);
   assert.doesNotMatch(newSession, /refreshSessions/);
+  assert.match(newSession, /if \(isolated\)/);
+  assert.match(newSession, /pendingNewSessionRequests/);
   // A newly selected empty session uses its own run state, so a turn still
   // streaming in the previous session cannot leave it stuck on the stop
   // button.

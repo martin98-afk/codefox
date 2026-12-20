@@ -764,21 +764,15 @@ function TokenUsageTab() {
   // the window is too short for every row the tier drops the extra charts.
   useEffect(() => {
     const root = rootRef.current;
-    console.warn("TU_DEBUG effect", !!root, root && typeof root.closest);
     const scroller = root && typeof root.closest === "function" ? root.closest(".home-scroll") : null;
-    console.warn("TU_DEBUG scroller", !!scroller, scroller && scroller.clientHeight);
     if (!scroller) return;
     const measure = () => {
-      window.__tuRoCount = (window.__tuRoCount || 0) + 1;
-      console.warn("TU_DEBUG measure", scroller.clientHeight);
       setAvailableHeight(Math.max(0, Math.round(scroller.clientHeight - 52)));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(scroller);
-    window.__tuObs = (window.__tuObs || []).concat(observer);
-    window.__tuScroller = scroller;
     return () => observer.disconnect();
   }, []);
 

@@ -192,6 +192,9 @@ export type AskToolOption =
 /** Maximum length of one asktool prompt, counted in Unicode code points. */
 export const MAX_ASK_TOOL_QUESTION_CHARS = 300;
 
+/** Maximum number of options one asktool question may offer. */
+export const MAX_ASK_TOOL_OPTIONS = 6;
+
 export function isAskToolQuestionWithinLimit(question: string): boolean {
   let characterCount = 0;
   for (const _character of question) {

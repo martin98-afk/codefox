@@ -182,7 +182,7 @@ git history.
 | 0110 | Version the plugin panel chrome spacing contract | Accepted |
 | 0111 | Reveal Files in the OS File Manager | Accepted |
 | 0112 | Agent Capability Management Roots and Settings IA | Accepted |
-| 0113 | Persist the New Task empty slot immediately and deduplicate it by message count | Accepted |
+| 0113 | Persist the New Task empty slot immediately and deduplicate it by message count | Superseded by ADR 0352 |
 | 0114 | Persist Provider Model Bindings and Thinking Configuration | Accepted |
 | 0115 | Keep plugin clipboard history host-owned and in memory | Accepted (amended 2026-08-21) |
 | 0116 | Add OpenCode Go as a Fixed Provider Preset | Accepted (amended: session routing headers) |
@@ -222,7 +222,7 @@ git history.
 | 0151 | Keep the work panel inside the fixed application window | Accepted |
 | 0152 | Eight-frame empty-home mascot GIF | Accepted |
 | 0153 | Checkpoint the streaming reply beside the transcript | Accepted |
-| 0154 | Reveal the New Task empty destination before host IO | Accepted |
+| 0154 | Reveal the New Task empty destination before host IO | Superseded by ADR 0352 |
 | 0155 | Add Zhipu / Z.AI Named Endpoint Presets | Accepted |
 | 0156 | Simplify the Add-Provider Common Path | Accepted |
 | 0157 | Main-owned GitHub issue feedback | Accepted |
@@ -440,7 +440,8 @@ git history.
 | 0348 | [The vendored file manager declares context cards and link opening](0348-vendored-file-manager-declares-context-cards-and-link-opening.md) | Accepted (amends ADR 0241 §2) |
 | 0349 | [Bind delegated scratch writes to the current session](0349-explicit-delegated-scratch-writes.md) | Accepted |
 | 0350 | [Pay for plugin UI at the point of demand](0350-demand-driven-plugin-slots.md) | Proposed |
-| 0351 | [An unsent New Task follows a project switch](0351-unsent-new-task-follows-project-switch.md) | Accepted (amends ADR 0113) |
+| 0351 | [An unsent New Task follows a project switch](0351-unsent-new-task-follows-project-switch.md) | Superseded by ADR 0352 |
+| 0352 | [Keep an unsent New Task as an unpersisted renderer draft](0352-new-task-remains-unpersisted-draft.md) | Accepted (supersedes ADR 0113 / 0154 / 0351) |
 | composer-local-file-references | [Pasted local files are live references](composer-local-file-references.md) | Accepted (issue #2314) |
 | chinese-docs-entry-points-only | [Chinese documentation keeps entry points only](chinese-docs-entry-points-only.md) | Accepted; amends ADR 0079 |
 | windows-native-snap-without-frame-insets | [Restore Windows snapping without Electron frame insets](windows-native-snap-without-frame-insets.md) | Accepted (issue #2330; amends ADR 0317) |

@@ -209,6 +209,8 @@ export type VendorOAuthDeps = {
   newId?: () => string;
   /** Test seam. Defaults to the process fetch. */
   fetch?: typeof fetch;
+  /** Opens the vendor's sign-in page in the user's browser; absent keeps the URL inline only. */
+  openExternal?: (url: string) => Promise<void> | void;
 };
 
 /**
@@ -632,15 +634,17 @@ export class VendorOAuth {
     if (event.kind === "authUrl") {
       if (!isHttpUrl(event.url)) throw new Error("provider OAuth URL must use HTTP or HTTPS");
       const url = event.url.slice(0, 4_096);
-      session.tail = session.tail.then(() => {
+      session.tail = session.tail.then(async () => {
+        // Open the vendor's sign-in page in the user's browser; the renderer
+        // keeps the URL inline as a fallback when the browser could not launch.
+        const opened = await this.openExternalUrl(url);
         this.deps.emit({
           loginId,
           vendorId: session.vendorId,
           kind: "authUrl",
           url,
           instructions: clippedText(event.instructions, 2_000),
-          // Sign-in pages are surfaced inline; nothing opens a browser on its own.
-          opened: false,
+          opened,
         });
       });
       await session.tail;
@@ -1354,17 +1358,30 @@ export class VendorOAuth {
     url: string,
     instructions?: string,
   ): void {
-    session.tail = session.tail.then(() => {
-      // The renderer shows the URL inline and never opens a browser by itself.
+    session.tail = session.tail.then(async () => {
+      // Open the vendor's sign-in page in the user's browser; the renderer
+      // keeps the URL inline as a fallback when the browser could not launch.
+      const opened = await this.openExternalUrl(url);
       this.deps.emit({
         loginId: session.loginId,
         vendorId: session.vendorId,
         kind: "authUrl",
         url,
         instructions,
-        opened: false,
+        opened,
       });
     });
+  }
+
+  /** Launch the browser, reporting whether it actually opened. */
+  private async openExternalUrl(url: string): Promise<boolean> {
+    if (!this.deps.openExternal) return false;
+    try {
+      await this.deps.openExternal(url);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private push(session: LoginSession, event: OAuthEventBody): void {

@@ -75,8 +75,10 @@ export function ServiceList({
     const kind = serviceRowKind(provider);
     const pluginOAuth = kind === "account" && !!provider.ownerPluginId;
     const items: CapabilityMenuItem[] = [];
-    // A plugin owns its row's fields and lifetime; only its key is the user's.
-    if (kind !== "plugin" && !pluginOAuth) {
+    // A plugin owns its API-key row's fields and lifetime; an OAuth account
+    // row stays editable (account label, model selection, headers) like any
+    // other vendor account.
+    if (kind !== "plugin") {
       items.push({
         key: "edit",
         label: t(kind === "account" ? "settings.editVendorAccount" : "settings.editProvider"),
@@ -148,9 +150,7 @@ export function ServiceList({
         const kind = serviceRowKind(provider);
         const rowBusy = reorder.saving || isRowBusy(provider.id);
         const onOpen =
-          kind === "account" && provider.ownerPluginId
-            ? undefined
-            : kind !== "plugin"
+          kind !== "plugin"
             ? () => onEdit(provider)
             : provider.authKind === "api_key"
               ? () => toggleKeyEntry(provider)

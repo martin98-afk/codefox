@@ -5,6 +5,7 @@ import {
   askToolOptionLabel,
 } from "@pi-desktop/shared";
 import { AskToolRichText } from "./AskToolRichText";
+import { IconChevronDown, IconChevronUp } from "./icons";
 import {
   emptyAskDraft,
   type AskDraft,
@@ -25,6 +26,8 @@ export function AskToolCard({ request, queued = 0 }: { request: PendingAsk; queu
   const storedDraft = useAppStore((state) => state.askDrafts[request.requestId]);
   const setAskDraft = useAppStore((state) => state.setAskDraft);
   const [resolving, setResolving] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const bodyId = `asktool-body-${request.requestId}`;
   // The store owns the draft, so a session switch (which unmounts this card)
   // cannot reset the answers. Read lazily rather than seeding during render.
   const draft: AskDraft =
@@ -147,6 +150,20 @@ export function AskToolCard({ request, queued = 0 }: { request: PendingAsk; queu
     <section className="asktool-card" role="region" aria-label={t("askTool.title")}>
       <div className="asktool-card-header">
         <div className="asktool-card-header-main">
+          <button
+            type="button"
+            className="asktool-collapse"
+            aria-expanded={!collapsed}
+            aria-controls={bodyId}
+            aria-label={collapsed ? t("askTool.expand") : t("askTool.collapse")}
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            {collapsed ? (
+              <IconChevronDown size={16} aria-hidden />
+            ) : (
+              <IconChevronUp size={16} aria-hidden />
+            )}
+          </button>
           <span className="asktool-card-title" role="status" aria-live="polite">
             {t("askTool.title")}
           </span>
@@ -185,6 +202,7 @@ export function AskToolCard({ request, queued = 0 }: { request: PendingAsk; queu
         </div>
       </div>
 
+      <div id={bodyId} className="asktool-body" hidden={collapsed}>
       <h3 className="asktool-question">
         <span className="asktool-question-number">
           {t("askTool.questionNumber", { number: index + 1 })}
@@ -244,6 +262,7 @@ export function AskToolCard({ request, queued = 0 }: { request: PendingAsk; queu
           autoFocus
         />
       ) : null}
+      </div>
 
     </section>
   );

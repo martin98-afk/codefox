@@ -15,6 +15,7 @@ import { editorSelectionRange, readEditorValue } from "./editor";
 import { ComposerImagePreview } from "./ComposerImagePreview";
 import { ComposerImageHover } from "./ComposerImageHoverPreview";
 import { DirectoryReferenceCard } from "../DirectoryReferenceCard";
+import { ContextReferenceCard } from "../ContextReferenceCard";
 import type { ComposerFileReference } from "./model";
 import { composerSuggestionKeyAction } from "./plugins/suggestion-keys";
 import type { ComposerSuggestionView } from "./hooks/useComposerSuggestion";
@@ -24,7 +25,9 @@ import type { ComposerImagePreviewController } from "./hooks/useComposerImagePre
 export type ComposerInputProps = {
   imagePreview?: ComposerImagePreviewController;
   directoryReferences?: ComposerFileReference[];
+  contextReferences?: ComposerFileReference[];
   onRemoveDirectory?: (id: string) => void;
+  onRemoveContext?: (id: string) => void;
   onRemoveImage?: (id: string) => void;
   inputRef: RefObject<HTMLDivElement | null>;
   value: string;
@@ -131,6 +134,8 @@ function ComposerImagePreviews({ preview, onRemoveImage }: {
 export function ComposerInput({
   imagePreview,
   directoryReferences = [],
+  contextReferences = [],
+  onRemoveContext,
   onRemoveDirectory,
   onRemoveImage,
   inputRef,
@@ -176,6 +181,19 @@ export function ComposerInput({
       {imagePreview ? <ComposerImageHover controller={imagePreview} editorRef={inputRef} /> : null}
       {imagePreview && imagePreview.images.length > 0 ? (
         <ComposerImagePreviews preview={imagePreview} onRemoveImage={onRemoveImage} />
+      ) : null}
+      {contextReferences.length > 0 ? (
+        <div className="context-reference-list">
+          {contextReferences.map((reference) => (
+            <ContextReferenceCard
+              key={reference.id}
+              title={reference.context?.title || reference.name}
+              text={reference.context?.text || ""}
+              disabled={inputBlocked}
+              onRemove={onRemoveContext ? () => onRemoveContext(reference.id) : undefined}
+            />
+          ))}
+        </div>
       ) : null}
       {directoryReferences.length > 0 ? (
         <div className="directory-reference-list">

@@ -170,8 +170,8 @@
 .asktool-card {
   width: min(100%, var(--chat-prose-max-width, 720px));
   margin: 8px 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
   background: var(--ds-tile);
 }
 
@@ -182,39 +182,65 @@
 }
 .asktool-card-header {
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 .asktool-card-header-actions {
   flex: none;
-  gap: 6px;
+  gap: 8px;
   margin-left: auto;
 }
 .asktool-card-header-main {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.asktool-card-title {
+.asktool-collapse {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
   color: var(--ds-text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-out),
+    color var(--motion-duration-fast) var(--motion-ease-out);
+}
+
+.asktool-collapse:hover {
+  background: var(--ds-bg-hover);
+  color: var(--ds-text-primary);
+}
+
+.asktool-collapse:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+.asktool-card-title {
+  color: var(--ds-text-secondary);
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 .asktool-card-progress {
-  color: var(--ds-text-faint);
-  font-size: var(--text-2xs);
+  color: var(--ds-text-muted);
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 
 .asktool-question-number {
   color: var(--ds-text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-wide);
 }
@@ -226,7 +252,7 @@
   color: var(--ds-text-muted);
   cursor: pointer;
   font: inherit;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .asktool-decline:hover {
@@ -236,12 +262,12 @@
 .asktool-indicators {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
 }
 .asktool-indicator {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   padding: 0;
   border-radius: var(--radius-full);
   background: var(--ds-tile-deep);
@@ -264,25 +290,18 @@
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: baseline;
-  column-gap: 8px;
-  margin: 8px 0 0;
+  column-gap: 10px;
+  margin: 12px 0 0;
   color: var(--ds-text-primary);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
+  font-size: var(--text-base-plus);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--leading-snug);
 }
 
 .asktool-question-body {
   display: block;
   min-width: 0;
-  /* Long prompts scroll here so header actions stay on screen (#1531).
-     Do not reserve a scrollbar gutter. */
-  max-height: min(208px, 24vh);
-  max-height: min(208px, 24dvh);
-  overflow-x: hidden;
-  overflow-y: auto;
   overflow-wrap: anywhere;
-  overscroll-behavior-y: contain;
 }
 
 .asktool-question-body:focus-visible {
@@ -292,16 +311,8 @@
 
 .asktool-options {
   display: grid;
-  gap: 6px;
-  max-height: min(208px, 24vh);
-  max-height: min(208px, 24dvh);
-  margin-top: 8px;
-  padding: 2px 4px 2px 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-gutter: stable;
-  scroll-padding-block: 2px;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 /* The card rides the composer plate below, so its option rows are inlaid fills
@@ -310,15 +321,15 @@
   display: flex;
   width: 100%;
   align-items: flex-start;
-  gap: 8px;
-  min-height: 28px;
-  padding: 5px 8px;
-  border-radius: var(--radius-sm);
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
   background: var(--ds-tile-deep);
   color: var(--ds-text-secondary);
   cursor: pointer;
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: var(--leading-snug);
   text-align: start;
   transition: background-color var(--motion-duration-fast) var(--motion-ease-out);
@@ -327,7 +338,7 @@
 .asktool-option-copy {
   display: grid;
   min-width: 0;
-  gap: 2px;
+  gap: 3px;
 }
 
 .asktool-rich-paragraph,
@@ -419,7 +430,7 @@
 
 .asktool-option-description {
   color: var(--ds-text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-snug);
   overflow-wrap: anywhere;
 }
@@ -432,16 +443,17 @@
 
 .asktool-option-mark {
   display: grid;
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   flex: none;
   place-items: center;
+  border: 1.5px solid color-mix(in oklab, var(--ds-text-muted) 45%, transparent);
   border-radius: var(--radius-2xs);
-  background: var(--ds-tile-deep);
+  background: transparent;
   color: var(--ds-accent);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-none);
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .asktool-option[role="radio"] .asktool-option-mark {
@@ -449,20 +461,21 @@
 }
 
 .asktool-option.selected .asktool-option-mark {
+  border-color: var(--ds-accent);
   background: color-mix(in oklab, var(--ds-accent) 18%, transparent);
 }
 
 .asktool-custom-input {
   box-sizing: border-box;
   width: 100%;
-  margin-top: 8px;
-  padding: 6px 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--ds-tile-deep);
   color: var(--ds-text-primary);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
 }
 
 .asktool-custom-input:focus-visible {
@@ -471,8 +484,8 @@
 }
 
 .asktool-card-header-actions .btn {
-  padding: 2px 10px;
-  font-size: var(--text-xs);
+  padding: 6px 14px;
+  font-size: var(--text-sm);
 }
 @media (max-width: 560px) {
   .asktool-card-header {
@@ -1499,12 +1512,12 @@
   color: var(--ds-accent);
 }
 
-.context-inspector[data-level="warning"] {
-  color: var(--ds-warning);
-}
-
-.context-inspector[data-level="critical"] {
-  color: var(--ds-error);
+/* The anchor hosts the hover card so the pointer can travel from the trigger
+   into the card without the inspector closing underneath it. */
+.context-inspector-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 .context-inspector-trigger {
@@ -1542,7 +1555,13 @@
   width: 17px;
   height: 17px;
   overflow: visible;
+}
+
+/* Only the arcs wind from 12 o'clock; the water level keeps its own upright
+   orientation so the surface reads as a level, not a rotated rectangle. */
+.context-inspector-ring-arcs {
   transform: rotate(-90deg);
+  transform-origin: 50% 50%;
 }
 
 .context-inspector-ring-track,
@@ -1551,8 +1570,27 @@
   stroke-width: 2.5;
 }
 
+/* Water level: its height is the context cache hit rate. It sits inside the
+   ring and behind the arcs, so the arc still reads as capacity while the
+   fill shows how much of this request's prompt was served from cache. */
+.context-inspector-ring-water {
+  fill: color-mix(in oklab, currentColor 30%, transparent);
+  transition:
+    y var(--motion-duration-normal) var(--motion-ease-out),
+    height var(--motion-duration-normal) var(--motion-ease-out);
+}
+
+/* The bright line on top is the water surface. */
+.context-inspector-ring-waterline {
+  fill: currentColor;
+  transition:
+    y var(--motion-duration-normal) var(--motion-ease-out),
+    height var(--motion-duration-normal) var(--motion-ease-out);
+}
+
 .context-inspector-ring-track {
   stroke: color-mix(in oklab, var(--ds-text-primary) 14%, transparent);
+  fill: none;
 }
 
 .context-inspector-ring-progress {
@@ -1568,6 +1606,59 @@
   line-height: var(--leading-compact);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* Hover summary: a portaled, viewport-positioned card (the composer shell
+   clips its own overflow). It repeats the figures a reader wants before
+   deciding to click, so it carries no interactive content. */
+.context-inspector-hover {
+  position: fixed;
+  z-index: 59;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--ds-border-default);
+  border-radius: var(--radius-md);
+  background: var(--ds-bg-elevated-opaque);
+  box-shadow: var(--ds-shadow-popover, var(--ds-shadow-dialog));
+  padding: 8px 10px;
+  color: var(--ds-text-primary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-compact);
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.context-inspector-hover-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.context-inspector-hover-row > span {
+  flex: 0 0 auto;
+  color: var(--ds-text-muted);
+  font-size: var(--text-2xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.context-inspector-hover-row > strong {
+  min-width: 0;
+  color: var(--ds-text-primary);
+  font-weight: var(--font-weight-medium);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.context-inspector-hover-hint {
+  margin-top: 2px;
+  color: var(--ds-text-faint);
+  font-size: var(--text-2xs);
 }
 
 .context-inspector-popover {
@@ -1808,6 +1899,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .context-inspector-ring-progress,
+  .context-inspector-ring-water,
+  .context-inspector-ring-waterline,
   .context-inspector-trigger,
   .context-inspector-popover {
     transition: none;

@@ -5,6 +5,7 @@ import { ComposerModelList } from "./ComposerModelList";
 import { ComposerModelParameters } from "./ComposerModelParameters";
 import { AnchoredMenu } from "../../../components/settings/AnchoredMenu";
 import { IconBot, IconChevronDown, IconZap } from "../../../components/icons";
+import { providerIcon } from "../../../components/settings/ServiceMonogram";
 import { TooltipButton } from "../../../components/ui";
 import { composerModelBinding, composerModelDisplayName, sameComposerModelId } from "../../../lib/composer-models";
 import { useModelConfigRequest, type ModelConfigRequestTarget } from "../../settings/model-config-request";
@@ -112,6 +113,17 @@ export function ComposerModelPicker({
   const collapsedGroups = controller.collapsedGroups ?? new Set<string>();
   const toggleProviderGroup = controller.toggleProviderGroup;
   const fastSuffix = fastMode ? ` · ${t("chat.fastModeBadge")}` : "";
+  const providerIconSrc = selectedEntry
+    ? providerIcon(
+        [
+          selectedEntry.provider.vendorKey,
+          selectedEntry.provider.name,
+          selectedEntry.providerDisplayName,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      )
+    : null;
   const nextLevel = nextThinkingLevel(thinkingMenuLevels, thinkingLevel);
   const openModelSettingsWithRequest = (target: ModelConfigRequestTarget) => {
     if (!onOpenModelSettings) return;
@@ -153,7 +165,16 @@ export function ComposerModelPicker({
             }}
           >
             <span className="composer-model-thinking-icon" aria-hidden="true">
-              <IconBot size={14} />
+              {providerIconSrc ? (
+                <img
+                  className="composer-model-thinking-provider-icon"
+                  src={providerIconSrc}
+                  alt=""
+                  draggable={false}
+                />
+              ) : (
+                <IconBot size={14} />
+              )}
             </span>
             <span className="composer-model-thinking-model">{modelLabel}</span>
             {fastMode ? (

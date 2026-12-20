@@ -17,6 +17,10 @@ use std::time::Duration;
 
 use tokio::process::Command;
 
+/// `std::process::Command` is the blocking twin; tokio's `Command` only`
+/// exists for the async path.
+use std::process::Command as StdCommand;
+
 #[cfg(windows)]
 const NULL_HOOKS_PATH: &str = "NUL";
 #[cfg(not(windows))]
@@ -189,6 +193,28 @@ impl GitRunner {
         })
     }
 
+    /// Blocking twin of `GitRunner::output` for code already running on a
+    /// blocking thread (`spawn_blocking`): the directory walk of a checkout,
+    /// the index rewrite of `git switch` and `git worktree add` are not
+    /// cancellable and must not tie up an async worker.
+    pub fn output_blocking(&self, dir: &Path, args: &[&str]) -> Result<GitOutput, GitError> {
+        let mut command = self.command_blocking(Location::WorkTree(dir), args);
+        let child = command.spawn().map_err(|error| {
+            if error.kind() == std::io::ErrorKind::NotFound {
+                GitError::Missing
+            } else {
+                GitError::Spawn(error)
+            }
+        })?;
+        let output = child.wait_with_output().map_err(GitError::Spawn)?;
+        Ok(GitOutput {
+            status: output.status.code().unwrap_or(-1),
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+        })
+    }
+
+
     /// A passive local read must not fetch missing objects from a partial clone.
     pub(super) fn history_command(&self, root: &Path, args: &[&str]) -> Command {
         let mut command = self.command(Location::WorkTree(root), args);
@@ -241,6 +267,53 @@ impl GitRunner {
             .kill_on_drop(true);
         #[cfg(windows)]
         command.creation_flags(0x0800_0000);
+        command
+    }
+
+    /// Same arguments and environment as `command`, as a blocking
+    /// `std::process::Command` for the `spawn_blocking` path.
+    fn command_blocking(&self, location: Location<'_>, args: &[&str]) -> StdCommand {
+        let mut command = StdCommand::new(&self.program);
+        match location {
+            Location::WorkTree(dir) => {
+                command.arg("-C").arg(dir);
+            }
+            Location::GitDir(git_dir) => {
+                let mut flag = std::ffi::OsString::from("--git-dir=");
+                flag.push(git_dir);
+                command.arg(flag);
+            }
+        }
+        command.args([
+            "-c",
+            &format!("core.hooksPath={NULL_HOOKS_PATH}"),
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "safe.bareRepository=explicit",
+        ]);
+        #[cfg(windows)]
+        command.args(["-c", "core.longpaths=true"]);
+        command.args(args);
+        for name in REDIRECT_ENV {
+            command.env_remove(name);
+        }
+        command
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .env("GIT_OPTIONAL_LOCKS", "0")
+            .env("LC_ALL", "C");
+        if let Some(path) = self.path_env.as_deref() {
+            command.env("PATH", path);
+        }
+        command
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000);
+        }
         command
     }
 }

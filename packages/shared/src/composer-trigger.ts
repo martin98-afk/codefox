@@ -243,7 +243,7 @@ export function serializeComposerFileReferences(
 ): string {
   const content = serializeInlineComposerFileReferences(draft, references);
   const paths = references
-    .filter((reference) => !reference.token && reference.kind !== "session" && reference.kind !== "directory" && !composerMentionText(reference))
+    .filter((reference) => !reference.token && reference.kind !== "session" && reference.kind !== "directory" && reference.kind !== "context" && !composerMentionText(reference))
     .map((reference) => formatFileInsert(reference.path, "file"))
     .join("")
     .trim();

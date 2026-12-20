@@ -2,6 +2,19 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const enEntries: ChangelogEntry[] = [
   {
+    version: "0.1.0",
+    date: "2026-12-20",
+    highlights: [
+      "CodeFox 0.1.0 is the first release: a local-first desktop client for AI coding agents, rebranded from PI-Desktop with a new welcome page and welcome plugin cards.",
+      "The model picker is rebuilt around real provider icons, a model parameter sub-page, and inline OAuth provider login.",
+      "Provider settings open inline with API key reveal, and plan usage rings show 5-hour, weekly and monthly progress on hover.",
+      "A workspace start page, terminal tabs and image annotation extend the workspace tools.",
+      "Built-in plugins add Token usage and provider usage panels to the welcome page and settings.",
+      "Settings open as a full-window page, with workspace and browser annotation support.",
+      "The composer remembers cross-session input history and caches drafts across sessions.",
+    ],
+  },
+  {
     version: "0.25.1",
     date: "2026-12-20",
     highlights: [

@@ -493,7 +493,7 @@ pub async fn worktree_status(git: &GitRunner, worktree: &Path) -> Result<String,
     Ok(git
         .run(
             worktree,
-            &["status", "--porcelain=v1", "-z", "--untracked-files=all"],
+            &["status", "--porcelain=v1", "-z", "--untracked-files=normal"],
         )
         .await?)
 }

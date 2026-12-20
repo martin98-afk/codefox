@@ -4934,6 +4934,70 @@ describe("DesktopAgentRuntime deferred tool catalog", () => {
     await runtime.dispose();
   });
 
+  it("caps asktool options at six per question before opening a card", async () => {
+    const onEvent = vi.fn();
+    const runtime = createRuntime({ onEvent });
+    type AskToolTestTool = {
+      name: string;
+      parameters: {
+        properties: {
+          questions: {
+            items: { properties: { options: { maxItems?: number } } };
+          };
+        };
+      };
+      execute: (toolCallId: string, params: unknown) => Promise<unknown>;
+    };
+    const tools = (runtime as unknown as {
+      agent: { state: { tools: AskToolTestTool[] } };
+    }).agent.state.tools;
+    const askTool = tools.find((tool) => tool.name === "asktool");
+    if (!askTool) throw new Error("asktool is missing from the runtime");
+    const optionsSchema = askTool.parameters.properties.questions.items.properties.options;
+    expect(optionsSchema.maxItems).toBe(6);
+
+    const askRequests = () =>
+      onEvent.mock.calls
+        .map(([envelope]) =>
+          (envelope as {
+            event: {
+              type: string;
+              request?: { requestId: string; questions: Array<{ options: unknown[] }> };
+            };
+          }).event,
+        )
+        .filter((event) => event.type === "asktool_request");
+
+    const tooMany = await askTool.execute("ask-call-too-many-options", {
+      questions: [{ question: "Pick one", options: ["a", "b", "c", "d", "e", "f", "g"] }],
+    });
+    expect(tooMany).toMatchObject({
+      isError: true,
+      details: { errorCode: "ASKTOOL_INVALID_ARGUMENT" },
+    });
+    expect(askRequests()).toHaveLength(0);
+
+    const pending = askTool.execute("ask-call-six-options", {
+      questions: [{ question: "Pick one", options: ["a", "b", "c", "d", "e", "f"] }],
+    });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    const request = askRequests()[0]?.request;
+    if (!request) throw new Error("six-option asktool question did not open a card");
+    expect(request.questions[0].options).toEqual(["a", "b", "c", "d", "e", "f"]);
+    expect(
+      runtime.resolveAskTool({
+        requestId: request.requestId,
+        sessionId: "session-1",
+        answers: [["f"]],
+      }),
+    ).toEqual({ ok: true });
+    await expect(pending).resolves.toMatchObject({
+      content: [{ text: "Pick one：f" }],
+      details: { answers: [["f"]] },
+    });
+    await runtime.dispose();
+  });
+
   it("normalizes legacy chat onto the Plan core", async () => {
     const runtime = createRuntime({
       mode: "chat",

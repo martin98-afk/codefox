@@ -1,6 +1,6 @@
 # ADR 0351: An unsent New Task follows a project switch
 
-- Status: Accepted
+- Status: Superseded by ADR 0352
 - Date: 2026-12-17
 - Related: ADR 0113, ADR 0154, E2E-011d, E2E-011h, issue #2455
 

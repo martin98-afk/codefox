@@ -51,6 +51,41 @@ export function registerWorktreeIpc({
     return host().call("worktree.sessionContext", { sessionId });
   });
 
+  registrar.handle(IPC.invoke.worktreeBranches, async (input: unknown) => {
+    const sessionId = requiredText(input, "sessionId");
+    if (sessionId.length > 256) throw Object.assign(new Error("Invalid session ID"), { errorCode: ErrorCodes.INVALID_ARGUMENT });
+    if (sessionId.startsWith("remote:") || sessionId.startsWith("native-pi:")) return null;
+    return host().call("worktree.branches", { sessionId });
+  });
+
+  registrar.handle(IPC.invoke.worktreeSwitchBranch, async (input: unknown) => {
+    const sessionId = requiredText(input, "sessionId");
+    if (sessionId.length > 256) throw Object.assign(new Error("Invalid session ID"), { errorCode: ErrorCodes.INVALID_ARGUMENT });
+    if (sessionId.startsWith("remote:") || sessionId.startsWith("native-pi:")) {
+      throw Object.assign(new Error("branch switching is not available for this session"), {
+        errorCode: ErrorCodes.INVALID_ARGUMENT,
+      });
+    }
+    return host().call("worktree.switchBranch", {
+      sessionId,
+      branch: requiredText(input, "branch"),
+    });
+  });
+
+  registrar.handle(IPC.invoke.worktreeCreateBranch, async (input: unknown) => {
+    const sessionId = requiredText(input, "sessionId");
+    if (sessionId.length > 256) throw Object.assign(new Error("Invalid session ID"), { errorCode: ErrorCodes.INVALID_ARGUMENT });
+    if (sessionId.startsWith("remote:") || sessionId.startsWith("native-pi:")) {
+      throw Object.assign(new Error("branch creation is not available for this session"), {
+        errorCode: ErrorCodes.INVALID_ARGUMENT,
+      });
+    }
+    return host().call("worktree.createBranch", {
+      sessionId,
+      branch: requiredText(input, "branch"),
+    });
+  });
+
   registrar.handle(IPC.invoke.worktreeProbe, async (input: unknown) =>
     host().call("worktree.probe", { projectPath: requiredText(input, "projectPath") }),
   );

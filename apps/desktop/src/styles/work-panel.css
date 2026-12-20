@@ -547,7 +547,7 @@
   gap: 10px;
   padding: 0 12px 0 14px;
   border: 1px solid var(--ds-border-default);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--ds-work-panel-card);
   box-shadow: var(--ds-work-panel-card-shadow);
   transition:
@@ -585,10 +585,10 @@
   flex: 0 0 auto;
   padding: 1px 5px;
   border: 1px solid var(--ds-border-default);
-  border-radius: 4px;
+  border-radius: var(--radius-3xs);
   color: var(--ds-text-muted);
   font-size: var(--text-2xs);
-  line-height: 1.4;
+  line-height: var(--leading-normal);
 }
 
 .wp-start-pop {
@@ -599,7 +599,7 @@
   z-index: 60;
   padding: 5px;
   border: 1px solid var(--ds-border-default);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--ds-bg-elevated-opaque);
   box-shadow: var(--ds-shadow-dialog);
 }
@@ -618,7 +618,7 @@
   gap: 8px;
   padding: 6px 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-2xs);
   background: transparent;
   color: var(--ds-text-primary);
   font-family: inherit;
@@ -664,8 +664,8 @@
 .wp-start-sec-title {
   color: var(--ds-text-primary);
   font-size: var(--text-sm-plus);
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-wide);
 }
 
 .wp-start-ghost-btn {
@@ -675,7 +675,7 @@
   gap: 5px;
   padding: 3px 7px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-2xs);
   background: transparent;
   color: var(--ds-text-muted);
   font-family: inherit;
@@ -704,7 +704,7 @@
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--ds-border-default);
-  border-radius: 14px;
+  border-radius: var(--radius-md-plus);
   background: var(--ds-work-panel-card);
   box-shadow: var(--ds-work-panel-card-shadow);
   color: var(--ds-text-primary);
@@ -737,7 +737,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: var(--ds-tile);
   color: var(--ds-text-primary);
 }
@@ -747,7 +747,7 @@
   overflow: hidden;
   color: var(--ds-text-primary);
   font-size: var(--text-md-plus);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -755,8 +755,8 @@
 .wp-start-first-char {
   color: var(--ds-text-primary);
   font-size: var(--text-xs);
-  font-weight: 600;
-  line-height: 1;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-none);
 }
 
 .wp-start-empty {
@@ -796,19 +796,19 @@
 .wp-start-mgr-title {
   color: var(--ds-text-primary);
   font-size: var(--text-sm-plus);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .wp-start-done-btn {
   appearance: none;
   padding: 4px 10px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-2xs);
   background: var(--ds-bg-active);
   color: var(--ds-text-primary);
   font-family: inherit;
   font-size: var(--text-xs);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -843,7 +843,7 @@
   gap: 8px;
   padding: 7px 8px;
   border: 1px solid var(--ds-border-default);
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: var(--ds-work-panel-card);
   color: var(--ds-text-primary);
   font-family: inherit;
@@ -883,7 +883,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: var(--radius-2xs);
   background: var(--ds-tile);
   color: var(--ds-text-primary);
 }
@@ -905,7 +905,7 @@
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-2xs);
   background: transparent;
   color: var(--ds-text-muted);
   cursor: pointer;
@@ -919,7 +919,7 @@
 .wp-start-placeholder {
   flex: 0 0 auto;
   border: 1px dashed var(--ds-border-strong);
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
 }
 
 .wp-start-mgr-foot {
@@ -1394,7 +1394,7 @@
   gap: 6px;
   padding: 0 8px;
   border: 1px solid var(--ds-border-default);
-  border-radius: 5px;
+  border-radius: var(--radius-3xs);
   background: transparent;
   color: var(--ds-text-primary);
   font-family: inherit;
@@ -1421,7 +1421,7 @@
   gap: 2px;
   padding: 4px;
   border: 1px solid var(--ds-border-default);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: var(--ds-bg-elevated-opaque);
   box-shadow: var(--ds-shadow-dialog);
 }
@@ -1433,7 +1433,7 @@
   gap: 6px;
   padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-2xs);
   background: transparent;
   color: var(--ds-text-primary);
   font-family: inherit;
@@ -1505,7 +1505,7 @@
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-3xs);
   background: transparent;
   color: var(--ds-text-muted);
   cursor: pointer;
@@ -1565,7 +1565,7 @@
 }
 
 .terminal-xterm .xterm-viewport::-webkit-scrollbar-thumb {
-  border-radius: 4px;
+  border-radius: var(--radius-3xs);
   background: color-mix(in oklab, var(--ds-text-primary) 22%, transparent);
 }
 

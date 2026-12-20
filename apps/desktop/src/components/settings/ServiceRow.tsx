@@ -167,16 +167,15 @@ export function ServiceRow({
       </div>
 
       <div className="model-provider-row-actions">
-        {/* A plugin refreshes its row from its manifest on every load, so the
-            switch is not the user's to flip; an account has none at all. */}
-        {kind !== "account" ? (
-          <SettingsToggle
-            checked={provider.enabled}
-            label={t("settings.enabledToggle")}
-            disabled={busy || kind === "plugin"}
-            onChange={onToggleEnabled}
-          />
-        ) : null}
+        {/* A plugin refreshes its API-key row from its manifest on every load,
+            so that switch is not the user's to flip; an account owns its
+            enabled switch like any other service. */}
+        <SettingsToggle
+          checked={provider.enabled}
+          label={t("settings.enabledToggle")}
+          disabled={busy || kind === "plugin"}
+          onChange={onToggleEnabled}
+        />
         <CapabilityRowMenu
           label={t("settings.serviceRowActions", { name: title.label })}
           items={menuItems}

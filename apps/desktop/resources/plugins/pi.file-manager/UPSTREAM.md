@@ -67,10 +67,10 @@ sidebar docking, and upstream GFM Markdown changes add no permissions.
 | `git-batch.js` | 2229 | `6fa41b09313a2e7c2140ad6c2dabfc356b5ba8a6392069a410fbb9268e5f4107` |
 | `git-history.js` | 13044 | `cbd9973c43861b29a86ee9e8f41f3459bcf39c9fb3320cc18a632685cb617c54` |
 | `git-sync.js` | 22038 | `7d77d52cd75c52c6b5820c01227dd86e4b77c481eaa85988f359aeb91b7fb256` |
-| `main.js` | 163368 | `3f5d03c1cf1d9d54c15ef99a6254ec58ce929e3e8ce472245626f6f7a02af122` |
+| `main.js` | 163362 | `2efa431338eba9a54ae60949dd303a1aed72df2e69fed85eb363dc39539fa57c` |
 | `manifest.json` | 5363 | `bff6c0a8d441a1ea6505a2e96e2c05158cb4d8f46206ff032eb57740056dfe62` |
 | `package.json` | 25 | `8005a3491db7d92f36ac66369861589f9c47123d3a7c71e643fc2c06168cd45a` |
 | `remote-workspace.js` | 4150 | `aa8526fcf30220f58f21b278fc2736de9a1d2abedab9d320462a936add77b79c` |
-| `views/assets/index.js` | 6874491 | `5afae1c19ea6f61aaf91c9102b058c5139727f15ecf30a7f5f8c569ae2780f22` |
+| `views/assets/index.js` | 6874482 | `10a7d22cbf6763e2b06b1d1ed735b5c01d288d5fee61da72ce8d6969dce9437f` |
 | `views/assets/pdfjs-LICENSES.txt` | 61789 | `a8b04e2e9022721482079ee5c85b9f05ae129e6a2cfd59ea67f2629a3fc23640` |
 | `views/index.html` | 345 | `771fd3d8afdea7fca75ed1f1918c1ce93ad1c87babdb321cfb85e910465cd2c1` |

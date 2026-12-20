@@ -642,6 +642,14 @@ async function handleInit(message) {
     error.code = "PLUGIN_INVALID";
     throw error;
   }
+  const balanceContribs = Array.isArray(manifest?.contributes?.providerBalance)
+    ? manifest.contributes.providerBalance
+    : [];
+  if (balanceContribs.length > 0 && typeof pluginModule?.onProviderBalance !== "function") {
+    const error = new Error("Provider balance fetchers require an onProviderBalance hook");
+    error.code = "PLUGIN_INVALID";
+    throw error;
+  }
   if (pluginModule?.onLoad) await pluginModule.onLoad();
   return { pluginId };
 }
@@ -759,6 +767,26 @@ async function handleParentCall(method, payload, invocationId, callId) {
       }
       if (typeof callId !== "string" || !callId || parentCallControllers.has(callId)) {
         const error = new Error("provider usage requires a unique parent call ID");
+        error.code = "INVALID_ARGUMENT";
+        throw error;
+      }
+      const controller = new AbortController();
+      parentCallControllers.set(callId, controller);
+      try {
+        return await handle(payload ?? {}, { signal: controller.signal });
+      } finally {
+        parentCallControllers.delete(callId);
+      }
+    }
+    case "provider.balance": {
+      const handle = pluginModule?.onProviderBalance;
+      if (typeof handle !== "function") {
+        const error = new Error("plugin does not expose provider balance operations");
+        error.code = "UNSUPPORTED";
+        throw error;
+      }
+      if (typeof callId !== "string" || !callId || parentCallControllers.has(callId)) {
+        const error = new Error("provider balance requires a unique parent call ID");
         error.code = "INVALID_ARGUMENT";
         throw error;
       }

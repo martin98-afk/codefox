@@ -1,6 +1,6 @@
 # ADR 0154: Reveal the New Task empty destination before host IO
 
-- Status: Accepted
+- Status: Superseded by ADR 0352
 - Date: 2026-09-05
 - Related: D252, D305, ADR 0113, ADR 0137, E2E-011a, E2E-011d, E2E-011g
 

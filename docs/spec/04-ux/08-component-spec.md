@@ -691,15 +691,16 @@ visually distinct from list content.
   respect reduced motion.
 - Right-click the `Projects` heading or empty project-list chrome: open a
   single-item create menu that runs the same Create project dialog action
-- Click project `+`: activate that project, then select its most recent empty
-  session or create a durable empty session bound to its exact path
+- Click project `+`: activate that project, then open the unpersisted New Task
+  draft bound to its exact path
 - Click the `Sessions` heading message-plus action: clear the workspace, then
-  select the most recent empty temporary session or create a durable empty one
+  open the unpersisted temporary New Task draft
 - Sessions and Projects heading actions reveal together when their toolbar is
   hovered or keyboard-focused; the controls remain keyboard-reachable while
   visually hidden at rest
 - Right-click the `Sessions` heading or empty standalone-list chrome: open a
-  single-item create menu that applies the same temporary-group reuse rule
+  single-item create menu that applies the same temporary unpersisted draft
+  rule
 - Project overflow: open folder, rename, pin/unpin, archive/restore, close
   retained tab. Project activation remains on the directory row rather than
   in its overflow menu. Rename edits the local display name only; open folder
@@ -3635,7 +3636,7 @@ reasoning-level control.
 |---|---|---|
 | Idle (no model) | textarea active, send button disabled + tooltip "Configure a model first" | Agent link remains available in model menu |
 | Idle (ready) | textarea active; Send requires draft content | Send active when content exists |
-| Home/new-session initialization | textarea and mode/model × reasoning/permission triggers remain available while the durable empty session is loading; the session row is already present and the first configuration selection applies to that session | Configure the session, then send |
+| Home/new-session draft | textarea and mode/model × reasoning/permission triggers remain available on the unpersisted home draft; no session row exists yet and the first prompt or pasted file materializes one with the retained configuration | Configure the draft, then send |
 | New session (reasoning model) | Combined model × reasoning chip shows the model and its binding default thinking level; an unmatched model starts at Off while keeping the manual ladder available | User may select any level enabled in the model binding, or any canonical level for an unmatched model |
 | New session / switch while another session is running | textarea active, send button enabled for the destination session's own run state | Send active, Stop hidden unless the destination session itself is running with an empty draft |
 | Running | draft and mode/permission remain editable for the next turn; Desktop model × reasoning saves immediately for the next normal request; the single submit slot shows Stop only with an empty draft | Send queues text or attachments; Stop when both are empty |
@@ -3795,12 +3796,14 @@ reasoning-level control.
   approval, the approval surface is removed rather than remaining as a terminal
   action card.
 - New Task reveals the empty home on the first frame, so the previous
-  conversation does not linger while the durable row is created. The home
-  composer may briefly have no `activeSessionId` during that create. Its idle
-  mode, model × reasoning, and permission triggers remain enabled; once
-  selected, the configuration applies directly to that session. A new task
-  appears in the sidebar from the `session.create` summary before it carries
-  input, and a running turn or pending approval still gates those controls.
+  conversation does not linger; it leaves the home composer as an unpersisted
+  draft with no `activeSessionId` and creates no durable row until the first
+  input. Its idle mode, model × reasoning, and permission triggers remain
+  enabled; the retained draft configuration applies when the first prompt or
+  pasted file materializes a session, and the new task only then appears in the
+  sidebar. Leaving the home draft for an existing session keeps it in the
+  `__home__` slot, so the next New Task restores it. A
+  running turn or pending approval still gates those controls.
 - While the home composer has no active session, its Thinking trigger resolves
   capabilities from the exact model selected in the model menu (using the
   cached catalog record), not from that provider's default model. Selecting a

@@ -18,6 +18,35 @@ use crate::state::AppState;
 /// carries the specific reason.
 const WORKTREE_RPC_CODE: i64 = 1025;
 
+/// The checkout a branch list or switch applies to: the session worktree for
+/// an isolated session, otherwise the session's local project checkout.
+async fn checkout_root(
+    state: &Arc<Mutex<AppState>>,
+    _git: &GitRunner,
+    session_id: &str,
+) -> Result<std::path::PathBuf, JsonRpcError> {
+    let st = state.lock().await;
+    let session = sessions::session_summary(&st.db, session_id)
+        .map_err(|e| rpc_err(1000, e.to_string(), "INTERNAL"))?
+        .ok_or_else(|| rpc_err(1007, "session not found", "SESSION_NOT_FOUND"))?;
+    let project = session.project_path.ok_or_else(|| {
+        to_rpc(WorktreeError::new(
+            "WORKTREE_NO_PROJECT",
+            "the session has no project checkout",
+        ))
+    })?;
+    if project.starts_with("remote-project:") || !Path::new(&project).is_absolute() {
+        return Err(to_rpc(WorktreeError::new(
+            REMOTE_UNSUPPORTED,
+            "branch switching is not available for remote projects",
+        )));
+    }
+    ensure_local_project(&st.db, &project)?;
+    Ok(lifecycle::tool_root(&st.db, session_id)
+        .map_err(to_rpc)?
+        .unwrap_or_else(|| project.into()))
+}
+
 pub(super) fn to_rpc(error: WorktreeError) -> JsonRpcError {
     let mut data = json!({ "errorCode": error.code });
     if !error.files.is_empty() {
@@ -115,6 +144,35 @@ pub(super) async fn handle(
             };
             use crate::session_worktrees::history;
             Ok(json!(history::read(&git, &root).await.map_err(to_rpc)?))
+        }
+        // Branch list and switch for the session's checkout: the project
+        // checkout of an ordinary session, or the session worktree for an
+        // isolated one.
+        "worktree.branches" => {
+            let session_id = str_param(&params, "sessionId")?;
+            let root = checkout_root(state, &git, session_id).await?;
+            let list = crate::session_worktrees::checkout::list(&git, &root)
+                .await
+                .map_err(to_rpc)?;
+            Ok(json!(list))
+        }
+        "worktree.switchBranch" => {
+            let session_id = str_param(&params, "sessionId")?;
+            let branch = str_param(&params, "branch")?;
+            let root = checkout_root(state, &git, session_id).await?;
+            let outcome = crate::session_worktrees::checkout::switch(&git, &root, branch)
+                .await
+                .map_err(to_rpc)?;
+            Ok(json!(outcome))
+        }
+        "worktree.createBranch" => {
+            let session_id = str_param(&params, "sessionId")?;
+            let branch = str_param(&params, "branch")?;
+            let root = checkout_root(state, &git, session_id).await?;
+            let outcome = crate::session_worktrees::checkout::create(&git, &root, branch)
+                .await
+                .map_err(to_rpc)?;
+            Ok(json!(outcome))
         }
         "worktree.preview" => {
             let session_id = str_param(&params, "sessionId")?;

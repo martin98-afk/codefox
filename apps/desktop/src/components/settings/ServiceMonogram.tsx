@@ -18,7 +18,7 @@ import siliconflowIcon from "../../assets/providers/siliconflow.png";
 import volcengineIcon from "../../assets/providers/volcengine.svg";
 import zhipuIcon from "../../assets/providers/zhipu.svg";
 
-function providerIcon(name: string): string | null {
+export function providerIcon(name: string): string | null {
   const n = name.toLowerCase();
   if (n.includes("codebuddy")) return codebuddyIcon;
   if (n.includes("deepseek")) return deepseekIcon;

@@ -22,7 +22,7 @@ builtin command contracts.
 
 | id | title | keywords | category | risk | behavior |
 |---|---|---|---|---|---|
-| `builtin.session.new` | New Task | new, chat, task | Session | low | reuse the selected eligible empty session in the target group, else its latest empty session, or create a durable empty session, then focus the composer |
+| `builtin.session.new` | New Task | new, chat, task | Session | low | open the unpersisted home draft in the target scope, then focus the composer |
 | `builtin.agent.compact` | Compact Conversation Context | compact, context, tokens | Session | low | create a model-context checkpoint for the idle active session |
 | `builtin.mode.agent` | Switch to Agent | mode, agent | Session | low | set the idle session mode to Agent |
 | `builtin.mode.ptc` | Switch to PTC | mode, ptc, codemode | Session | low | set the idle session mode to PTC |
@@ -36,16 +36,16 @@ builtin command contracts.
   palette results and are not renderer dispatch cases; plugin commands remain
   independently discoverable.
 - `New Task` starts in the temporary group, never the project the user happens
-  to be viewing (issue #2455). Within the target group it reuses the selected
-  eligible empty session, then that group's most recent empty session;
-  otherwise it reveals the empty home on the first frame and creates the
-  durable empty session. The selected empty slot also leads the Recent list
-  while it stays empty and composing, so a background append cannot displace
-  it (#2405). The action is idempotent within the temporary group.
-  Project-scoped actions — a project row's `+`, the empty-home project
+  to be viewing (issue #2455). It opens the empty home on the first frame as
+  an unpersisted renderer draft: no durable session is created or reused, and
+  the first prompt or pasted file materializes the session. It does not carry
+  the abandoned draft into a later New Task after the user has visited another
+  conversation; project switches during the same home draft keep the `__home__`
+  draft. Project-scoped actions — a project row's `+`, the empty-home project
   switcher, the project index, and worktree sessions — pass their target path
-  explicitly and stay in that project. An active remote session
-  keeps creating in its remote project.
+  explicitly and stay in that project. An active remote session keeps creating
+  in its remote project; explicit isolated worktree sessions still create
+  their durable worktree session immediately.
 - `Compact Conversation Context` is available while the active session is idle;
   an active turn or checkpoint remains busy according to the existing compaction
   contract.

@@ -108,6 +108,15 @@ async fn with_deadline<T>(
         .map_err(|_| WorktreeError::new("WORKTREE_GIT_TIMEOUT", "Git history read timed out"))?
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BranchList {
+    /// Local branch names, most recently committed first.
+    pub branches: Vec<String>,
+    pub current: Option<String>,
+}
+
+
 pub async fn read(git: &GitRunner, root: &Path) -> Result<Option<Context>, WorktreeError> {
     with_deadline(snapshot(git, root)).await
 }

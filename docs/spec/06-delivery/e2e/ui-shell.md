@@ -1371,15 +1371,15 @@ Status: Automated (unit / component / Electron E2E):
   with the plugin, the title changes only after the first turn completes and the
   plugin is authorized.
 
-## US-UI-11 Empty draft reuse
-- With an empty task B selected, let another session A in the same group
-  receive a background update so A's updated time is newer.
-- Expect B to stay the first row under Recent while it is empty and composing;
-  A and the other empty rows keep their ordinary updated-time order.
-- Click New task (or the project row's `+` for B's project). Expect the same
-  empty B to be reused rather than a second draft; after B's first message is
-  sent, New task creates a new durable empty slot. Empty drafts in another
-  scope are not reused.
+## US-UI-11 Unpersisted New Task draft
+- Click New task (or the project row's `+`). Expect the empty home as an
+  unpersisted draft with no new sidebar row and no durable empty session.
+- Type half a draft, open an existing conversation to chat, then click New task
+  again. Expect a blank draft, not the abandoned text.
+- Start a New Task, type text, and switch projects (sidebar row, empty-home
+  switcher, Temporary). Expect the draft text to survive and no session row to
+  be created or moved. Send; expect exactly one session materialized in the
+  project selected last.
 
 ## US-UI-12 Composer without workspace rail
 - On empty home, project home, and in a thread, expect no project / Local /

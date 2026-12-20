@@ -100,13 +100,21 @@ test("project new-session creation uses one store-owned navigation transaction",
   );
 });
 
-test("durable empty sessions render and title heuristics do not filter them", () => {
-  assert.doesNotMatch(
-    sidebarSource,
-    /candidates\.filter\(\(session\) => !isDefaultSessionTitle\(session\.title\)\)/,
+test("legacy untitled empty drafts are filtered from listable sessions", async () => {
+  const originSource = await readFile(
+    new URL("../src/lib/session-origin.ts", import.meta.url),
+    "utf8",
   );
-  assert.match(storeSource, /latestSessionInScope/);
-  assert.match(storeSource, /sessionIsReusableEmpty/);
+  const titleSource = await readFile(
+    new URL("../src/lib/session-title-utils.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(sidebarSource, /listableSessions\(sessions\)/);
+  assert.match(originSource, /isUntitledEmptyRow/);
+  assert.match(titleSource, /isUntitledEmptyRow/);
+  assert.match(titleSource, /messageCount === 0/);
+  assert.match(storeSource, /legacyEmptyIds/);
+  assert.doesNotMatch(storeSource, /latestSessionInScope/);
   assert.match(storeSource, /pendingNewSessionRequests/);
   assert.doesNotMatch(sidebarSource, /keptEmptyScopes/);
 });

@@ -104,6 +104,7 @@ export function AppShell() {
     requestedWorkPanelWidth,
   } = useAppShellRuntime();
   const pluginViewRef = useAppStore((s) => s.pluginViewRef);
+  const settingsOpen = useAppStore((s) => s.settingsOpen);
   const [toastAnchor, setToastAnchor] = useState<HTMLElement | null>(null);
   useCopyTex();
 
@@ -380,7 +381,7 @@ export function AppShell() {
           bare `!showSplash` test would leave the recovery surface without any
           window controls — the only ones a frameless Windows/Linux window has.
           The controls therefore follow the boot surface that is actually up. */}
-      {(ready && !showSplash) || startupPhase !== "starting" ? (
+      {!settingsOpen && ((ready && !showSplash) || startupPhase !== "starting") ? (
         <WindowControls />
       ) : null}
       <ProjectCreateDialog />

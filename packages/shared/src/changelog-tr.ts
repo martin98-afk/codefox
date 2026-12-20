@@ -2,6 +2,19 @@ import type { ChangelogEntry } from "./changelog.js";
 
 export const trEntries: ChangelogEntry[] = [
   {
+    version: "0.1.0",
+    date: "2026-12-20",
+    highlights: [
+      "CodeFox 0.1.0 ilk sürümdür: PI-Desktop'tan yeniden markalanan, yerel öncelikli AI kodlama ajanı masaüstü istemcisi; yeni karşılama sayfası ve karşılama eklenti kartlarıyla gelir.",
+      "Model seçici gerçek sağlayıcı simgeleri, model parametreleri alt sayfası ve satır içi OAuth sağlayıcı girişiyle yeniden kuruldu.",
+      "Sağlayıcı ayarları satır içi açılır ve API anahtarı görünürlüğünü destekler; plan kullanım halkaları üzerine gelince 5 saatlik, haftalık ve aylık ilerlemeyi gösterir.",
+      "Çalışma alanı başlangıç sayfası, terminal sekmeleri ve görsel açıklama çalışma alanı araçlarına eklenir.",
+      "Yerleşik eklentiler karşılama sayfasına ve ayarlara Token kullanımı ve sağlayıcı kullanımı panelleri ekler.",
+      "Ayarlar tam pencere sayfası olarak açılır; çalışma alanı ve tarayıcı açıklaması desteklenir.",
+      "Giriş kutusu oturumlar arası geçmiş girişini hatırlar ve taslakları oturumlar arasında önbelleğe alır.",
+    ],
+  },
+  {
     version: "0.25.1",
     date: "2026-12-20",
     highlights: [

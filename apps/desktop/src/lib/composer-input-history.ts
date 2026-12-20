@@ -36,9 +36,12 @@ function readReference(value: unknown): HistoryReference | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
   if (typeof row.path !== "string" || !row.path || typeof row.name !== "string") return null;
-  const kind = row.kind === "image" || row.kind === "file" || row.kind === "directory" || row.kind === "skill"
+  const kind = row.kind === "image" || row.kind === "file" || row.kind === "directory" || row.kind === "skill" || row.kind === "context"
     ? row.kind : undefined;
   const lineRange = parseFileLineRange(row.lineRange);
+  const context = row.context && typeof row.context === "object" && !Array.isArray(row.context)
+    ? row.context as { title?: unknown; text?: unknown }
+    : null;
   return {
     path: row.path,
     name: row.name,
@@ -48,6 +51,9 @@ function readReference(value: unknown): HistoryReference | null {
     ...(lineRange ? { lineRange } : {}),
     ...(typeof row.mimeType === "string" && row.mimeType ? { mimeType: row.mimeType } : {}),
     ...(typeof row.token === "string" && row.token ? { token: row.token } : {}),
+    ...(typeof context?.title === "string" && typeof context.text === "string"
+      ? { context: { title: context.title, text: context.text } }
+      : {}),
   };
 }
 

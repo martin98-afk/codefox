@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "pi.codebuddy",
+  "name": "CodeBuddy",
+  "version": "1.0.0",
+  "description": "Tencent CodeBuddy account sign-in (OAuth) and its model pool as a provider.",
+  "i18n": {
+    "en": {
+      "name": "CodeBuddy",
+      "description": "Signs in with a Tencent CodeBuddy account and adds its model pool as an OAuth provider.",
+      "safetyNotes": "Sends sign-in and model requests to copilot.tencent.com. No session content is read."
+    },
+    "zh-CN": {
+      "name": "CodeBuddy",
+      "description": "使用腾讯 CodeBuddy 账号登录，并以其模型池作为 OAuth 供应商。",
+      "safetyNotes": "会向 copilot.tencent.com 发送登录与模型请求，不读取任何会话内容。"
+    }
+  },
+  "author": "CodeFox",
+  "main": "main.js",
+  "permissions": [
+    "provider.register",
+    "provider.oauth",
+    "net.fetch"
+  ],
+  "enabledByDefault": true,
+  "net": {
+    "domains": [
+      "copilot.tencent.com"
+    ]
+  },
+  "contributes": {
+    "providers": [
+      {
+        "id": "codebuddy",
+        "name": "CodeBuddy",
+        "vendorKey": "codebuddy",
+        "baseUrl": "https://copilot.tencent.com/v2",
+        "apiStyle": "chat_completions",
+        "authKind": "oauth",
+        "oauth": {
+          "loginLabel": "Sign in with CodeBuddy",
+          "isSubscription": false
+        },
+        "models": [
+          {
+            "id": "glm-5.3-flash"
+          },
+          {
+            "id": "auto"
+          },
+          {
+            "id": "hy4-preview"
+          },
+          {
+            "id": "hy3"
+          },
+          {
+            "id": "hy3-x"
+          },
+          {
+            "id": "deepseek-v4.1-flash"
+          },
+          {
+            "id": "deepseek-v4-pro"
+          },
+          {
+            "id": "glm-5.3"
+          },
+          {
+            "id": "glm-5.2"
+          },
+          {
+            "id": "glm-5.1"
+          },
+          {
+            "id": "glm-5v-turbo"
+          },
+          {
+            "id": "kimi-k3-2"
+          },
+          {
+            "id": "kimi-k2.8-preview"
+          },
+          {
+            "id": "kimi-k2.7"
+          },
+          {
+            "id": "kimi-k2.6"
+          },
+          {
+            "id": "minimax-m3-pay"
+          }
+        ]
+      }
+    ]
+  },
+  "engines": {
+    "piDesktop": ">=0.8.0"
+  }
+}

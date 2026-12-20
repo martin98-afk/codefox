@@ -19,6 +19,7 @@ import { SegmentedControl, TooltipButton } from "./ui";
 import { UsageDetails } from "../features/chat/context-usage/UsageDetails";
 import {
   aggregateToolTokenUsage,
+  calculateCacheRate,
   composerContextUsage,
   calculateTokenRate,
   contextOccupancyTokens,
@@ -34,6 +35,30 @@ import { ContextCostKpis } from "../features/chat/context-usage/ContextCostKpis"
 
 const CONTEXT_RING_RADIUS = 9;
 const CONTEXT_RING_CIRCUMFERENCE = 2 * Math.PI * CONTEXT_RING_RADIUS;
+/** 24×24 viewBox; the ring renders at 17px and is squeezed to 22px in the composer. */
+const CONTEXT_RING_VIEWPORT = 24;
+/** Largest radius the water column may occupy: inside the ring stroke (9 - 2.5 / 2), minus a hair. */
+const CONTEXT_WATER_INNER_RADIUS = 7.4;
+/** Water column half-width; the level stops clear of the circular stroke. */
+const CONTEXT_WATER_HALF_WIDTH = 4.6;
+/** Approximate height of the hover card, used to decide above/below. */
+const CONTEXT_HOVER_HEIGHT = 104;
+
+/**
+ * Cache hit rate of the context request, or `undefined` when the provider
+ * reports no cache buckets. `calculateCacheRate` measures hits against the
+ * prompt tokens, which is the same ratio the usage popover prints.
+ */
+function contextCacheRate(usage: MessageUsage): number | undefined {
+  if (usage.cacheReadTokens === undefined && usage.cacheWriteTokens === undefined) {
+    return undefined;
+  }
+  return calculateCacheRate(
+    usage.inputTokens ?? 0,
+    usage.cacheReadTokens ?? 0,
+    usage.cacheWriteTokens ?? 0,
+  );
+}
 
 export function ContextUsageInspector({
   usage,
@@ -66,8 +91,15 @@ export function ContextUsageInspector({
       : undefined,
   );
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [hoverPosition, setHoverPosition] = useState<{
+    left: number;
+    top: number;
+    width: number;
+  } | null>(null);
   const [popoverPosition, setPopoverPosition] =
     useState<ContextInspectorPlacement | null>(null);
   const sessionId = useAppStore((state) => state.activeSessionId);
@@ -151,12 +183,24 @@ export function ContextUsageInspector({
     (total, row) => total + row.totalTokens,
     0,
   );
-  const level =
-    context.remainingPercent <= 10
-      ? "critical"
-      : context.remainingPercent <= 25
-        ? "warning"
-        : "comfortable";
+  // The ring keeps one accent color in every state: capacity pressure is a
+  // popover figure, not a reason to repaint the trigger. The water level in
+  // the center carries the cache hit rate instead.
+  const cacheRate = contextCacheRate(usage);
+  const waterRatio = cacheRate === undefined ? 0 : Math.min(1, Math.max(0, cacheRate / 100));
+  // The water level reads as a liquid column anchored to the bottom of the
+  // inner circle. Its half-width follows the chord of the circle at the top
+  // edge, so a low hit rate is a small puddle, a high one fills the ring, and
+  // the column never touches the circular stroke.
+  const waterFillHeight = CONTEXT_WATER_INNER_RADIUS * 2 * waterRatio;
+  const waterTop = CONTEXT_RING_VIEWPORT / 2 + CONTEXT_WATER_INNER_RADIUS - waterFillHeight;
+  const waterHeight = Math.max(0, waterFillHeight);
+  const waterHalfWidth = waterRatio <= 0
+    ? 0
+    : Math.min(
+        CONTEXT_WATER_HALF_WIDTH,
+        Math.sqrt(Math.max(0, CONTEXT_WATER_INNER_RADIUS ** 2 - (CONTEXT_WATER_INNER_RADIUS - waterFillHeight) ** 2)),
+      );
   // One accessible sentence serves both display modes: the localized `state`
   // phrase carries "remaining"/"used", so the key stays literal for the
   // tooltip contract while `percent`/`count` stay numeric.
@@ -303,6 +347,64 @@ export function ContextUsageInspector({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [closeInspector, open]);
+
+  // Hover card placement: fixed coordinates, above the trigger when it fits,
+  // clamped to the conversation pane so the work panel never covers it.
+  useLayoutEffect(() => {
+    if (open || !hovered) return;
+    const update = () => {
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const visible = rect.bottom > 0 && rect.top < window.innerHeight;
+      if (!visible) {
+        setHovered(false);
+        return;
+      }
+      const pane = anchor.closest(".main-pane")?.getBoundingClientRect();
+      const cardWidth = 248;
+      const leftBound = Math.max(0, pane?.left ?? 0) + 12;
+      const rightBound =
+        Math.min(window.innerWidth, pane?.right ?? window.innerWidth) - 12;
+      const width = Math.min(cardWidth, Math.max(0, rightBound - leftBound));
+      // A narrow pane can leave no horizontal room at all; the hover card is
+      // a convenience, so it stays hidden instead of spilling under the work
+      // panel.
+      if (width <= 0) {
+        setHoverPosition(null);
+        return;
+      }
+      const centred = rect.left + rect.width / 2 - width / 2;
+      const left = Math.min(
+        Math.max(leftBound, centred),
+        Math.max(leftBound, rightBound - width),
+      );
+      // The composer sits on the pane's bottom edge, so the card opens above
+      // the ring whenever the pane can hold it there.
+      const below = rect.top - 6 - CONTEXT_HOVER_HEIGHT;
+      const top = below >= 8 ? below : rect.bottom + 6;
+      setHoverPosition({ left, top, width });
+    };
+    const frame = window.requestAnimationFrame(update);
+    const pane = anchorRef.current?.closest(".main-pane");
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    if (pane) observer?.observe(pane);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [
+    context.usedTokens,
+    contextWindow,
+    hovered,
+    open,
+    turnTotal,
+  ]);
 
   const popover = open ? (
     <div
@@ -454,49 +556,171 @@ export function ContextUsageInspector({
   return (
     <div
       className="context-inspector"
-      data-level={level}
       data-open={open ? "true" : "false"}
     >
-      <TooltipButton
-        ref={triggerRef}
-        type="button"
-        className="context-inspector-trigger"
-        tooltip={t("chat.usageContextAria", ariaArguments)}
-        ariaLabel={t("chat.usageContextAria", ariaArguments)}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onClick={toggleInspector}
+      <span
+        ref={anchorRef}
+        className="context-inspector-anchor"
       >
-        <svg
-          className="context-inspector-ring"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
+        <TooltipButton
+          ref={triggerRef}
+          type="button"
+          className="context-inspector-trigger"
+          tooltip={t("chat.usageContextAria", ariaArguments)}
+          ariaLabel={t("chat.usageContextAria", ariaArguments)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          onClick={toggleInspector}
+          onPointerEnter={(event) => {
+            if (event.pointerType === "touch") return;
+            setHovered(true);
+          }}
+          onPointerLeave={() => setHovered(false)}
+          onPointerCancel={() => setHovered(false)}
         >
-          <circle
-            className="context-inspector-ring-track"
-            cx="12"
-            cy="12"
-            r={CONTEXT_RING_RADIUS}
-          />
-          <circle
-            className="context-inspector-ring-progress"
-            cx="12"
-            cy="12"
-            r={CONTEXT_RING_RADIUS}
-            strokeDasharray={CONTEXT_RING_CIRCUMFERENCE}
-            strokeDashoffset={
-              CONTEXT_RING_CIRCUMFERENCE * (1 - display.ratio)
-            }
-          />
-        </svg>
-        <span className="context-inspector-ring-value">
-          {display.percent}%
-        </span>
-      </TooltipButton>
+          <svg
+            className="context-inspector-ring"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            {waterRatio > 0 && waterHalfWidth > 0 ? (
+              <>
+                <rect
+                  className="context-inspector-ring-water"
+                  x={CONTEXT_RING_VIEWPORT / 2 - waterHalfWidth}
+                  y={waterTop}
+                  width={waterHalfWidth * 2}
+                  height={waterHeight}
+                  rx={Math.min(1.8, waterHalfWidth)}
+                />
+                <rect
+                  className="context-inspector-ring-waterline"
+                  x={CONTEXT_RING_VIEWPORT / 2 - waterHalfWidth + 0.4}
+                  y={waterTop}
+                  width={Math.max(0, waterHalfWidth * 2 - 0.8)}
+                  height="1.4"
+                  rx="0.7"
+                />
+              </>
+            ) : null}
+            <g className="context-inspector-ring-arcs">
+              <circle
+                className="context-inspector-ring-track"
+                cx="12"
+                cy="12"
+                r={CONTEXT_RING_RADIUS}
+              />
+              <circle
+                className="context-inspector-ring-progress"
+                cx="12"
+                cy="12"
+                r={CONTEXT_RING_RADIUS}
+                strokeDasharray={CONTEXT_RING_CIRCUMFERENCE}
+                strokeDashoffset={
+                  CONTEXT_RING_CIRCUMFERENCE * (1 - display.ratio)
+                }
+              />
+            </g>
+          </svg>
+          <span className="context-inspector-ring-value">
+            {display.percent}%
+          </span>
+        </TooltipButton>
+      </span>
+      {!open && hovered && hoverPosition && typeof document !== "undefined"
+        ? portalToBody(
+            <div
+              className="context-inspector-hover"
+              role="presentation"
+              style={{
+                top: `${hoverPosition.top}px`,
+                left: `${hoverPosition.left}px`,
+                width: `${hoverPosition.width}px`,
+              }}
+            >
+              <ContextUsageHoverCard
+                cacheRate={cacheRate}
+                usedPercent={context.usedPercent}
+                usedTokens={context.usedTokens}
+                remainingTokens={context.remainingTokens}
+                contextWindow={contextWindow}
+                contextWindowEstimated={contextWindowEstimated}
+                turnTotal={turnTotal}
+              />
+            </div>,
+          )
+        : null}
       {popover && typeof document !== "undefined"
         ? portalToBody(popover)
         : null}
+    </div>
+  );
+}
+
+/**
+ * Hover-only summary: the figures a reader wants before deciding to open the
+ * full inspector. Clicking the trigger remains the only way to reach the
+ * detailed panel, so the hover card carries no interactive controls.
+ */
+function ContextUsageHoverCard({
+  cacheRate,
+  usedPercent,
+  usedTokens,
+  remainingTokens,
+  contextWindow,
+  contextWindowEstimated,
+  turnTotal,
+}: {
+  cacheRate?: number;
+  usedPercent: number;
+  usedTokens: number;
+  remainingTokens: number;
+  contextWindow: number;
+  contextWindowEstimated?: boolean;
+  turnTotal: number;
+}) {
+  const { t, i18n } = useTranslation();
+  const percentFormatter = new Intl.NumberFormat(i18n.language, {
+    style: "percent",
+    maximumFractionDigits: cacheRate !== undefined && cacheRate % 1 !== 0 ? 1 : 0,
+  });
+  const cachePercent = cacheRate === undefined ? undefined : cacheRate / 100;
+  return (
+    <div className="context-inspector-hover-body">
+      <div className="context-inspector-hover-row">
+        <span>{t("chat.usageContextWindow")}</span>
+        <strong>
+          {t("chat.usageContextTokens", {
+            used: formatCompactTokenCount(usedTokens),
+            window: `${contextWindowEstimated ? "≈ " : ""}${formatCompactTokenCount(contextWindow)}`,
+          })}
+        </strong>
+      </div>
+      <div className="context-inspector-hover-row">
+        <span>{t("chat.usageContextHoverRemaining")}</span>
+        <strong>
+          {t("chat.usageContextHoverRemainingValue", {
+            percent: `${Math.max(0, 100 - usedPercent)}%`,
+            count: formatCompactTokenCount(remainingTokens),
+          })}
+        </strong>
+      </div>
+      <div className="context-inspector-hover-row">
+        <span>{t("chat.usageCacheRate")}</span>
+        <strong>
+          {cachePercent === undefined
+            ? t("chat.usageContextHoverNoCache")
+            : percentFormatter.format(cachePercent)}
+        </strong>
+      </div>
+      <div className="context-inspector-hover-row">
+        <span>{t("chat.usageTurnTotal")}</span>
+        <strong>{formatCompactTokenCount(turnTotal)}</strong>
+      </div>
+      <div className="context-inspector-hover-hint">
+        {t("chat.usageContextHoverHint")}
+      </div>
     </div>
   );
 }

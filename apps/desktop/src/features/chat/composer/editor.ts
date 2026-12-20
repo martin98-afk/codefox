@@ -3,7 +3,7 @@ import {
   fileReferenceLabel,
   formatFileInsert,
 } from "@pi-desktop/shared";
-import type { ComposerPluginPart } from "../../../lib/composer-smart-stop";
+import type { ComposerContextPart, ComposerPluginPart } from "../../../lib/composer-smart-stop";
 import { chatNodeKind, chatNodeMonogram, localFileLabel, type ChatNodeKind } from "../../../lib/chat-node-kind";
 import type { ComposerFileReference } from "./model";
 import { fileLineLabel, type FileLineRange } from "@pi-desktop/shared";
@@ -42,6 +42,7 @@ export function createFileReference(
     token?: string;
     lineRange?: FileLineRange;
     plugin?: ComposerPluginPart;
+    context?: ComposerContextPart;
   },
 ): ComposerFileReference {
   composerFileReferenceSequence += 1;
@@ -51,7 +52,7 @@ export function createFileReference(
     path,
     // Catalog and plugin labels are not filenames.
     name:
-      isPluginMark(metadata) || metadata?.kind === "session" || metadata?.kind === "agent" || metadata?.kind === "skill"
+      isPluginMark(metadata) || metadata?.kind === "session" || metadata?.kind === "agent" || metadata?.kind === "skill" || metadata?.kind === "context"
         ? (preferredName ?? "")
         : fileReferenceLabel(path, preferredName),
     kind: metadata?.kind ?? (isImageFilePath(path) ? "image" : "file"),
@@ -61,6 +62,7 @@ export function createFileReference(
     ...(metadata?.token ? { token: metadata.token } : {}),
     ...(metadata?.lineRange ? { lineRange: metadata.lineRange } : {}),
     ...(metadata?.plugin ? { plugin: metadata.plugin } : {}),
+    ...(metadata?.context ? { context: { ...metadata.context } } : {}),
   };
 }
 

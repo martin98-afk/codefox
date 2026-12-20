@@ -79,6 +79,7 @@ import {
   type PluginProviderOAuthEvent,
   type PluginProviderOAuthPrompt,
   type PluginProviderOAuthRequest,
+  type PluginProviderBalanceContrib,
   type PluginProviderContrib,
   type PluginProviderUsageContrib,
   type PluginProviderUsageRequest,
@@ -581,8 +582,8 @@ export type PluginHostServices = {
   suggestComposer?: (offer: ComposerSuggestionOffer) => Promise<ComposerSuggestionOutcome>;
   /** `pi.composer.clearSuggestion`: drop this plugin's own line. */
   clearComposerSuggestion?: (pluginId: string, sessionId?: string) => void;
-  /** Append plugin-generated text at the end of the active composer draft. */
-  insertComposerText?: (input: { sessionId?: string; text: string }) => void;
+  /** Attach plugin-generated context text to the active composer as a removable card. */
+  insertComposerText?: (input: { sessionId?: string; title?: string; text: string }) => void;
   getComposerSuggestionTarget?: (pluginId: string, input: unknown) => Promise<string | null>;
   suggestComposerCandidates?: (pluginId: string, input: unknown) => Promise<PluginComposerSuggestResult>;
   project?: {
@@ -775,9 +776,31 @@ export type PluginProviderUsageFetchResult = {
   usage: PluginProviderUsageWindows;
 };
 
-/** Matches a plugin's declared usage scope against a configured provider row. */
-export function providerUsageScopeMatches(
-  contribution: PluginProviderUsageContrib,
+export type PluginProviderBalanceQuery = {
+  providerId: string;
+  vendorKey?: string;
+  baseUrl?: string;
+  apiKey?: string;
+};
+
+export type PluginProviderBalanceValue =
+  | { balance: number; currency: string }
+  | { hide: true; tooltip?: string };
+
+export type PluginProviderBalanceFetchResult = {
+  pluginId: string;
+  contributionId: string;
+  balance: PluginProviderBalanceValue;
+};
+
+type ProviderScopeContribution = {
+  providerIds?: string[];
+  vendorKeys?: string[];
+  baseUrlPrefixes?: string[];
+};
+
+function providerScopeMatches(
+  contribution: ProviderScopeContribution,
   query: Pick<PluginProviderUsageQuery, "providerId" | "vendorKey" | "baseUrl">,
 ): boolean {
   const providerIds = contribution.providerIds ?? [];
@@ -794,6 +817,40 @@ export function providerUsageScopeMatches(
     if (!baseUrl || !prefixes.some((prefix) => baseUrl.startsWith(prefix))) return false;
   }
   return true;
+}
+
+/** Matches a plugin's declared usage scope against a configured provider row. */
+export function providerUsageScopeMatches(
+  contribution: PluginProviderUsageContrib,
+  query: Pick<PluginProviderUsageQuery, "providerId" | "vendorKey" | "baseUrl">,
+): boolean {
+  return providerScopeMatches(contribution, query);
+}
+
+/** Matches a plugin's declared balance scope against a configured provider row. */
+export function providerBalanceScopeMatches(
+  contribution: PluginProviderBalanceContrib,
+  query: Pick<PluginProviderBalanceQuery, "providerId" | "vendorKey" | "baseUrl">,
+): boolean {
+  return providerScopeMatches(contribution, query);
+}
+
+/** Keep only a finite balance or an explicit hide; anything else is no data. */
+export function normalizeProviderBalanceResult(value: unknown): PluginProviderBalanceValue | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (record.hide === true) {
+    const tooltip =
+      typeof record.tooltip === "string" && record.tooltip.trim()
+        ? record.tooltip.trim().slice(0, 256)
+        : undefined;
+    return tooltip ? { hide: true, tooltip } : { hide: true };
+  }
+  const balance =
+    typeof record.balance === "number" && Number.isFinite(record.balance) ? record.balance : null;
+  if (balance === null) return null;
+  const currency = typeof record.currency === "string" ? record.currency.trim().slice(0, 8) : "";
+  return { balance, currency };
 }
 
 function normalizeProviderUsageWindow(value: unknown): PluginProviderUsageWindow | null {
@@ -2204,6 +2261,82 @@ export class PluginRuntime {
     }
     return null;
   }
+
+  /**
+   * Query account balance from the first loaded balance plugin whose declared
+   * scope matches. Only a matched plugin receives the provider credential.
+   */
+  async queryProviderBalance(
+    query: PluginProviderBalanceQuery,
+    signal?: AbortSignal,
+  ): Promise<PluginProviderBalanceFetchResult | null> {
+    const candidates = [...this.loaded.values()]
+      .filter(
+        (loaded) =>
+          !loaded.disposing &&
+          Boolean(loaded.child) &&
+          loaded.permissions.has("provider.usage"),
+      )
+      .sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));
+    for (const loaded of candidates) {
+      const contributions = (loaded.manifest.contributes?.providerBalance ?? []) as PluginProviderBalanceContrib[];
+      const contribution = contributions.find((entry) => providerBalanceScopeMatches(entry, query));
+      if (!contribution) continue;
+      const request = {
+        contributionId: contribution.id,
+        provider: {
+          id: query.providerId,
+          ...(query.vendorKey ? { vendorKey: query.vendorKey } : {}),
+          ...(query.baseUrl ? { baseUrl: query.baseUrl } : {}),
+        },
+        apiKey: query.apiKey ?? "",
+      };
+      try {
+        const value = await this.sendToChild(
+          loaded,
+          { t: "call", method: "provider.balance", payload: request },
+          PLUGIN_PROVIDER_USAGE_TIMEOUT_MS,
+          signal,
+        );
+        if (this.loaded.get(loaded.manifest.id) !== loaded || loaded.disposing) {
+          throw apiError("PLUGIN_UNLOADED", "provider balance plugin runtime changed");
+        }
+        if (value === null || value === undefined) continue;
+        const balance = normalizeProviderBalanceResult(value);
+        if (!balance) {
+          throw apiError(
+            "INVALID_ARGUMENT",
+            "provider balance result must carry a finite balance or hide:true",
+          );
+        }
+        this.services.audit?.({
+          pluginId: loaded.manifest.id,
+          api: "provider.balance",
+          operation: "query",
+          providerId: query.providerId,
+          contributionId: contribution.id,
+          ok: true,
+          ts: Date.now(),
+        });
+        return { pluginId: loaded.manifest.id, contributionId: contribution.id, balance };
+      } catch (error) {
+        const code = (error as { code?: string } | null | undefined)?.code;
+        this.services.audit?.({
+          pluginId: loaded.manifest.id,
+          api: "provider.balance",
+          operation: "query",
+          providerId: query.providerId,
+          contributionId: contribution.id,
+          ok: false,
+          errorCode: code ?? "PLUGIN_BALANCE_FAILED",
+          ts: Date.now(),
+        });
+        if (signal?.aborted || code === "PLUGIN_UNLOADED") throw error;
+        return null;
+      }
+    }
+    return null;
+  }
   /**
    * Read a persisted declared variable without exposing the plugin's private
    * settings record. Host-rendered scenic destinations use this only after
@@ -2910,10 +3043,16 @@ export class PluginRuntime {
         }
         const sessionId = typeof payload?.sessionId === "string" && payload.sessionId.trim()
           ? payload.sessionId.trim().slice(0, 128) : undefined;
+        const title = typeof payload?.title === "string"
+          ? payload.title.trim().slice(0, 200) : "";
         if (!this.services.insertComposerText) {
           throw apiError("UNSUPPORTED", "host api not available: composer.insertText");
         }
-        this.services.insertComposerText({ ...(sessionId ? { sessionId } : {}), text });
+        this.services.insertComposerText({
+          ...(sessionId ? { sessionId } : {}),
+          ...(title ? { title } : {}),
+          text,
+        });
         return { ok: true };
       }
       default:

@@ -41,6 +41,7 @@ import { TaskDock } from "./TaskDock";
 import { ModeRunStatusBar } from "../features/modes/ModeRunStatusBar";
 import { useSessionModeRun } from "../features/modes/use-session-mode-run";
 import { usePlanBalanceUsage } from "../features/chat/composer/usePlanBalanceUsage";
+import { useProviderBalance } from "../features/chat/composer/useProviderBalance";
 import { GoalBar, useSessionGoal } from "../features/goals/GoalBar";
 import {
   COMPOSER_MAX_VISIBLE_ROWS,
@@ -223,6 +224,9 @@ export function Composer({
     commitEditorDom,
     readLiveDraft,
     insertNewlineInEditor,
+    contextReferences,
+    addContextReference,
+    removeContextReference,
     handleInput,
   } = draft;
   const inputHistory = useComposerInputHistory({
@@ -424,6 +428,7 @@ export function Composer({
   });
   const provider = providers.find(candidate => candidate.id === selectedModel.providerId);
   const planBalanceUsage = usePlanBalanceUsage(provider?.id);
+  const providerBalance = useProviderBalance(provider?.id);
   const modelId = selectedModel.modelId;
   const selectedModelCatalog = provider ? providerModels[provider.id] : undefined;
   const catalogThinkingProvider = thinkingProviderForModel(
@@ -582,9 +587,9 @@ export function Composer({
   // Plugin draft and attachment actions reach this composer while it takes input.
   usePluginComposerBridge({ ...draft, inputBlocked: inputBlocked || approvalPending, enabled: localToolsAllowed });
 
-  // Browser page annotations append their generated prompt to the active draft.
-  const externalInsertRef = useRef<(payload: { sessionId?: string; text: string }) => void>(() => {});
-  externalInsertRef.current = (payload) => {
+  // Browser page annotations attach a removable context card instead of raw draft text.
+  const externalContextRef = useRef<(payload: { sessionId?: string; title?: string; text: string }) => void>(() => {});
+  externalContextRef.current = (payload) => {
     if (!payload || typeof payload.text !== "string" || !payload.text.trim()) return;
     if (payload.sessionId) {
       if (!activeSessionId || payload.sessionId !== activeSessionId) return;
@@ -592,13 +597,9 @@ export function Composer({
       return;
     }
     if (inputBlocked) return;
-    const current = readLiveDraft();
-    const next = current.trim()
-      ? `${current.replace(/\s+$/, "")}\n\n${payload.text}`
-      : payload.text;
-    applyEditorDraft(next, fileReferencesRef.current, next.length, true);
+    if (addContextReference(payload.title ?? "", payload.text)) ref.current?.focus();
   };
-  useEffect(() => api.onComposerInsertText((payload) => externalInsertRef.current(payload)), []);
+  useEffect(() => api.onComposerInsertText((payload) => externalContextRef.current(payload)), []);
 
   // Keep the transcript's bottom reserve in sync with the composer's real
   // height (it grows with multi-line input) so the last message sits just
@@ -684,6 +685,8 @@ export function Composer({
           <ComposerInput
             imagePreview={draft.imagePreview}
             directoryReferences={activeFileReferences.filter((reference) => reference.kind === "directory")}
+            contextReferences={contextReferences}
+            onRemoveContext={removeContextReference}
             onRemoveDirectory={draft.removeDirectoryReference}
             onRemoveImage={draft.removeImage}
             inputRef={ref}
@@ -747,6 +750,7 @@ export function Composer({
             modelFastMode={sessionFastModeActive(provider, modelId, activeSession ?? draftConfiguration)}
             contextUsage={composerContextUsage ?? null}
             planBalanceUsage={planBalanceUsage}
+            providerBalance={providerBalance}
             value={value}
             modelReady={modelReady}
             revisingPlan={Boolean(revisionPlan)}

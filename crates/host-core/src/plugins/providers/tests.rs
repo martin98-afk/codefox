@@ -517,6 +517,70 @@ fn the_user_path_refuses_a_plugin_owned_row() {
     assert_eq!(row.name, "Demo");
 }
 
+fn plugin_test_binding(id: &str) -> providers::ModelBinding {
+    serde_json::from_value(json!({ "id": id })).unwrap()
+}
+
+#[test]
+fn the_user_owns_a_plugin_rows_switch_models_and_account_fields() {
+    let (_dir, db, secrets) = test_context();
+    let declared = declared_providers(&manifest());
+    sync_plugin_providers(&db, &secrets, "demo.provider", &declared, true).unwrap();
+    let id = "plugin:demo.provider:demo";
+
+    // The user may turn the row off, keep one model and set a label/headers.
+    let updated = providers::update_provider(
+        &db,
+        &secrets,
+        providers::ProviderUpdateInput {
+            id: id.into(),
+            name: None,
+            vendor_key: None,
+            provider_type: None,
+            protocol: None,
+            base_url: None,
+            auth_kind: None,
+            models: Some(vec![plugin_test_binding("demo-small")]),
+            default_model_id: None,
+            secret_value: None,
+            api_style: None,
+            oauth_account_label: Some("my-account".into()),
+            headers: Some(std::collections::BTreeMap::from([(
+                "X-Test".to_string(),
+                "1".to_string(),
+            )])),
+            supports_reasoning: None,
+            supported_thinking_levels: None,
+            context_window: None,
+            max_output_tokens: None,
+            temperature: None,
+            enabled: Some(false),
+        },
+    )
+    .unwrap()
+    .unwrap();
+    assert!(!updated.enabled);
+    assert_eq!(updated.models.len(), 1);
+    assert_eq!(updated.models[0].id, "demo-small");
+    assert_eq!(updated.oauth_account_label.as_deref(), Some("my-account"));
+    assert_eq!(
+        updated.headers.as_ref().and_then(|headers| headers.get("X-Test")).map(String::as_str),
+        Some("1")
+    );
+
+    // The next plugin load keeps the user's switch, label and headers; the
+    // declaration still owns the model list.
+    sync_plugin_providers(&db, &secrets, "demo.provider", &declared, true).unwrap();
+    let reloaded = providers::get_provider(&db, &secrets, id).unwrap().unwrap();
+    assert!(!reloaded.enabled);
+    assert_eq!(reloaded.models.len(), 2);
+    assert_eq!(reloaded.oauth_account_label.as_deref(), Some("my-account"));
+    assert_eq!(
+        reloaded.headers.as_ref().and_then(|headers| headers.get("X-Test")).map(String::as_str),
+        Some("1")
+    );
+}
+
 #[test]
 fn the_declaration_requires_the_permission() {
     let dir = tempfile::tempdir().unwrap();

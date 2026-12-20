@@ -102,7 +102,9 @@ test("the picker keeps its accessible trigger, rows and menu surface", () => {
   assert.match(listSource, /aria-checked=\{active\}/);
   assert.match(modelMenuSource, /event\.key === "Escape"/);
   assert.match(stylesSource, /\.composer-model-menu\s*\{[\s\S]*?position:\s*fixed;/);
-  assert.match(stylesSource, /\.composer-model-thinking-icon\s*\{[\s\S]*?display:\s*none;/);
+  assert.match(stylesSource, /\.composer-model-thinking-icon\s*\{[\s\S]*?display:\s*inline-flex;/);
+  assert.match(pickerSource, /providerIcon\(/);
+  assert.match(pickerSource, /composer-model-thinking-provider-icon/);
   assert.match(stylesSource, /@media \(prefers-reduced-motion: reduce\)/);
 });
 

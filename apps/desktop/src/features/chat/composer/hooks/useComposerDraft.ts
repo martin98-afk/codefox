@@ -91,6 +91,9 @@ export type ComposerDraftController = {
   commitEditorDom: () => void;
   insertNewlineInEditor: () => void;
   removeDirectoryReference: (id: string) => void;
+  contextReferences: ComposerFileReference[];
+  addContextReference: (title: string, text: string) => boolean;
+  removeContextReference: (id: string) => void;
   /** Set the draft; `focus` false leaves focus where it is (plugin writes). */
   applyEditorDraft: (
     nextText: string,
@@ -476,6 +479,14 @@ export function useComposerDraft({
 
   useLayoutEffect(() => {
     return () => {
+      if (draftKeyRef.current === HOME_DRAFT_KEY) {
+        // An unsent home draft survives leaving the empty home, so a later
+        // New Task restores it; only a session being materialized adopts it.
+        persistDraft(HOME_DRAFT_KEY);
+        const nextSessionId = useAppStore.getState().activeSessionId;
+        if (nextSessionId) flushScheduledHomeDraftAdopt(nextSessionId);
+        return;
+      }
       persistDraft(draftKeyRef.current);
     };
   }, []);
@@ -520,6 +531,7 @@ export function useComposerDraft({
     // Only workspace-relative file references belong to the previous project.
     const survives = (fileReference: ComposerFileReference) =>
       Boolean(fileReference.plugin) ||
+      fileReference.kind === "context" ||
       fileReference.kind === "session" ||
       fileReference.kind === "agent" ||
       fileReference.kind === "skill" ||
@@ -809,6 +821,28 @@ export function useComposerDraft({
     insertNewlineInEditor,
     removeDirectoryReference: (id) => setDraftFileReferences((current) =>
       current.filter((reference) => reference.id !== id || reference.kind !== "directory")),
+    contextReferences: activeFileReferences.filter((reference) => reference.kind === "context"),
+    addContextReference: (title, text) => {
+      const body = String(text ?? "").trim();
+      const cleanTitle = String(title ?? "").trim().slice(0, 200) || body.split("\n")[0]?.slice(0, 80) || "";
+      if (inputBlocked || !cleanTitle || !body) return false;
+      invalidateComposerTransforms();
+      const reference = createFileReference(
+        `context:${crypto.randomUUID()}`,
+        cleanTitle,
+        referenceSessionId,
+        { kind: "context", context: { title: cleanTitle, text: body } },
+      );
+      const next = [...fileReferencesRef.current, reference];
+      fileReferencesRef.current = next;
+      setDraftFileReferences(next);
+      return true;
+    },
+    removeContextReference: (id) => {
+      if (inputBlocked) return;
+      setDraftFileReferences((current) =>
+        current.filter((reference) => reference.id !== id || reference.kind !== "context"));
+    },
     applyEditorDraft,
     snapshotReferences,
     draftSnapshot,

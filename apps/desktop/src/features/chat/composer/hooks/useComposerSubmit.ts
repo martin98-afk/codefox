@@ -80,13 +80,21 @@ export function useComposerSubmit({
     // An image chip keeps its place in the prompt: main resolves the `@path` it
     // serializes to against the attachment it prepared, so the image block
     // arrives where the user put it instead of trailing the text.
-    const inlineContent = serializeInlineComposerFileReferences(rawText, activeFileReferences);
+    const rawInlineContent = serializeInlineComposerFileReferences(rawText, activeFileReferences);
     const serializedContent = serializeComposerFileReferences(rawText, activeFileReferences);
-    // A follow-up that was queued during the turn has already left the editor,
+    // DriFox attaches context cards as text blocks after the user's message.
+    const contextContent = activeFileReferences
+      .filter((reference) => reference.kind === "context" && reference.context?.text.trim())
+      .map((reference) => reference.context!.text);
+    const inlineContent = [rawInlineContent, ...contextContent]
+      .filter((part) => part.trim())
+      .join("\n\n");
+    const withContext = (content: string) =>
+      [content, ...contextContent].filter((part) => part.trim()).join("\n\n");
     // so the steer shortcut would otherwise find no draft and do nothing. With
     // the composer empty it sends the first waiting row now instead, which is
     // the same promotion its own Send now button performs.
-    if (!serializedContent) {
+    if (!serializedContent && contextContent.length === 0) {
       const waiting = steering && !sendBlocked ? nextSendableQueuedPrompt(queuedPrompts) : undefined;
       if (waiting) await sendQueuedNow(waiting.id);
       return;
@@ -146,10 +154,10 @@ export function useComposerSubmit({
                 ? ""
                 : visibleDraft.slice(visibleCommandEnd).trim();
             const accepted = await sendPrompt(
-              serializeInlineComposerFileReferences(
+              withContext(serializeInlineComposerFileReferences(
                 visibleCommandBody,
                 activeFileReferences,
-              ),
+              )),
               draft.draftSnapshot(visibleCommandBody),
               activeSessionId ?? undefined,
               captureAcceptedSession,

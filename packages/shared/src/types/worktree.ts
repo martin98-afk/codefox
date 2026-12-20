@@ -103,6 +103,14 @@ export type WorktreePendingWork = {
   uncommittedChanges: boolean;
 };
 
+/** `worktree.branches`: local branches of a session's checkout. */
+export type WorktreeBranchList = {
+  /** Local branch names, most recently committed first (max 200). */
+  branches: string[];
+  /** Current branch, or null on a detached HEAD. */
+  current: string | null;
+};
+
 export type WorktreeSetupLog = {
   setupStatus: WorktreeSetupStatus | null;
   log: string | null;

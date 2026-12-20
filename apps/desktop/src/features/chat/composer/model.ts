@@ -14,7 +14,7 @@ import {
   sessionThinkingMenuLevels,
 } from "@pi-desktop/shared";
 import { sameComposerModelId } from "../../../lib/composer-models.ts";
-import type { ComposerDraftFileReference, ComposerPluginPart } from "../../../lib/composer-smart-stop";
+import type { ComposerContextPart, ComposerDraftFileReference, ComposerPluginPart } from "../../../lib/composer-smart-stop";
 import { providerThinkingLevels } from "../../../lib/session-thinking.ts";
 
 export const COMPOSER_MIN_HEIGHT_PX = 28;
@@ -72,6 +72,7 @@ export type ComposerFileReference = {
   mimeType?: string;
   token?: string;
   plugin?: ComposerPluginPart;
+  context?: ComposerContextPart;
 };
 
 
