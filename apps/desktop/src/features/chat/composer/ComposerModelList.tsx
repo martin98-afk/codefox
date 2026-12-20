@@ -14,7 +14,7 @@ import {
   IconSparkles,
   IconX,
 } from "../../../components/icons";
-import { TooltipButton } from "../../../components/ui";
+import { Tooltip, TooltipButton } from "../../../components/ui";
 import {
   composerModelBadges,
   composerModelBinding,
@@ -53,7 +53,6 @@ function providerInitial(name: string): string {
 }
 
 function ModelRow({ t, provider, model, index, highlighted, active, selectModel }: ModelRowProps) {
-  const optionTitle = model.modelId;
   const alias = composerModelBinding(provider, model.modelId)?.alias?.trim();
   const optionDisplayName = composerModelDisplayName(provider, model.modelId);
   const badges = composerModelBadges(model, provider);
@@ -74,7 +73,6 @@ function ModelRow({ t, provider, model, index, highlighted, active, selectModel 
     <button
       type="button"
       data-model-index={index}
-      title={optionTitle}
       className={`composer-model-picker-row ${active ? "active" : ""} ${highlighted ? "kb-active" : ""}`}
       role="menuitemradio"
       aria-checked={active}
@@ -93,41 +91,63 @@ function ModelRow({ t, provider, model, index, highlighted, active, selectModel 
       <span className="composer-model-picker-price">{formatModelPrice(model.cost?.cacheRead)}</span>
       <span className="composer-model-picker-caps">
         {thinking ? (
-          <span
-            className="composer-model-picker-badge is-think"
-            role="img"
-            title={t("chat.thinkingCapability")}
-            aria-label={t("chat.thinkingCapability")}
+          <Tooltip
+            label={t("chat.thinkingCapability")}
+            className="composer-model-picker-tip"
+            focusable={false}
           >
-            <IconSparkles size={12} aria-hidden="true" />
-          </span>
+            <span
+              className="composer-model-picker-badge is-think"
+              role="img"
+              aria-label={t("chat.thinkingCapability")}
+            >
+              <IconSparkles size={12} aria-hidden="true" />
+            </span>
+          </Tooltip>
         ) : null}
         {effort ? (
-          <span
-            className="composer-model-picker-badge is-effort"
-            role="img"
-            title={t("chat.effortCapability")}
-            aria-label={t("chat.effortCapability")}
+          <Tooltip
+            label={t("chat.effortCapability")}
+            className="composer-model-picker-tip"
+            focusable={false}
           >
-            <IconActivity size={12} aria-hidden="true" />
-          </span>
+            <span
+              className="composer-model-picker-badge is-effort"
+              role="img"
+              aria-label={t("chat.effortCapability")}
+            >
+              <IconActivity size={12} aria-hidden="true" />
+            </span>
+          </Tooltip>
         ) : null}
         {vision ? (
-          <span
-            className="composer-model-picker-badge is-vision"
-            role="img"
-            title={t("chat.multimodalCapability")}
-            aria-label={t("chat.multimodalCapability")}
+          <Tooltip
+            label={t("chat.multimodalCapability")}
+            className="composer-model-picker-tip"
+            focusable={false}
           >
-            <IconImage size={12} aria-hidden="true" />
-          </span>
+            <span
+              className="composer-model-picker-badge is-vision"
+              role="img"
+              aria-label={t("chat.multimodalCapability")}
+            >
+              <IconImage size={12} aria-hidden="true" />
+            </span>
+          </Tooltip>
         ) : null}
       </span>
       <span className="composer-model-picker-tail">
         {info ? (
-          <span className="composer-model-picker-info" role="img" title={info} aria-label={info}>
-            <IconInfo size={13} aria-hidden="true" />
-          </span>
+          <Tooltip
+            label={info}
+            className="composer-model-picker-tip"
+            tooltipClassName="ui-tooltip-help"
+            focusable={false}
+          >
+            <span className="composer-model-picker-info" role="img" aria-label={info}>
+              <IconInfo size={13} aria-hidden="true" />
+            </span>
+          </Tooltip>
         ) : null}
       </span>
     </button>

@@ -370,6 +370,7 @@ export function Tooltip({
   delayMs = 300,
   hideDelayMs = 100,
   tooltipClassName,
+  focusable = true,
 }: {
   label: string;
   children: ReactNode;
@@ -379,6 +380,8 @@ export function Tooltip({
   delayMs?: number;
   hideDelayMs?: number;
   tooltipClassName?: string;
+  /** Inline hints inside an already-focusable row must not add another tab stop. */
+  focusable?: boolean;
 }) {
   const tooltip = useTooltip<HTMLSpanElement>(
     label,
@@ -392,11 +395,11 @@ export function Tooltip({
       <span
         ref={tooltip.anchorRef}
         className={className}
-        tabIndex={0}
+        tabIndex={focusable ? 0 : undefined}
         onPointerEnter={tooltip.onPointerEnter}
         onPointerLeave={tooltip.onPointerLeave}
-        onFocus={tooltip.onFocus}
-        onBlur={tooltip.onBlur}
+        onFocus={focusable ? tooltip.onFocus : undefined}
+        onBlur={focusable ? tooltip.onBlur : undefined}
       >
         {children}
       </span>

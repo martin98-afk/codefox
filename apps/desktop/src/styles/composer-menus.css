@@ -1293,6 +1293,12 @@
   color: var(--ds-text-muted);
 }
 
+.composer-model-picker-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .composer-model-picker-badge {
   display: inline-flex;
   align-items: center;

@@ -116,8 +116,13 @@ test("model groups use the account-aware display name", () => {
 test("Composer preserves aliases and marks capability icons", async () => {
   const chipSource = await readFile(new URL("../src/components/Composer.tsx", import.meta.url), "utf8");
   assert.match(chipSource, /composerModelDisplayName\(provider, modelId\)/);
-  assert.match(listSource, /const optionTitle = model\.modelId/);
-  assert.match(listSource, /title=\{optionTitle\}/);
+  assert.doesNotMatch(listSource, /const optionTitle = model\.modelId/);
+  assert.doesNotMatch(listSource, /title=\{optionTitle\}/);
+  assert.doesNotMatch(listSource, /title=\{info\}/);
+  assert.match(
+    listSource,
+    /<Tooltip\s+label=\{info\}[\s\S]*?tooltipClassName="ui-tooltip-help"[\s\S]*?focusable=\{false\}/,
+  );
   assert.match(listSource, /sameComposerModelId\(selectedModelId \?\? "", model\.modelId\)/);
   assert.match(listSource, /\?\.alias\?\.trim\(\)/);
   assert.match(listSource, /\{alias \|\| optionDisplayName\}/);
