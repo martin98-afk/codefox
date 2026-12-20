@@ -170,8 +170,8 @@ test("footer new opens the provider list, edit opens that provider editor, slide
     new URL("../src/components/settings/ModelConfigPage.tsx", import.meta.url),
     "utf8",
   );
-  // Footer plus requests the provider list; sliders switch to the in-picker params page.
-  assert.match(pickerSource, /onAddProvider=\{[\s\S]*?openModelSettingsWithRequest\(\{ kind: "list" \}\)/);
+  // Footer plus opens the Add Service flow; sliders switch to the in-picker params page.
+  assert.match(pickerSource, /onAddProvider=\{[\s\S]*?openModelSettingsWithRequest\(\{ kind: "add" \}\)/);
   assert.match(pickerSource, /onOpenModelParams=\{selectedEntry \? \(\) => setView\("params"\) : undefined\}/);
   assert.match(listSource, /onClick=\{onAddProvider\}/);
   assert.match(listSource, /onClick=\{onOpenModelParams\}/);
@@ -179,9 +179,12 @@ test("footer new opens the provider list, edit opens that provider editor, slide
   assert.match(listSource, /onClick=\{\(\) => onEditProvider\(group\.provider\)\}/);
   assert.match(pickerSource, /kind: "edit", providerId: provider\.id/);
   assert.match(requestSource, /export type ModelConfigRequestTarget/);
+  assert.match(requestSource, /\{ kind: "add" \}/);
   assert.match(requestSource, /\{ kind: "edit"; providerId: string \}/);
   assert.match(modelConfigSource, /useModelConfigRequest/);
   assert.match(modelConfigSource, /modelConfigRequest\.kind === "edit"/);
+  assert.match(modelConfigSource, /modelConfigRequest\.kind === "add"/);
+  assert.match(modelConfigSource, /if \(modelConfigRequest\.kind === "add"\) \{\s*setSetupFor\(""\);/);
   assert.match(modelConfigSource, /setSetupFor\(exists \? modelConfigRequest\.providerId : null\)/);
   assert.match(modelConfigSource, /useModelConfigRequest\.getState\(\)\.clear\(\)/);
   // Parameters page reuses the provider model configuration fields and auto-saves.

@@ -256,8 +256,9 @@ test("a completed login stores the credential and configures the row", async () 
   const { loginId } = await oauth.start("anthropic");
 
   const authUrl = await waitFor(events, "authUrl");
-  assert.deepEqual(opened, ["https://claude.ai/oauth/authorize"]);
-  assert.equal(authUrl.opened, true);
+  assert.deepEqual(opened, [], "OAuth login must not open a browser on its own");
+  assert.equal(authUrl.opened, false);
+  assert.equal(authUrl.url, "https://claude.ai/oauth/authorize");
 
   const prompt = await waitFor(events, "prompt");
   assert.equal(prompt.request.type, "manual_code");
@@ -548,7 +549,8 @@ test("the pi-ai 1.0 Anthropic copy-code flow uses the select and manual-code bri
     assert.equal(oauth.respond({ loginId, promptId: selection.request.promptId, value: "copy_code" }), true);
 
     const authUrl = await waitFor(events, "authUrl");
-    assert.deepEqual(opened, [authUrl.url]);
+    assert.deepEqual(opened, [], "OAuth login must not open a browser on its own");
+    assert.equal(authUrl.opened, false);
     const redirect = new URL(authUrl.url).searchParams.get("redirect_uri");
     assert.equal(redirect, "https://platform.claude.com/oauth/code/callback");
 
@@ -641,10 +643,11 @@ test("a failing login reports the reason and leaves no row behind", async () => 
   assert.equal(host.providers.size, 0);
 });
 
-test("a browser that will not open falls back to a copyable link", async () => {
-  const { events, oauth } = harness({ browserFails: true });
+test("the auth URL is always handed to the renderer without opening a browser", async () => {
+  const { events, opened, oauth } = harness({ browserFails: true });
   await oauth.start("anthropic");
   const authUrl = await waitFor(events, "authUrl");
+  assert.deepEqual(opened, []);
   assert.equal(authUrl.opened, false);
   assert.equal(authUrl.url, "https://claude.ai/oauth/authorize");
 });

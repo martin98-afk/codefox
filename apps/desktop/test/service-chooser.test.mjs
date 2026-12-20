@@ -26,7 +26,7 @@ const rule = (selector) => {
 
 test("a new service starts on a searchable chooser, not a closed menu (D625)", () => {
   assert.match(setupSource, /<ServiceChooser/);
-  assert.match(setupSource, /const chooserOpen = choosing \|\| !service/);
+  assert.match(setupSource, /const chooserOpen = choosing \|\| \(!service && !vendor\)/);
   assert.match(setupSource, /chooserOpen \? chooserView : pluginCatalogSetup/);
   assert.doesNotMatch(setupSource, /<ServicePicker/);
   assert.doesNotMatch(setupSource, /<optgroup/);
@@ -66,7 +66,12 @@ test("subscriptions and API services share the chooser, custom endpoint first", 
   assert.match(chooserSource, /vendors\.map/);
   // Editing only changes the API service; subscriptions are not offered.
   assert.match(setupSource, /vendors=\{editing \? null : vendors\}/);
-  assert.match(setupSource, /onPickSubscription=\{editing \? undefined : onPickSubscription\}/);
+  assert.match(setupSource, /onPickSubscription=\{editing \? undefined : pickVendor\}/);
+  // Selecting an OAuth vendor enters the same provider form instead of starting a login dialog.
+  assert.match(setupSource, /const pickVendor = \(next: OAuthVendor\) =>/);
+  assert.match(setupSource, /const pickVendor[\s\S]*?setVendor\(next\);[\s\S]*?setService\(""\);/);
+  assert.match(setupSource, /<OAuthLoginDialog\s+inline/);
+  assert.match(setupSource, /t\("settings\.vendorSignIn"\)/);
   assert.doesNotMatch(chooserSource, /presetGroupInternational|presetGroupChina/);
   assert.doesNotMatch(chooserSource, /NAMED_PRESET_GROUPS/);
   assert.doesNotMatch(catalogSource, /NAMED_PRESET_GROUPS/);

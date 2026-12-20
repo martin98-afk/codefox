@@ -295,9 +295,6 @@ const vendorOAuth = new VendorOAuth({
     return currentHost.call<T>(method, params);
   },
   emit: (event) => sendToRenderer(IPC.event.providersOauth, event),
-  openExternal: async (url) => {
-    await safeOpenExternal(url);
-  },
   getPluginOAuthBridge: () => pluginServices.plugins,
   log: (level, message, data) => logger.app("provider", level, message, { data }),
   onAccountModels: (id, models) => modelsDevCatalog.setAccountModels(id, models),

@@ -210,7 +210,7 @@ export function ComposerModelPicker({
               toggleProviderGroup={toggleProviderGroup}
               onAddProvider={
                 onOpenModelSettings
-                  ? () => openModelSettingsWithRequest({ kind: "list" })
+                  ? () => openModelSettingsWithRequest({ kind: "add" })
                   : undefined
               }
               onOpenModelParams={selectedEntry ? () => setView("params") : undefined}

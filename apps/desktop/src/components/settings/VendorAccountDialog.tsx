@@ -37,12 +37,15 @@ export function VendorAccountDialog({
   onClose,
   onSave,
   saving,
+  inline = false,
 }: {
   provider: ProviderPublic;
   initialName: string;
   onClose: () => void;
   onSave: (form: VendorAccountForm) => void;
   saving: boolean;
+  /** Render inside the provider panel instead of a modal overlay. */
+  inline?: boolean;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(initialName);
@@ -102,6 +105,94 @@ export function VendorAccountDialog({
     });
   };
 
+  const content = (
+    <>
+      <div className="vendor-account-head">
+        <h3 id="vendor-account-title" className="vendor-account-title">
+          {t("settings.editVendorAccount")}
+        </h3>
+        <Button variant="ghost" size="sm" onClick={() => setAdvancedOpen(true)}>
+          {t("settings.advancedSettings")}
+        </Button>
+      </div>
+
+      <div className="vendor-account-body">
+        <Field label={t("settings.name")}>
+          <Input
+            value={name}
+            autoFocus
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
+
+        <ModelSelectionPanes
+          discovery={discovery}
+          selection={selection}
+          listTitle={t("settings.accountModels")}
+          busy={saving}
+          onReload={discovery.reload}
+          lookupContext={{
+            baseUrl: provider.baseUrl,
+            vendorKey: provider.vendorKey,
+            providerId: provider.id,
+          }}
+          apiStyle={provider.apiStyle ?? ""}
+        />
+      </div>
+
+      <div className="vendor-account-actions">
+        <Button variant="ghost" disabled={saving} onClick={onClose}>
+          {t("settings.cancel")}
+        </Button>
+        <Button variant="primary" disabled={!canSave} onClick={submit}>
+          {t("settings.save")}
+        </Button>
+      </div>
+    </>
+  );
+
+  const advancedOverlay = advancedOpen ? (
+    <OverlayBackdrop
+      className="overlay provider-advanced-overlay"
+      role="presentation"
+      onClick={(event) => {
+        event.stopPropagation();
+        if (event.target === event.currentTarget) setAdvancedOpen(false);
+      }}
+    >
+      <div
+        className="dialog provider-advanced-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="vendor-advanced-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="provider-advanced-head">
+          <h4 id="vendor-advanced-title" className="provider-advanced-title">
+            {t("settings.advancedSettings")}
+          </h4>
+          <Button variant="ghost" size="sm" onClick={() => setAdvancedOpen(false)}>
+            {t("settings.close")}
+          </Button>
+        </div>
+        <div className="provider-advanced-body">
+          <div className="provider-setup-advanced">
+            <ProviderHeadersEditor pairs={headerPairs} onChange={setHeaderPairs} />
+          </div>
+        </div>
+      </div>
+    </OverlayBackdrop>
+  ) : null;
+
+  if (inline) {
+    return (
+      <div className="provider-setup-inline vendor-account-inline">
+        {content}
+        {advancedOverlay}
+      </div>
+    );
+  }
+
   return portalOverlay(
     <OverlayBackdrop
       className="overlay vendor-account-overlay"
@@ -118,81 +209,9 @@ export function VendorAccountDialog({
         aria-labelledby="vendor-account-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="vendor-account-head">
-          <h3 id="vendor-account-title" className="vendor-account-title">
-            {t("settings.editVendorAccount")}
-          </h3>
-          <Button variant="ghost" size="sm" onClick={() => setAdvancedOpen(true)}>
-            {t("settings.advancedSettings")}
-          </Button>
-        </div>
-
-        <div className="vendor-account-body">
-          <Field label={t("settings.name")}>
-            <Input
-              value={name}
-              autoFocus
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
-
-          <ModelSelectionPanes
-            discovery={discovery}
-            selection={selection}
-            listTitle={t("settings.accountModels")}
-            busy={saving}
-            onReload={discovery.reload}
-            lookupContext={{
-              baseUrl: provider.baseUrl,
-              vendorKey: provider.vendorKey,
-              providerId: provider.id,
-            }}
-            apiStyle={provider.apiStyle ?? ""}
-          />
-        </div>
-
-        <div className="vendor-account-actions">
-          <Button variant="ghost" disabled={saving} onClick={onClose}>
-            {t("settings.cancel")}
-          </Button>
-          <Button variant="primary" disabled={!canSave} onClick={submit}>
-            {t("settings.save")}
-          </Button>
-        </div>
+        {content}
       </div>
-
-      {advancedOpen ? (
-        <OverlayBackdrop
-          className="overlay provider-advanced-overlay"
-          role="presentation"
-          onClick={(event) => {
-            event.stopPropagation();
-            if (event.target === event.currentTarget) setAdvancedOpen(false);
-          }}
-        >
-          <div
-            className="dialog provider-advanced-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="vendor-advanced-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="provider-advanced-head">
-              <h4 id="vendor-advanced-title" className="provider-advanced-title">
-                {t("settings.advancedSettings")}
-              </h4>
-              <Button variant="ghost" size="sm" onClick={() => setAdvancedOpen(false)}>
-                {t("settings.close")}
-              </Button>
-            </div>
-            <div className="provider-advanced-body">
-              <div className="provider-setup-advanced">
-                <ProviderHeadersEditor pairs={headerPairs} onChange={setHeaderPairs} />
-              </div>
-            </div>
-          </div>
-        </OverlayBackdrop>
-      ) : null}
-    </OverlayBackdrop>
+      {advancedOverlay}
+    </OverlayBackdrop>,
   );
 }

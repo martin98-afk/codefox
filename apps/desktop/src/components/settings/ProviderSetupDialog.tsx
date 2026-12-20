@@ -31,6 +31,9 @@ import { ProviderConnectionFields } from "./ProviderConnectionFields";
 import { useProbeFeedback } from "./useProbeFeedback";
 import { ServiceChooser } from "./ServiceChooser";
 import { PluginProviderKeySetupForm } from "./PluginProviderKeySetupForm";
+import { ServiceMonogram } from "./ServiceMonogram";
+import { OAuthLoginDialog } from "./OAuthLoginDialog";
+import type { ActiveLogin } from "./useVendorAccounts";
 import {
   CUSTOM_SERVICE,
   JEV_SERVICE,
@@ -93,8 +96,14 @@ export type ProviderSetupDialogProps = {
   onSaved: (provider: ProviderPublic, models: ModelBinding[], imageModelIds?: string[]) => void | Promise<void>;
   /** Vendors a new row can sign in to instead of pasting a key. */
   vendors?: OAuthVendor[] | null;
-  /** Leaves this dialog for the vendor's browser sign-in. */
-  onPickSubscription?: (vendor: OAuthVendor) => void;
+  /** Active OAuth attempt owned by the page; the vendor form renders it inline. */
+  activeLogin?: ActiveLogin | null;
+  /** Starts the selected vendor's OAuth login from the inline 登录 button. */
+  onStartVendorLogin?: (vendor: OAuthVendor) => void;
+  /** The inline OAuth attempt finished; the page refreshes accounts and returns to the list. */
+  onVendorLoginDone?: (accountLabel?: string, providerId?: string) => void;
+  /** The inline OAuth attempt was cancelled or ended without a login. */
+  onVendorLoginClose?: () => void;
   /** Opens straight on this service; Jev has no preset tile to land on. */
   initialService?: string | null;
   /** Jev was configured from inside this dialog. */
@@ -115,7 +124,10 @@ export function ProviderSetupDialog({
   onSaved,
   imageModelIds,
   vendors,
-  onPickSubscription,
+  activeLogin = null,
+  onStartVendorLogin,
+  onVendorLoginDone,
+  onVendorLoginClose,
   initialService,
   onJevConfigured,
   onPickPluginProvider,
@@ -149,7 +161,8 @@ export function ProviderSetupDialog({
   // A format the user picked by hand outranks every inference about this row.
   const [apiStyleTouched, setApiStyleTouched] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const chooserOpen = choosing || !service;
+  const [vendor, setVendor] = useState<OAuthVendor | null>(null);
+  const chooserOpen = choosing || (!service && !vendor);
 
   useEffect(() => {
     if (editing || !chooserOpen) return;
@@ -283,15 +296,16 @@ export function ProviderSetupDialog({
         return;
       }
       // Changing an existing row's service backs out to its form.
-      if (choosing && service) {
+      if (choosing && (service || vendor)) {
         setChoosing(false);
         return;
       }
+      if (vendor && activeLogin?.vendor.vendorId === vendor.vendorId) return;
       onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [advancedOpen, choosing, onClose, saving, service]);
+  }, [activeLogin, advancedOpen, choosing, onClose, saving, service, vendor]);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const focusAfterServiceChange = (next: string) => {
@@ -325,6 +339,7 @@ export function ProviderSetupDialog({
 
   const pickService = (next: string) => {
     setChoosing(false);
+    setVendor(null);
     if (next === service) {
       focusAfterServiceChange(next);
       return;
@@ -332,6 +347,12 @@ export function ProviderSetupDialog({
     // A key belongs to the service it was pasted for.
     if (!provider) setApiKey("");
     onServiceChange(next);
+  };
+
+  const pickVendor = (next: OAuthVendor) => {
+    setChoosing(false);
+    setVendor(next);
+    setService("");
   };
 
   const commitBaseUrl = () => {
@@ -594,7 +615,7 @@ export function ProviderSetupDialog({
         <Button
           variant="ghost"
           size="sm"
-          onClick={service ? () => setChoosing(false) : onClose}
+          onClick={service || vendor ? () => setChoosing(false) : onClose}
         >
           {t("settings.cancel")}
         </Button>
@@ -603,7 +624,7 @@ export function ProviderSetupDialog({
         vendors={editing ? null : vendors}
         current={service}
         onPickService={pickService}
-        onPickSubscription={editing ? undefined : onPickSubscription}
+        onPickSubscription={editing ? undefined : pickVendor}
         showClassifiers={!editing}
         pluginProviders={editing ? [] : pluginProviderOptions}
         onPickPluginProvider={editing ? undefined : onPickPluginProvider}
@@ -619,6 +640,104 @@ export function ProviderSetupDialog({
   const jevView = (
     <JevServiceForm onClose={onClose} onConfigured={() => onJevConfigured?.()} />
   );
+
+  const vendorLogin =
+    vendor && activeLogin?.vendor.vendorId === vendor.vendorId ? activeLogin : null;
+
+  const vendorView = vendor ? (
+    <>
+      <div className="provider-setup-head">
+        <h3 id="provider-setup-title" className="provider-setup-title">
+          {t("settings.addProviderTitle")}
+        </h3>
+        <div className="provider-setup-head-actions">
+          <Button variant="ghost" size="sm" disabled={saving} onClick={onClose}>
+            {t("settings.cancel")}
+          </Button>
+        </div>
+      </div>
+
+      <div className="provider-setup-body">
+        <div className="provider-setup-credentials">
+          <div className="provider-setup-fields is-named">
+            <div className="provider-setup-field-row provider-setup-service-row is-named">
+              <div className="block space-y-1.5">
+                <div className="text-sm text-text-secondary">{t("settings.service")}</div>
+                <div className="provider-service-chip">
+                  <ServiceMonogram name={vendor.name} />
+                  <span className="provider-service-chip-copy">
+                    <span className="provider-service-chip-name">{vendor.name}</span>
+                    {vendor.loginLabel ? (
+                      <span className="provider-service-chip-host" title={vendor.loginLabel}>
+                        {vendor.loginLabel}
+                      </span>
+                    ) : null}
+                  </span>
+                  {!vendorLogin ? (
+                    <button
+                      type="button"
+                      className="provider-service-chip-change"
+                      disabled={saving}
+                      onClick={() => setChoosing(true)}
+                    >
+                      {t("settings.changeService")}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="provider-setup-key">
+                <Field label={t("settings.vendorAccounts")}>
+                  <Button
+                    variant="primary"
+                    className="provider-vendor-login"
+                    disabled={Boolean(vendorLogin) || saving || !onStartVendorLogin}
+                    onClick={() => onStartVendorLogin?.(vendor)}
+                  >
+                    {t("settings.vendorSignIn")}
+                  </Button>
+                </Field>
+              </div>
+            </div>
+          </div>
+
+          {vendorLogin ? (
+            <OAuthLoginDialog
+              inline
+              vendor={vendorLogin.vendor}
+              session={vendorLogin.session}
+              onDone={(accountLabel, providerId) =>
+                onVendorLoginDone?.(accountLabel, providerId)
+              }
+              onClose={() => onVendorLoginClose?.()}
+            />
+          ) : null}
+        </div>
+
+        <div className="provider-setup-panes">
+          <div className="provider-models">
+            <div className="provider-models-head">
+              <div className="provider-models-heading">
+                <h4 className="provider-models-title">{t("settings.accountModels")}</h4>
+              </div>
+            </div>
+            <div className="provider-models-placeholder">
+              {t("settings.vendorModelsAfterLogin")}
+            </div>
+          </div>
+          <div className="provider-chosen">
+            <div className="provider-chosen-head">
+              <h4 className="provider-chosen-title">{t("settings.modelConfigurations")}</h4>
+              <span className="provider-chosen-count">0</span>
+            </div>
+            <div className="provider-chosen-empty">
+              {t("settings.vendorModelsAfterLogin")}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  ) : null;
 
   const setupBody = chooserOpen ? chooserView : pluginCatalogSetup ? (
     provider ? (
@@ -636,7 +755,7 @@ export function ProviderSetupDialog({
         </Button>
       </div>
     )
-  ) : jevService ? jevView : formView;
+  ) : vendor ? vendorView : jevService ? jevView : formView;
 
   const advancedOverlay = advancedOpen && (named || custom) ? (
     <OverlayBackdrop

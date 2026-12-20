@@ -27,13 +27,16 @@ export function OAuthLoginDialog({
   session,
   onDone,
   onClose,
+  inline = false,
 }: {
   vendor: OAuthVendor;
-  /** The attempt this dialog reports on, already begun by the caller. */
+  /** The attempt this component reports on, already begun by the caller. */
   session: OAuthLoginSession;
   /** The login succeeded; the provider row it names is ready to use. */
   onDone: (accountLabel?: string, providerId?: string) => void;
   onClose: () => void;
+  /** Render inside the provider form instead of opening a modal overlay. */
+  inline?: boolean;
 }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<string>(t("settings.vendorLoginStarting"));
@@ -149,6 +152,149 @@ export function OAuthLoginDialog({
   };
   const canSubmitAnswer = canSubmitOAuthPrompt(prompt, answer);
 
+  const content = (
+    <>
+      {!inline ? (
+        <h3 id="oauth-dialog-title" className="provider-dialog-title">
+          {vendor.loginLabel || t("settings.vendorSignInTo", { vendor: vendor.name })}
+        </h3>
+      ) : null}
+
+      {error ? <div className="oauth-error">{error}</div> : null}
+
+      <div className="oauth-status">{status}</div>
+
+      {authUrl ? (
+        <div className="oauth-block">
+          <div className="oauth-block-text">
+            {authUrl.instructions ||
+              t(
+                authUrl.opened
+                  ? "settings.vendorBrowserOpened"
+                  : "settings.vendorManualHint",
+              )}
+          </div>
+          <div className="oauth-inline-actions">
+            <Button size="sm" variant="ghost" onClick={() => copy(authUrl.url)}>
+              <span className="oauth-btn-inner">
+                {copied === authUrl.url ? (
+                  <IconCheck size={13} />
+                ) : (
+                  <IconCopy size={13} />
+                )}
+                <span>{t("settings.vendorCopyLink")}</span>
+              </span>
+            </Button>
+            <a
+              className="oauth-link"
+              href={authUrl.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <IconExternal size={13} />
+              <span>{t("settings.vendorOpenLink")}</span>
+            </a>
+          </div>
+        </div>
+      ) : null}
+
+      {deviceCode ? (
+        <div className="oauth-block">
+          <div className="oauth-block-text">
+            {t("settings.vendorDeviceCodeHint")}
+          </div>
+          <TooltipButton
+            type="button"
+            className="oauth-device-code font-mono"
+            tooltip={t("settings.vendorCopyCode")}
+            ariaLabel={t("settings.vendorCopyCode")}
+            onClick={() => copy(deviceCode.userCode)}
+          >
+            <span>{deviceCode.userCode}</span>
+            {copied === deviceCode.userCode ? (
+              <IconCheck size={14} />
+            ) : (
+              <IconCopy size={14} />
+            )}
+          </TooltipButton>
+          <a
+            className="oauth-link"
+            href={deviceCode.verificationUri}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <IconExternal size={13} />
+            <span>{deviceCode.verificationUri}</span>
+          </a>
+        </div>
+      ) : null}
+
+      {prompt ? (
+        <div className="oauth-block">
+          <div className="oauth-block-text">{prompt.message}</div>
+          {prompt.type === "select" ? (
+            <div className="oauth-options">
+              {(prompt.options ?? []).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className="oauth-option"
+                  onClick={() => submitAnswer(option.id)}
+                >
+                  <span className="oauth-option-label">{option.label}</span>
+                  {option.description ? (
+                    <span className="oauth-option-desc">{option.description}</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <form
+              className="oauth-answer"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (canSubmitAnswer) submitAnswer(answer.trim());
+              }}
+            >
+              <Input
+                type={prompt.type === "secret" ? "password" : "text"}
+                value={answer}
+                onChange={(event) => setAnswer(event.target.value)}
+                placeholder={prompt.placeholder}
+                className={cx(
+                  prompt.type === "manual_code" && "font-mono text-sm-plus",
+                )}
+                autoComplete="off"
+                autoFocus
+              />
+              <Button type="submit" variant="primary" disabled={!canSubmitAnswer}>
+                {t("settings.vendorSubmit")}
+              </Button>
+            </form>
+          )}
+        </div>
+      ) : null}
+
+      <div className="provider-dialog-actions">
+        <Button variant="ghost" disabled={closing} onClick={() => void cancel()}>
+          {t("settings.cancel")}
+        </Button>
+      </div>
+    </>
+  );
+
+  if (inline) {
+    return (
+      <div
+        className="oauth-inline"
+        role="group"
+        aria-label={vendor.loginLabel || t("settings.vendorSignInTo", { vendor: vendor.name })}
+      >
+        {content}
+      </div>
+    );
+  }
+
   return portalOverlay(
     <div className="overlay provider-dialog-overlay" role="presentation">
       <div
@@ -157,131 +303,8 @@ export function OAuthLoginDialog({
         aria-modal="true"
         aria-labelledby="oauth-dialog-title"
       >
-        <h3 id="oauth-dialog-title" className="provider-dialog-title">
-          {vendor.loginLabel || t("settings.vendorSignInTo", { vendor: vendor.name })}
-        </h3>
-
-        {error ? <div className="oauth-error">{error}</div> : null}
-
-        <div className="oauth-status">{status}</div>
-
-        {authUrl ? (
-          <div className="oauth-block">
-            <div className="oauth-block-text">
-              {authUrl.instructions ||
-                t(
-                  authUrl.opened
-                    ? "settings.vendorBrowserOpened"
-                    : "settings.vendorBrowserFailed",
-                )}
-            </div>
-            <div className="oauth-inline-actions">
-              <Button size="sm" variant="ghost" onClick={() => copy(authUrl.url)}>
-                <span className="oauth-btn-inner">
-                  {copied === authUrl.url ? (
-                    <IconCheck size={13} />
-                  ) : (
-                    <IconCopy size={13} />
-                  )}
-                  <span>{t("settings.vendorCopyLink")}</span>
-                </span>
-              </Button>
-              <a
-                className="oauth-link"
-                href={authUrl.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <IconExternal size={13} />
-                <span>{t("settings.vendorOpenAgain")}</span>
-              </a>
-            </div>
-          </div>
-        ) : null}
-
-        {deviceCode ? (
-          <div className="oauth-block">
-            <div className="oauth-block-text">
-              {t("settings.vendorDeviceCodeHint")}
-            </div>
-            <TooltipButton
-              type="button"
-              className="oauth-device-code font-mono"
-              tooltip={t("settings.vendorCopyCode")}
-              ariaLabel={t("settings.vendorCopyCode")}
-              onClick={() => copy(deviceCode.userCode)}
-            >
-              <span>{deviceCode.userCode}</span>
-              {copied === deviceCode.userCode ? (
-                <IconCheck size={14} />
-              ) : (
-                <IconCopy size={14} />
-              )}
-            </TooltipButton>
-            <a
-              className="oauth-link"
-              href={deviceCode.verificationUri}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <IconExternal size={13} />
-              <span>{deviceCode.verificationUri}</span>
-            </a>
-          </div>
-        ) : null}
-
-        {prompt ? (
-          <div className="oauth-block">
-            <div className="oauth-block-text">{prompt.message}</div>
-            {prompt.type === "select" ? (
-              <div className="oauth-options">
-                {(prompt.options ?? []).map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    className="oauth-option"
-                    onClick={() => submitAnswer(option.id)}
-                  >
-                    <span className="oauth-option-label">{option.label}</span>
-                    {option.description ? (
-                      <span className="oauth-option-desc">{option.description}</span>
-                    ) : null}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <form
-                className="oauth-answer"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (canSubmitAnswer) submitAnswer(answer.trim());
-                }}
-              >
-                <Input
-                  type={prompt.type === "secret" ? "password" : "text"}
-                  value={answer}
-                  onChange={(event) => setAnswer(event.target.value)}
-                  placeholder={prompt.placeholder}
-                  className={cx(
-                    prompt.type === "manual_code" && "font-mono text-sm-plus",
-                  )}
-                  autoComplete="off"
-                  autoFocus
-                />
-                <Button type="submit" variant="primary" disabled={!canSubmitAnswer}>
-                  {t("settings.vendorSubmit")}
-                </Button>
-              </form>
-            )}
-          </div>
-        ) : null}
-
-        <div className="provider-dialog-actions">
-          <Button variant="ghost" disabled={closing} onClick={() => void cancel()}>
-            {t("settings.cancel")}
-          </Button>
-        </div>
+        {content}
       </div>
-    </div>
+    </div>,
   );
 }

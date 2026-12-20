@@ -2037,3 +2037,37 @@
   max-height: none;
   overflow: visible;
 }
+
+/* OAuth vendor login stays inside the provider form's own model surface. */
+.provider-vendor-login {
+  width: 100%;
+  justify-content: center;
+}
+
+.oauth-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--ds-tile);
+}
+
+.oauth-inline .oauth-status {
+  font-size: var(--text-sm);
+}
+
+.oauth-inline .oauth-block {
+  padding: 10px;
+  background: var(--ds-bg-inset);
+}
+
+.oauth-inline .provider-dialog-actions {
+  padding-top: 0;
+}
+
+.vendor-account-inline > .vendor-account-body {
+  flex: none;
+  overflow: visible;
+  max-height: none;
+}

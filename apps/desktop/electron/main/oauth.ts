@@ -186,8 +186,6 @@ export type VendorOAuthDeps = {
   call: HostCall;
   /** Push login progress to the renderer. Never carries token material. */
   emit: (event: OAuthLoginEvent) => void;
-  /** Open the vendor's consent page; rejects when no browser could be launched. */
-  openExternal: (url: string) => Promise<void>;
   /** Loaded plugin OAuth providers and their isolated callback hooks. */
   getPluginOAuthBridge?: () => PluginOAuthBridge | undefined;
   log?: (
@@ -634,15 +632,15 @@ export class VendorOAuth {
     if (event.kind === "authUrl") {
       if (!isHttpUrl(event.url)) throw new Error("provider OAuth URL must use HTTP or HTTPS");
       const url = event.url.slice(0, 4_096);
-      session.tail = session.tail.then(async () => {
-        const opened = await this.deps.openExternal(url).then(() => true, () => false);
+      session.tail = session.tail.then(() => {
         this.deps.emit({
           loginId,
           vendorId: session.vendorId,
           kind: "authUrl",
           url,
           instructions: clippedText(event.instructions, 2_000),
-          opened,
+          // Sign-in pages are surfaced inline; nothing opens a browser on its own.
+          opened: false,
         });
       });
       await session.tail;
@@ -1356,20 +1354,15 @@ export class VendorOAuth {
     url: string,
     instructions?: string,
   ): void {
-    session.tail = session.tail.then(async () => {
-      // Report whether the browser actually opened: when it did not, the
-      // renderer has to offer the link for copying instead.
-      const opened = await this.deps.openExternal(url).then(
-        () => true,
-        () => false,
-      );
+    session.tail = session.tail.then(() => {
+      // The renderer shows the URL inline and never opens a browser by itself.
       this.deps.emit({
         loginId: session.loginId,
         vendorId: session.vendorId,
         kind: "authUrl",
         url,
         instructions,
-        opened,
+        opened: false,
       });
     });
   }

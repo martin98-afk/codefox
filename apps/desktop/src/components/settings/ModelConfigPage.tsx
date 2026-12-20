@@ -34,7 +34,6 @@ import {
 } from "./image-generation-default";
 import { copyProviderConfiguration, type ProviderCopyDraft } from "./provider-copy";
 import { ImageGenerationModelRow } from "./ImageGenerationModelRow";
-import { OAuthLoginDialog } from "./OAuthLoginDialog";
 import { ProviderSetupDialog } from "./ProviderSetupDialog";
 import { ServiceList } from "./ServiceList";
 import { serviceRowKind } from "./service-row-status";
@@ -150,6 +149,8 @@ export function ModelConfigPage() {
       if (providers.length === 0) return;
       const exists = providers.some((provider) => provider.id === modelConfigRequest.providerId);
       setSetupFor(exists ? modelConfigRequest.providerId : null);
+    } else if (modelConfigRequest.kind === "add") {
+      setSetupFor("");
     } else {
       setSetupFor(null);
     }
@@ -467,6 +468,25 @@ export function ModelConfigPage() {
       )
     : "";
 
+  const resetSetupState = () => {
+    setSetupFor(null);
+    setCopyDraft(null);
+    setPluginCatalogSetup(null);
+    setJevSetup(false);
+  };
+
+  const closeSetup = () => {
+    const active = login;
+    closeLogin();
+    if (active) void active.session.cancel().catch(() => undefined);
+    resetSetupState();
+  };
+
+  const finishVendorLogin = (accountLabel?: string, providerId?: string) => {
+    finishLogin(accountLabel, providerId);
+    resetSetupState();
+  };
+
   return (
     <div className="settings-stack model-config-page">
       <div className="model-catalog-status">
@@ -549,12 +569,7 @@ export function ModelConfigPage() {
               pluginCatalogPluginName={pluginCatalogSetup?.pluginName}
               initialDraft={copyDraft}
               initialService={jevSetup ? JEV_SERVICE : undefined}
-              onClose={() => {
-                setSetupFor(null);
-                setCopyDraft(null);
-                setPluginCatalogSetup(null);
-                setJevSetup(false);
-              }}
+              onClose={closeSetup}
               imageModelIds={editingProvider
                 ? imageGenerationCandidates
                     .filter((binding) => binding.providerId === editingProvider.id)
@@ -569,20 +584,29 @@ export function ModelConfigPage() {
                 setJevStatusRevision((revision) => revision + 1);
               }}
               vendors={vendors}
-              onPickSubscription={(vendor) => {
-                setSetupFor(null);
-                setCopyDraft(null);
-                setPluginCatalogSetup(null);
-                // Started here, not in the dialog: a click happens once, where
-                // StrictMode would run a mount effect twice and open two browsers.
-                startLogin(vendor);
-              }}
+              activeLogin={login}
+              onStartVendorLogin={startLogin}
+              onVendorLoginDone={finishVendorLogin}
+              onVendorLoginClose={closeLogin}
               onPickPluginProvider={(providerId, pluginName) => {
                 setPluginCatalogSetup({ providerId, pluginName });
                 setCopyDraft(null);
                 setJevSetup(false);
                 setSetupFor(providerId);
               }}
+            />
+          ) : editingAccount ? (
+            <VendorAccountDialog
+              inline
+              provider={editingAccount}
+              initialName={
+                accountFor(editingAccount.id)?.account.accountLabel ||
+                editingAccount.oauthAccountLabel ||
+                editingAccount.name
+              }
+              saving={savingAccount}
+              onClose={() => setEditingAccountId(null)}
+              onSave={(form) => void saveEditingAccount(editingAccount, form)}
             />
           ) : providers.length === 0 ? (
             <div className="model-provider-empty">
@@ -661,28 +685,6 @@ export function ModelConfigPage() {
         </div>
       </section>
 
-      {editingAccount ? (
-        <VendorAccountDialog
-          provider={editingAccount}
-          initialName={
-            accountFor(editingAccount.id)?.account.accountLabel ||
-            editingAccount.oauthAccountLabel ||
-            editingAccount.name
-          }
-          saving={savingAccount}
-          onClose={() => setEditingAccountId(null)}
-          onSave={(form) => void saveEditingAccount(editingAccount, form)}
-        />
-      ) : null}
-
-      {login ? (
-        <OAuthLoginDialog
-          vendor={login.vendor}
-          session={login.session}
-          onDone={finishLogin}
-          onClose={closeLogin}
-        />
-      ) : null}
     </div>
   );
 }
