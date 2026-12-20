@@ -19,12 +19,7 @@ import {
 import { getSessionMessageSnapshot, getSessionToolMessagePositions } from "../../lib/session-transcript-updates";
 import { sessionReadLooksEmpty } from "../../lib/session-transcript-read";
 import { isRemoteSession } from "../../lib/remote-session-safety";
-import { isAutomationSession } from "../../lib/session-origin";
-import { sessionIsArchived, type SessionMeta } from "../../lib/sidebar-preferences";
-import {
-  normalizeProjectPath,
-  sessionMatchesProject,
-} from "../../lib/sidebar-session-groups";
+import { normalizeProjectPath } from "../../lib/sidebar-session-groups";
 import type { ComposerDraftSnapshot } from "../../lib/composer-smart-stop";
 import { formatToolValue } from "../../lib/tool-display";
 import { recordPaneTranscript } from "../../lib/session-panes";
@@ -79,11 +74,6 @@ export type SessionRuntime = {
   beginNavigationIntent: () => number;
   navigationIntentIsCurrent: (intent: number) => boolean;
   newSessionScopeKey: (projectPath?: string | null) => string;
-  latestSessionInScope: (
-    sessions: SessionSummary[],
-    projectPath: string | null,
-    sessionMeta: Record<string, SessionMeta>,
-  ) => SessionSummary | undefined;
   liveMessageCountForSession: (
     id: string,
     state: Pick<AppState, "activeSessionId" | "messages" | "retainedTranscripts">,
@@ -551,21 +541,6 @@ export function createSessionRuntime({ get, set }: StoreAccess): SessionRuntime 
     navigationIntentIsCurrent: (intent) => navigationIntents.isCurrent(intent),
     newSessionScopeKey: (projectPath) =>
       normalizeProjectPath(projectPath) ?? "<temporary>",
-    latestSessionInScope: (sessions, projectPath, sessionMeta) =>
-      sessions
-        .filter(
-          (session) =>
-            !isAutomationSession(session) &&
-            sessionMatchesProject(session, projectPath),
-        )
-        .sort((a, b) => {
-          const aUpdated = Date.parse(a.updatedAt);
-          const bUpdated = Date.parse(b.updatedAt);
-          const aTime = Number.isFinite(aUpdated) ? aUpdated : 0;
-          const bTime = Number.isFinite(bUpdated) ? bUpdated : 0;
-          return bTime - aTime || b.id.localeCompare(a.id);
-        })
-        .find((session) => !sessionIsArchived(session.id, sessionMeta)),
     liveMessageCountForSession: (id, state) =>
       state.activeSessionId === id
         ? state.messages.length

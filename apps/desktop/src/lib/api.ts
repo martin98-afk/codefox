@@ -2119,6 +2119,8 @@ export const api = {
    */
   onComposerFileLines: (listener: (payload: { sessionId: string; reference: import("@pi-desktop/shared").FileLineReference }) => void) =>
     window.piDesktop?.on?.(IPC.event.composerFileLines, (payload) => listener(payload as Parameters<typeof listener>[0])) ?? (() => {}),
+  onComposerInsertText: (listener: (payload: { sessionId?: string; text: string }) => void) =>
+    window.piDesktop?.on?.(IPC.event.composerInsertText, (payload) => listener(payload as Parameters<typeof listener>[0])) ?? (() => {}),
   /** Shell-only composer target, offer and clear messages. */
   onPluginComposerSuggestion: (listener: (event: ComposerSuggestionMessage) => void) => {
     if (!window.piDesktop?.on) return () => undefined;

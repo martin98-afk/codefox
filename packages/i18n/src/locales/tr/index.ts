@@ -2460,6 +2460,8 @@ sklm: {
     pin: "Projeyi sabitle",
     unpin: "Proje sabitlemesini kaldır",
     searchPlaceholder: "Proje ara",
+    manage: "Projeleri yönet",
+    isolatedWorktree: "Yalıtılmış çalışma ağacı",
     clearSearch: "Aramayı temizle",
     resultCount_one: "{{total}} projeden {{count}}",
     resultCount_other: "{{total}} projeden {{count}}",

@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0180: Custom global UI type scale","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0180-custom-reading-font-size.md","filePath":"adr/0180-custom-reading-font-size.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0180-custom-reading-font-size.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0180-custom-global-ui-type-scale" tabindex="-1">ADR 0180: Custom global UI type scale <a class="header-anchor" href="#adr-0180-custom-global-ui-type-scale" aria-label="Permalink to &quot;ADR 0180: Custom global UI type scale&quot;">​</a></h1><ul><li>Status: Accepted (amended)</li><li>Date: 2026-09-08</li><li>Related: D343, ADR 0083, <code>04-ux/06-settings-ia.md</code></li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>The <code>--text-*</code> ramp is a frozen set of product sizes, and Zoom In / Zoom Out scale the whole window including layout and controls, so a user who wants denser or larger type had no remembered preference that keeps body, chrome, and headings in proportion. An earlier draft remapped only the transcript and composer from a px value, which left other surfaces at product size.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><ol><li><strong>Settings → General → Appearance</strong> gains a <strong>Font size</strong> row under Font, with four cup presets (Tall 85% / Grande 100% / Venti 115% / Trenta 125%) above a percentage slider; valid values are 80%–150% in 2.5% steps, and absent means 100%.</li><li><strong>Persistence</strong> is the optional <code>AppSettings.fontScale</code>, rejected at the renderer edge on invalid writes and clamped through <code>normalizeFontScale</code> on read, with no protocol or schema version bump.</li><li><strong>Application</strong> is global: the renderer sets <code>--font-scale</code> on <code>document.documentElement</code>, every <code>--text-*</code> token and <code>--leading-row</code> becomes <code>calc(&lt;product px&gt; * var(--font-scale))</code>, and shared Lucide wrappers scale glyphs the same way.</li><li><strong>Zoom stays independent</strong> and composes with the type scale.</li></ol><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>One control scales every <code>--text-*</code> consumer while keeping relative steps.</li><li>Users choose a scale, never a px number that only matches <code>--text-base</code>.</li><li>Compact chrome grows too, so rows with a fixed px height may feel tighter; the 150% cap bounds that.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Remap only <code>.thread-wrap</code> and <code>.composer-dock</code> — rejected: two type sizes in one window, and a px number is still required.</li><li>Use Zoom In/Out as the type preference — rejected: it scales layout with text.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0180-custom-reading-font-size.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0180CustomReadingFontSize = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0180CustomReadingFontSize as default
+};

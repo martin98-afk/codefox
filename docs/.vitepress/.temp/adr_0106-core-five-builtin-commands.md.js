@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0106: Keep only five core builtin commands","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0106-core-five-builtin-commands.md","filePath":"adr/0106-core-five-builtin-commands.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0106-core-five-builtin-commands.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0106-keep-only-five-core-builtin-commands" tabindex="-1">ADR 0106: Keep only five core builtin commands <a class="header-anchor" href="#adr-0106-keep-only-five-core-builtin-commands" aria-label="Permalink to &quot;ADR 0106: Keep only five core builtin commands&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-08-19</li><li>Related: D250, ADR 0024, ADR 0034</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>The first-party command registry had grown to fifteen entries while the composer <code>/</code> menu and the global-search Commands section exposed actions that already had dedicated UI surfaces, and it kept dispatch-only aliases and specification-only IDs that were no longer registered.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><ol><li>Freeze the first-party registry at exactly <code>builtin.session.new</code>, <code>builtin.agent.compact</code>, <code>builtin.mode.agent</code>, <code>builtin.mode.plan</code>, and <code>builtin.mode.goal</code>.</li><li>Keep the matching aliases <code>/new</code>, <code>/compact</code>, <code>/agent-mode</code>, <code>/plan-mode</code>, and <code>/goal-mode</code>; mode aliases keep the one-shot form, switching mode first and sending the remaining text as the visible user turn.</li><li>Remove the session deletion, abort, project, settings, plugin, log, session-rename, command-palette, reload-window, and DevTools entries from the builtin registry and renderer dispatch, along with the legacy <code>newChat</code>, <code>openProject</code>, and <code>openSettings</code> dispatch aliases.</li><li>Keep plugin command contributions and dedicated UI actions independent of this registry; an old builtin ID is not a compatibility alias.</li></ol><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>The <code>/</code> menu and global search keep a smaller, stable first-party surface; the removed actions remain on their dedicated controls.</li><li>Unknown former aliases fall through as ordinary slash text unless another command source contributes the same name.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Keep app-navigation commands in the registry: they duplicate existing surfaces.</li><li>Preserve old IDs as hidden compatibility aliases: hidden aliases still expand the command contract.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0106-core-five-builtin-commands.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0106CoreFiveBuiltinCommands = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0106CoreFiveBuiltinCommands as default
+};

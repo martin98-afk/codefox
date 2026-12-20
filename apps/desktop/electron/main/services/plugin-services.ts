@@ -773,6 +773,12 @@ export function createPluginServices({
     /** `pi.composer.clearSuggestion`: drop this plugin's own line. */
     clearComposerSuggestion: (pluginId, sessionId) =>
       composerSuggestion.clearSuggestion(pluginId, sessionId),
+    /** Browser page annotations append their prompt to the active composer draft. */
+    insertComposerText: ({ sessionId, text }) =>
+      sendToRenderer(IPC.event.composerInsertText, {
+        ...(sessionId ? { sessionId } : {}),
+        text,
+      }),
     browser: createBrowserPluginService(browserHost, pluginViews, resolveBuiltinPluginsDir()),
     onPluginUnload: (pluginId) => {
       if (pluginId === BROWSER_PLUGIN_ID) browserHost.disposeGuest();

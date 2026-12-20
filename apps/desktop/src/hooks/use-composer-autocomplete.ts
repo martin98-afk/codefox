@@ -25,7 +25,7 @@ import {
 import { isRemoteSession } from "../lib/remote-session-safety";
 import { isAutomationSession } from "../lib/session-origin";
 import { searchMatchRanges } from "../lib/session-search";
-import { useAppStore } from "../stores/app-store";
+import { isDefaultSessionTitle, useAppStore } from "../stores/app-store";
 
 /**
  * Composer autocomplete state machine (D123–D125): trigger detection over
@@ -145,6 +145,12 @@ function filterAgents(
   return matched.map(({ agent, match }) => ({ kind: "agent", agent, match }));
 }
 
+function projectLeaf(path?: string): string | undefined {
+  if (!path) return undefined;
+  const parts = path.replace(/[\\/]+$/, "").split(/[\\/]/).filter(Boolean);
+  return parts[parts.length - 1] || undefined;
+}
+
 function filterFiles(entries: FsIndexEntry[], query: string, local: boolean): AutocompleteItem[] {
   let current: FsIndexEntry | undefined;
   const matched: Array<{ entry: FsIndexEntry; match: FuzzyMatch }> = [];
@@ -257,6 +263,8 @@ export function useComposerAutocomplete({
   agentMode?: string;
 }) {
   const sessionId = useAppStore((s) => s.activeSessionId);
+  const storeSessions = useAppStore((s) => s.sessions);
+  const sessionMeta = useAppStore((s) => s.sessionMeta);
   const remoteSession = useAppStore(activeSessionHasRemoteWorkspace);
   const workspaceKey = useAppStore((s) => s.workspace?.path ?? "");
   const hasWorkspace = workspaceKey !== "";
@@ -476,20 +484,47 @@ export function useComposerAutocomplete({
     }
     if (!files) return [];
     const sessionItems: AutocompleteItem[] =
-      sessionQuery !== "" && sessionFound?.scope === sessionScope
-        ? sessionFound.hits.map((hit) => {
-            const title = hit.session.title.trim() || hit.session.id.slice(0, 8);
-            const snippet = hit.matches[0]?.snippet?.trim();
-            const detail = snippet || hit.projectName?.trim() || undefined;
-            return {
-              kind: "session",
-              sessionId: hit.session.id,
-              title,
-              ...(detail ? { detail } : {}),
-              ranges: searchMatchRanges(title, sessionQuery),
-            };
-          })
-        : [];
+      sessionQuery === ""
+        ? storeSessions
+            .filter((session) =>
+              session.id !== sessionId &&
+              !isAutomationSession(session) &&
+              !isRemoteSession(session) &&
+              !isDefaultSessionTitle(session.title) &&
+              !sessionMeta[session.id]?.archived &&
+              !(session as typeof session & { archived?: boolean }).archived,
+            )
+            .slice()
+            .sort((left, right) =>
+              (Date.parse(right.updatedAt || "") || 0) - (Date.parse(left.updatedAt || "") || 0) ||
+              left.id.localeCompare(right.id),
+            )
+            .slice(0, MAX_SESSION_ITEMS)
+            .map((session) => {
+              const title = session.title.trim() || session.id.slice(0, 8);
+              const detail = projectLeaf(session.projectPath);
+              return {
+                kind: "session" as const,
+                sessionId: session.id,
+                title,
+                ...(detail ? { detail } : {}),
+                ranges: [],
+              };
+            })
+        : sessionFound?.scope === sessionScope
+          ? sessionFound.hits.map((hit) => {
+              const title = hit.session.title.trim() || hit.session.id.slice(0, 8);
+              const snippet = hit.matches[0]?.snippet?.trim();
+              const detail = snippet || hit.projectName?.trim() || undefined;
+              return {
+                kind: "session" as const,
+                sessionId: hit.session.id,
+                title,
+                ...(detail ? { detail } : {}),
+                ranges: searchMatchRanges(title, sessionQuery),
+              };
+            })
+          : [];
     const agentItems =
       agentsEnabled && agents ? filterAgents(agents, trigger.query, files.entries) : [];
     return [
@@ -501,7 +536,7 @@ export function useComposerAutocomplete({
         !remoteSession,
       ),
     ];
-  }, [trigger, dismissed, commands, remoteSession, files, foundHere, agentsEnabled, agents, sessionQuery, sessionFound, sessionScope]);
+  }, [trigger, dismissed, commands, remoteSession, files, foundHere, agentsEnabled, agents, sessionQuery, sessionFound, sessionScope, storeSessions, sessionMeta, sessionId]);
 
   // New query or mode restarts keyboard navigation at the top hit.
   const itemsKey = trigger ? `${trigger.mode}:${trigger.query}` : "";

@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR message-quotes-and-side-chats: Message Quotes and Renderer-Owned Side Chats","description":"","frontmatter":{},"headers":[],"relativePath":"adr/message-quotes-and-side-chats.md","filePath":"adr/message-quotes-and-side-chats.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/message-quotes-and-side-chats.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-message-quotes-and-side-chats-message-quotes-and-renderer-owned-side-chats" tabindex="-1">ADR message-quotes-and-side-chats: Message Quotes and Renderer-Owned Side Chats <a class="header-anchor" href="#adr-message-quotes-and-side-chats-message-quotes-and-renderer-owned-side-chats" aria-label="Permalink to &quot;ADR message-quotes-and-side-chats: Message Quotes and Renderer-Owned Side Chats&quot;">​</a></h1><ul><li>Status: Superseded by ADR 0268</li><li>Date: 2026-09-11</li><li>Amends: D209, D301</li><li>Preserves: D097, D128, D134, D154</li><li>Related: <a href="./../spec/04-ux/09-interaction-patterns">04-ux/09-interaction-patterns.md</a></li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Long conversations carry earlier prompts and answers the user wants to reuse, and the only shipped paths were copying by hand or re-pasting into the composer. The existing <code>session.fork</code> (ADR 0023, D134) already produced an independent durable child, but every dialog that used it activated the child, which is wrong for a side question because the fork replaces the visible main conversation.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Every user message and assistant turn gained a Quote action that prefilled a Markdown blockquote into the active session&#39;s composer draft under the existing composer-prefill contract, and an Open side chat action that kept a renderer-owned draft tab until the first Send forked a durable child without activating it. The feature reused <code>session.fork</code>, the existing prompt and abort paths, and the work-panel surface, with quoted text staying plain draft text under D209&#39;s smart Stop and D301&#39;s per-session draft retention.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Quote prefill, the selection overlay, and the side-chat panel were removed with this record, so the composer again offers no quote entry point.</li><li>A child created by a side chat is an ordinary durable session and remains listed, searchable, and openable like any other.</li><li>The <code>session.fork</code> capability the panel routed to survives and is used by the Fork action.</li></ul><h2 id="superseded-by" tabindex="-1">Superseded by <a class="header-anchor" href="#superseded-by" aria-label="Permalink to &quot;Superseded by&quot;">​</a></h2><p><a href="./0268-remove-quotes-annotations-and-side-chats">ADR 0268</a> removed quotes, annotations, and side chats.</p></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/message-quotes-and-side-chats.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const messageQuotesAndSideChats = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  messageQuotesAndSideChats as default
+};

@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0197: Publish a Windows Portable Package","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0197-windows-portable-exe.md","filePath":"adr/0197-windows-portable-exe.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0197-windows-portable-exe.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0197-publish-a-windows-portable-package" tabindex="-1">ADR 0197: Publish a Windows Portable Package <a class="header-anchor" href="#adr-0197-publish-a-windows-portable-package" aria-label="Permalink to &quot;ADR 0197: Publish a Windows Portable Package&quot;">​</a></h1><ul><li>Status: Accepted (amended by D603)</li><li>Date: 2026-09-22</li><li>Related: D120, D126, D364, D603, ADR 0022, E2E-211</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Windows tag releases publish an NSIS installer, but company environments that whitelist a single executable or block installers need a no-install package. electron-builder&#39;s <code>portable</code> target produced a self-extracting wrapper that could trigger an administrator prompt and gave no reliable normal executable identity for the taskbar.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>The Windows x64 release lane publishes both NSIS and ZIP, with the no-install artifact named <code>PI-Desktop-Portable-\${version}.zip</code> and built in a separate electron-builder invocation. Packaged metadata marks ZIP builds with <code>piDistribution = &quot;zip&quot;</code> and installed builds with <code>&quot;installed&quot;</code>; ZIP builds write no <code>latest.yml</code> and use notify-and-link delivery, while NSIS installs keep in-app download and quit-and-install. The updater still recognizes <code>PORTABLE_EXECUTABLE_FILE</code> for older portable executables, but ordinary ZIP launches use the packaged marker. User data, logs, and secrets stay in the existing application data directory.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Users who cannot run an installer extract the ZIP and launch <code>PI-Desktop.exe</code> without a self-extracting wrapper.</li><li>The extracted executable keeps the normal taskbar identity and icon.</li><li>ZIP users replace the application themselves; NSIS in-app updates and feed ownership are unchanged.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Keep electron-builder&#39;s <code>portable</code> target: rejected, its wrapper causes the administrator prompt and taskbar-identity problems.</li><li>Beside-the-exe data directory: rejected, it is an unrelated data-ownership change and <code>PI_DESKTOP_DATA_DIR</code> already relocates the profile.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0197-windows-portable-exe.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0197WindowsPortableExe = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0197WindowsPortableExe as default
+};

@@ -1266,3 +1266,98 @@
   min-width: 0;
   margin: 0 auto;
 }
+
+/* New-task workspace bar: a sheet pulled out from the top of the composer. */
+.home-workspace-bar {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: min(100%, var(--chat-composer-max-width, 768px));
+  margin: 0 auto -12px;
+  padding: 6px 10px 18px;
+  box-sizing: border-box;
+  border-radius: var(--ds-composer-radius, var(--radius-xl)) var(--ds-composer-radius, var(--radius-xl)) 0 0;
+  background: color-mix(in oklab, var(--ds-accent) 7%, var(--ds-bg-inset));
+}
+
+.home-workspace-project-anchor {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.home-workspace-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  min-width: 0;
+  max-width: 220px;
+  padding: 0 8px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--radius-xs);
+  background: var(--ds-bg-composer, var(--ds-bg-primary));
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.home-workspace-project:hover:not(:disabled) {
+  background: var(--ds-bg-elevated);
+}
+
+.home-workspace-project:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 1px;
+}
+
+.home-workspace-project:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.home-workspace-project svg {
+  flex: 0 0 auto;
+  color: var(--ds-text-secondary);
+}
+
+.home-workspace-project-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-workspace-project-chevron {
+  color: var(--ds-text-muted);
+}
+
+.home-workspace-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--ds-text-secondary);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+}
+
+.home-workspace-branch svg {
+  flex: 0 0 auto;
+}
+
+.home-workspace-branch-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-workspace-isolated {
+  margin-left: 2px;
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+}

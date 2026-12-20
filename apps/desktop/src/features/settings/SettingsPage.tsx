@@ -16,6 +16,7 @@ import {
 import { pluginViewIcon } from "../../lib/plugin-view-icons";
 import {
   IconArchive,
+  IconArrowLeft,
   IconBookOpen,
   IconBot,
   IconChat,
@@ -55,7 +56,7 @@ type NavItem = {
  * destination body comes from `SettingsDestinationContent` so other surfaces
  * can embed one destination without the rail.
  */
-export function SettingsPage() {
+export function SettingsPage({ onBack }: { onBack?: () => void } = {}) {
   const { t } = useTranslation();
   const tab = useAppStore((s) => s.settingsTab);
   const setSettingsTab = useAppStore((s) => s.setSettingsTab);
@@ -308,6 +309,19 @@ export function SettingsPage() {
           )}
         </div>
 
+        {onBack ? (
+          <div className="settings-nav-footer">
+            <button
+              type="button"
+              className="settings-back-btn"
+              data-nav="close-settings"
+              onClick={onBack}
+            >
+              <IconArrowLeft size={14} aria-hidden="true" />
+              <span>{t("settings.backToApp")}</span>
+            </button>
+          </div>
+        ) : null}
       </aside>
 
       <div className="settings-content" ref={contentRef}>

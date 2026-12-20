@@ -160,6 +160,8 @@ test("asktool card is a stepwise, non-expiring composer question surface", () =>
   assert.match(chatSurfaceSource, /pendingAsk/);
   assert.match(composerSource, /<AskToolCard/);
   assert.match(composerSource, /headAsk\(s\.pendingAsks/);
+  // The question surface takes over the dock: the input stays hidden until answered.
+  assert.match(composerSource, /hidden=\{Boolean\(pendingAsk\)\}/);
   assert.doesNotMatch(transcriptSource, /AskToolCard/);
   // Each retained pane subscribes to its own session's ask queue (ADR 0137).
   assert.match(sessionPaneSource, /askPending=\{transcript\.liveTail \? askPending : false\}/);

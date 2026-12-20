@@ -299,7 +299,12 @@
       "node_modules/@transcribe-cpp/**",
       "node_modules/@koromix/**/*.node",
       "node_modules/@picovoice/pvrecorder-node/**/*.node",
-      "node_modules/@picovoice/pvrecorder-node/**/lib/**"
+      "node_modules/@picovoice/pvrecorder-node/**/lib/**",
+      "node_modules/node-pty/**/*.node",
+      "node_modules/node-pty/**/*.dll",
+      "node_modules/node-pty/**/*.exe",
+      "node_modules/node-pty/prebuilds/**",
+      "node_modules/node-pty/build/Release/**"
     ],
     "asar": {
       "smartUnpack": false

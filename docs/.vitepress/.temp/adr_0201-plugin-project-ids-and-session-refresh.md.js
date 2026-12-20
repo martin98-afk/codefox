@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0201: Explicit Plugin Project IDs and Host-Owned Session Refresh","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0201-plugin-project-ids-and-session-refresh.md","filePath":"adr/0201-plugin-project-ids-and-session-refresh.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0201-plugin-project-ids-and-session-refresh.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0201-explicit-plugin-project-ids-and-host-owned-session-refresh" tabindex="-1">ADR 0201: Explicit Plugin Project IDs and Host-Owned Session Refresh <a class="header-anchor" href="#adr-0201-explicit-plugin-project-ids-and-host-owned-session-refresh" aria-label="Permalink to &quot;ADR 0201: Explicit Plugin Project IDs and Host-Owned Session Refresh&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-09-09</li><li>Related: D368</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>The plugin session API deliberately kept imported sessions unbound, but external-history importers need an explicit way to place a session under a durable project. <code>workspace.set</code> both creates a project and changes the active workspace, so exposing it to plugins would couple import to the user&#39;s current UI context, and plugin session writes had no renderer notification path, leaving the sidebar stale.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Add the permission-gated <code>pi.project.create({ path })</code> API, which creates or reuses a durable host project row without activating the workspace and returns the host-generated <code>projectId</code>, canonical path, and display name. Plugin import items may carry <code>projectId</code>, which must already exist and requires the <code>project.create</code> permission, while omitted ids keep the safe unbound behavior and historical <code>projectPath</code>, <code>modelId</code>, and <code>providerId</code> stay origin metadata. Plugin session list and get projections report the explicit binding while keeping ownership filtering. Electron main emits one <code>pi-desktop/session/event/changed</code> event after each successful plugin import, batch import, rename, or delete, which the renderer handles through <code>refreshSessions()</code>; skipped imports do not emit, and a refresh never reopens a closed project tab. The host RPC stays additive to protocol v11.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Importers opt into project-backed sessions without activating a workspace or turning historical paths into tool roots.</li><li>The host owns sidebar synchronization, so import plugins need no private event bridge.</li><li>The project permission is high risk, because an explicit project id is also a session tool-root authority, and users must approve it at install time.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0201-plugin-project-ids-and-session-refresh.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0201PluginProjectIdsAndSessionRefresh = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0201PluginProjectIdsAndSessionRefresh as default
+};

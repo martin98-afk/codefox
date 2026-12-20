@@ -581,6 +581,8 @@ export type PluginHostServices = {
   suggestComposer?: (offer: ComposerSuggestionOffer) => Promise<ComposerSuggestionOutcome>;
   /** `pi.composer.clearSuggestion`: drop this plugin's own line. */
   clearComposerSuggestion?: (pluginId: string, sessionId?: string) => void;
+  /** Append plugin-generated text at the end of the active composer draft. */
+  insertComposerText?: (input: { sessionId?: string; text: string }) => void;
   getComposerSuggestionTarget?: (pluginId: string, input: unknown) => Promise<string | null>;
   suggestComposerCandidates?: (pluginId: string, input: unknown) => Promise<PluginComposerSuggestResult>;
   project?: {
@@ -2897,6 +2899,23 @@ export class PluginRuntime {
         return this.invokeBrowser(loaded, "console", payload);
       case "browser.cdp":
         return this.invokeBrowser(loaded, "cdp", payload);
+      case "browser.annotateSend": {
+        if (loaded.manifest.id !== "pi.browser") {
+          throw apiError("PERMISSION_DENIED", "browser annotations are reserved for pi.browser");
+        }
+        const text = typeof payload?.text === "string" ? payload.text : "";
+        if (!text.trim()) throw apiError("INVALID_ARGUMENT", "annotation text is required");
+        if (text.length > 500_000) {
+          throw apiError("INVALID_ARGUMENT", "annotation text exceeds 500000 characters");
+        }
+        const sessionId = typeof payload?.sessionId === "string" && payload.sessionId.trim()
+          ? payload.sessionId.trim().slice(0, 128) : undefined;
+        if (!this.services.insertComposerText) {
+          throw apiError("UNSUPPORTED", "host api not available: composer.insertText");
+        }
+        this.services.insertComposerText({ ...(sessionId ? { sessionId } : {}), text });
+        return { ok: true };
+      }
       default:
         // The panel is the plugin's own UI: any channel the host does not
         // implement itself is forwarded to the plugin's onPanelInvoke so

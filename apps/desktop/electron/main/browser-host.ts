@@ -611,9 +611,12 @@ export class BrowserHost {
   }
 
   getStateForPlugin(sessionId?: string, tabId?: string): BrowserState | null {
-    return this.stateFor(this.operationPage(sessionId, tabId));
+    const page = this.operationPage(sessionId, tabId);
+    return this.stateFor(page) ?? {
+      url: "", title: "", isLoading: page.navigating, canGoBack: false, canGoForward: false,
+      ...this.contextFor(page),
+    };
   }
-
   /** Rehydrate side-panel tabs after a renderer reload; DOM stays in Main. */
   getPages(sessionId: string): BrowserState[] {
     if (!this.deps.isPluginLoaded(BROWSER_PLUGIN_ID)) return [];

@@ -5389,3 +5389,27 @@ Build two actual runtimes with identical configuration and different scratch dir
 - **Specs linked**: `docs/spec/03-runtime/07-process-model.md`, `docs/spec/04-ux/09-interaction-patterns.md`
 - **Acceptance criterion**: E (conversation scrolling and performance)
 - **Status**: Documented (covered by `chromium-switches.test.mjs`, `transcript-reading-anchor.test.mjs`, and `transcript-style.test.mjs`; Electron E2E harness not run in this checkout without installed dependencies)
+
+## E2E-CHAT-composer-image-annotation: Composer image previews annotate and inject
+
+- **Preconditions**: A composer draft has one or more pasted images (inline
+  chips with tokens) and a writable session scratch.
+- **Steps**: 1) Observe attached images above the input as equal-size cropped
+  rounded tiles in one horizontal row; hover a tile and use its remove button.
+  2) With more images than fit, wheel over the row and confirm it scrolls
+  sideways. 3) Click a tile; wheel over the preview; click Annotate, draw a
+  mark, click Done. 4) Open a transcript image viewer and do the same with
+  Inject into input.
+- **Expected**: All tiles share the fixed cropped rounded rectangle and stay on
+  one row; wheel scrolls the row horizontally. The preview wheel zooms by
+  default while dragging pans. Annotated marks compose into PNG bytes: Done in
+  the composer preview replaces the attachment while keeping its inline token;
+  in the transcript viewer Inject into input appends a new image attachment via
+  the composer bridge. Removing a tile drops both its reference and inline
+  token.
+- **Specs linked**: `03-runtime/21-image-generation.md`,
+  `04-ux/08-component-spec.md` §8.3.
+- **Acceptance**: C (conversation & stream), Quality
+- **Milestone**: M5
+- **Status**: Electron fixture covered (`image-annotation-user-path.test.mjs`)
+  and unit-covered (`image-annotation.test.mjs`)

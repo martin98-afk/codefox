@@ -74,6 +74,26 @@ export function currentWorkPanelContext(state: AppState): WorkPanelContext {
   };
 }
 
+/**
+ * Context key for the sessionless home (the initial page, where no
+ * conversation exists yet). Its work-panel context is not shared with any
+ * session and is replaced as soon as a session becomes active.
+ */
+const HOME_WORK_PANEL_KEY = "";
+
+function panelSessionKey(sessionId: string | undefined): string {
+  return sessionId ?? HOME_WORK_PANEL_KEY;
+}
+
+function isVisiblePanelSession(
+  state: AppState,
+  sessionId: string | undefined,
+  pending: (sessionId: string) => boolean,
+): boolean {
+  const key = panelSessionKey(sessionId);
+  return panelSessionKey(state.activeSessionId) === key && !pending(key);
+}
+
 export function switchWorkPanelSession(
   state: AppState,
   nextSessionId?: string,
@@ -189,8 +209,7 @@ export function createWorkPanelSlice({
 
   openWorkPanel: () => {
     const state = get();
-    const sessionId = state.activeSessionId;
-    if (!sessionId) return;
+    const sessionId = panelSessionKey(state.activeSessionId);
     const current = currentWorkPanelContext(state);
     const context =
       current.tabs.length > 0
@@ -220,7 +239,6 @@ export function createWorkPanelSlice({
   },
 
   openWorkPanelTabForSession: (sessionId, tab) => {
-    if (!sessionId) return;
     const current = get();
     const session = current.sessions.find((item) => item.id === sessionId);
     if (isRemoteSession(session) || sessionId.startsWith("remote:")) {
@@ -232,8 +250,11 @@ export function createWorkPanelSlice({
       // A `remote:` id with no session record renders an empty panel, so only
       // an inventory-backed remote session may reveal it; the request itself
       // stays harmless for a later remount.
-      const affectsVisibleSession = Boolean(session)
-        && current.activeSessionId === sessionId && !isSessionSelectionPending(sessionId);
+      const affectsVisibleSession = Boolean(session) && isVisiblePanelSession(
+        current,
+        sessionId,
+        isSessionSelectionPending,
+      );
       set({
         remoteFileRequest: { sessionId, path, seq: ++remoteFileRequestSeq },
         ...(affectsVisibleSession ? { workPanelOpen: true } : {}),
@@ -241,9 +262,11 @@ export function createWorkPanelSlice({
       return;
     }
     set((state) => {
-      const affectsVisibleSession =
-        state.activeSessionId === sessionId &&
-        (!isSessionSelectionPending(sessionId));
+      const affectsVisibleSession = isVisiblePanelSession(
+        state,
+        sessionId,
+        isSessionSelectionPending,
+      );
       const context = affectsVisibleSession
         ? currentWorkPanelContext(state)
         : state.workPanelContexts[sessionId] ?? emptyWorkPanelContext();
@@ -296,13 +319,10 @@ export function createWorkPanelSlice({
     });
   },
   openWorkPanelTab: (tab) => {
-    const sessionId = get().activeSessionId;
-    if (!sessionId) return;
-    get().openWorkPanelTabForSession(sessionId, tab);
+    get().openWorkPanelTabForSession(panelSessionKey(get().activeSessionId), tab);
   },
   openNewWorkPanelTab: () => {
-    const sessionId = get().activeSessionId;
-    if (!sessionId) return;
+    const sessionId = panelSessionKey(get().activeSessionId);
     // DriFox: the workbench has at most one start page; the + trigger is a
     // no-op while it exists.
     if (get().workPanelTabs.some((tab) => tab.kind === "new")) return;
@@ -310,9 +330,11 @@ export function createWorkPanelSlice({
   },
   replaceWorkPanelTab: (sourceTabId, tab) => {
     set((state) => {
-      const sessionId = state.activeSessionId;
-      if (!sessionId) return {};
-      if (isRemoteSession(state.sessions.find((session) => session.id === sessionId)) || sessionId.startsWith("remote:")) return {};
+      const sessionId = panelSessionKey(state.activeSessionId);
+      if (
+        isRemoteSession(state.sessions.find((session) => session.id === state.activeSessionId)) ||
+        sessionId.startsWith("remote:")
+      ) return {};
       const next = replaceWorkPanelTabState(
         {
           tabs: state.workPanelTabs,
@@ -344,8 +366,7 @@ export function createWorkPanelSlice({
   },
   activateWorkPanelTab: (tabId) => {
     set((state) => {
-      const sessionId = state.activeSessionId;
-      if (!sessionId) return {};
+      const sessionId = panelSessionKey(state.activeSessionId);
       const next = activateWorkPanelTabState(
         {
           tabs: state.workPanelTabs,
@@ -373,8 +394,7 @@ export function createWorkPanelSlice({
   },
   reorderWorkPanelTabs: (sourceTabId, targetTabId, insertAfter) => {
     set((state) => {
-      const sessionId = state.activeSessionId;
-      if (!sessionId) return {};
+      const sessionId = panelSessionKey(state.activeSessionId);
       const next = reorderWorkPanelTabsState(
         {
           tabs: state.workPanelTabs,
@@ -406,12 +426,11 @@ export function createWorkPanelSlice({
     const browserTab = current.workPanelTabs.find(
       (tab) => tab.id === tabId && tab.resource === "pi.browser/browser",
     );
-    if (current.activeSessionId && browserTab) {
-      closeBrowserWorkPanelTab(current.activeSessionId, browserTab.id);
+    if (browserTab) {
+      closeBrowserWorkPanelTab(panelSessionKey(current.activeSessionId), browserTab.id);
     }
     set((state) => {
-      const sessionId = state.activeSessionId;
-      if (!sessionId) return {};
+      const sessionId = panelSessionKey(state.activeSessionId);
       const closed = closeWorkPanelTabState(
         {
           tabs: state.workPanelTabs,
@@ -450,8 +469,7 @@ export function createWorkPanelSlice({
   },
   closeOtherWorkPanelTabs: (tabId) => {
     const current = get();
-    const sessionId = current.activeSessionId;
-    if (!sessionId) return;
+    const sessionId = panelSessionKey(current.activeSessionId);
     const state = {
       tabs: current.workPanelTabs,
       activeTabId: current.activeWorkPanelTabId,
@@ -483,8 +501,7 @@ export function createWorkPanelSlice({
   },
   closeAllWorkPanelTabs: () => {
     const current = get();
-    const sessionId = current.activeSessionId;
-    if (!sessionId) return;
+    const sessionId = panelSessionKey(current.activeSessionId);
     const state = {
       tabs: current.workPanelTabs,
       activeTabId: current.activeWorkPanelTabId,
@@ -521,8 +538,8 @@ export function createWorkPanelSlice({
   },
   collapseWorkPanel: () => {
     const state = get();
-    const sessionId = state.activeSessionId;
-    if (!sessionId || !state.workPanelOpen) return;
+    const sessionId = panelSessionKey(state.activeSessionId);
+    if (!state.workPanelOpen) return;
     set({
       workPanelOpen: false,
       workPanelContexts: {
@@ -556,10 +573,14 @@ export function createWorkPanelSlice({
     get().openWorkPanelTab(fileWorkPanelTab(path, mimeType, position));
   },
   updateBrowserWorkPanelTab: (event) => {
-    const sessionId = event.sessionId;
-    if (!sessionId || !event.tabId || !event.url) return;
+    const sessionId = panelSessionKey(event.sessionId || undefined);
+    if (!event.tabId || !event.url) return;
     set((state) => {
-      const visible = state.activeSessionId === sessionId && !isSessionSelectionPending(sessionId);
+      const visible = isVisiblePanelSession(
+        state,
+        sessionId,
+        isSessionSelectionPending,
+      );
       const context = visible ? currentWorkPanelContext(state) : state.workPanelContexts[sessionId];
       if (!context || !context.tabs.some((tab) => tab.id === event.tabId && tab.resource === "pi.browser/browser")) return {};
       const tabs = context.tabs.map((tab) => tab.id === event.tabId

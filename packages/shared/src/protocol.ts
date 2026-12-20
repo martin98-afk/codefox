@@ -590,6 +590,8 @@ export const IPC = {
      */
     pluginComposerSuggestion: "pi-desktop/plugin/composer/event/suggestion",
     composerFileLines: "pi-desktop/composer/event/fileLines",
+    /** Text the shell should append to the active composer draft (browser annotations). */
+    composerInsertText: "pi-desktop/composer/event/insertText",
     windowMaximized: "pi-desktop/window/event/maximized",
     windowFullScreen: "pi-desktop/window/event/fullscreen",
     windowWorkPanelResize: "pi-desktop/window/event/workPanelResize",

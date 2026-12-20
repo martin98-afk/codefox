@@ -57,7 +57,18 @@ api.searchSessions = async (query, offset = 0) => {
 await i18n.use(initReactI18next).init({ lng: "en", keySeparator: false,
   resources: { en: { translation: flattenCatalog(catalogs.en) } },
   interpolation: { escapeValue: false } });
-useAppStore.setState({ activeSessionId: "s-current", workspace: { path: "/repo", name: "repo" } });
+useAppStore.setState({
+  activeSessionId: "s-current",
+  workspace: { path: "/repo", name: "repo" },
+  sessions: [
+    { id: "s-current", title: "Current Conversation", updatedAt: "2026-01-05T00:00:00.000Z", projectPath: "/repo" },
+    { id: "s-run", title: "Automation Run", scheduledRun: true, updatedAt: "2026-01-06T00:00:00.000Z" },
+    { id: "remote:s-remote", title: "Remote Conversation", source: "remote", updatedAt: "2026-01-07T00:00:00.000Z" },
+    { id: "s-untitled", title: "New chat", updatedAt: "2026-01-08T00:00:00.000Z" },
+    { id: "s-recent", title: "Recent Conversation", updatedAt: "2026-01-02T00:00:00.000Z", projectPath: "/work/repo" },
+    { id: "s-older", title: "Older Conversation", updatedAt: "2026-01-01T00:00:00.000Z" },
+  ],
+});
 
 const noop = () => {};
 let draft;
@@ -120,7 +131,17 @@ window.sessionMentionProbe = async () => {
 
   await type("@");
   await until(() => options().includes("src/app.ts"), "the @ menu did not open");
+  await until(() => options().includes("Recent Conversation"), "a bare @ must list recent conversations");
   check(queries.length === 0, "a bare @ must not search conversations");
+  check(headings()[0] === "Conversations", "the Conversations group must lead the menu");
+  check(options().indexOf("Recent Conversation") < options().indexOf("Older Conversation"), "recent conversations sort by update time");
+  check(options().indexOf("Older Conversation") < options().indexOf("src/app.ts"), "conversations sit above files");
+  check(!options().includes("Current Conversation") && !options().includes("Automation Run") &&
+    !options().includes("Remote Conversation") && !options().includes("New chat"),
+    "bare @ must hide current, automation, remote and untitled sessions");
+  const recentRow = [...document.querySelectorAll('[role="option"]')]
+    .find((item) => item.getAttribute("aria-label") === "Recent Conversation");
+  check(recentRow.textContent.includes("repo"), "a recent conversation row shows its project");
 
   await type("@app");
   await until(() => options().includes("App Conversation"), "the session hit was not listed");

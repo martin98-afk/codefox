@@ -6,12 +6,13 @@ import { loadStyles } from "./helpers/styles.mjs";
 const settingsSource = await readSettingsSource();
 const globalStyles = await loadStyles();
 
-test("the Settings dialog owns no window drag region", () => {
-  // Settings is a modal over the shell; the shell keeps its own titlebar drag
-  // band, so the dialog must not add one that would swallow control clicks.
-  assert.doesNotMatch(settingsSource, /settings-titlebar/);
-  assert.doesNotMatch(settingsSource, /className="[^"]*\bdrag\b[^"]*"/);
-  assert.doesNotMatch(globalStyles, /\.settings-titlebar\b/);
+test("the Settings page drags by its transparent top band and the back button opts out", () => {
+  // Settings fills the window flush to the top edge, so it owns a transparent
+  // drag band the shell no longer shows. The back button stays clickable.
+  assert.match(settingsSource, /className="settings-page-drag"/);
+  assert.match(settingsSource, /className="settings-back-btn"/);
+  assert.match(globalStyles, /\.settings-page-drag\s*\{[^}]*-webkit-app-region:\s*drag;/s);
+  assert.match(globalStyles, /\.settings-back-btn\s*\{[^}]*-webkit-app-region:\s*no-drag;/s);
 });
 
 test("the Settings rail keeps the shared width token", () => {

@@ -424,8 +424,8 @@ export function registerPluginUiIpc({
       if (!existsSync(htmlPath)) throw new Error("view entry missing");
       const resolved = viewInstance(view, sessionId);
       if ("error" in resolved) throw new Error(resolved.error);
-      if (isBrowserView && sessionId) {
-        browserHost.setChromeSession(sessionId, typeof payload.tabId === "string" ? payload.tabId : undefined, location);
+      if (isBrowserView) {
+        browserHost.setChromeSession(sessionId || undefined, typeof payload.tabId === "string" ? payload.tabId : undefined, location);
       }
       pluginViews.open({
         pluginId,
@@ -487,11 +487,10 @@ export function registerPluginUiIpc({
       const sessionId = String(payload?.sessionId ?? "").trim();
       if (
         payload?.visible === true &&
-        sessionId &&
         pluginId === BROWSER_PLUGIN_ID &&
         viewId === BROWSER_VIEW_ID
       ) {
-        browserHost.setChromeSession(sessionId);
+        browserHost.setChromeSession(sessionId || undefined);
       }
       pluginViews.setVisible(
         pluginId,

@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR: Retain opt-in Composer suggestions in the renderer","description":"","frontmatter":{},"headers":[],"relativePath":"adr/plugin-retained-composer-suggestions.md","filePath":"adr/plugin-retained-composer-suggestions.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/plugin-retained-composer-suggestions.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-retain-opt-in-composer-suggestions-in-the-renderer" tabindex="-1">ADR: Retain opt-in Composer suggestions in the renderer <a class="header-anchor" href="#adr-retain-opt-in-composer-suggestions-in-the-renderer" aria-label="Permalink to &quot;ADR: Retain opt-in Composer suggestions in the renderer&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-12-15</li><li>Extends: <a href="./plugin-turn-observation-model-context-and-suggestion-targets">Composer suggestion targets</a></li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>A visibility-bound target correctly rejects a late completion after a session switch, but also discards an unhandled suggestion when the user returns. A plugin-side cache cannot tell whether the user edited and emptied the draft while away. Replaying an offer on every activation would revive dismissed suggestions, incur duplicate requests or require access to the draft.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Keep existing targets unchanged. Add an explicitly requested, single-use target for an initially visible, empty Composer. Main owns authorization, turn identity and delivery deadlines. The renderer keeps the revision, draft key, project and selected candidate in a bounded, in-memory session cache. Only a still-eligible Composer may restore the group. An inactive delivery does not count as visible.</p><p>Plugins request standard actions with data, not executable UI. The host registers them under the offering plugin in the existing left <code>composerControl</code> slot. Main routes regeneration only to that owner; replacement requires a fresh probe tied to the original request. This avoids plugin-specific shell branches, new renderer grants, and handing the plugin a draft-write capability.</p><p>Separately, trusted <code>before_agent_start</code> handlers receive the turn mode so guidance can match the tools available in that mode. The process bridge preserves declared <code>planSafeActions</code> for host validation. Neither metadata field authorizes a tool call; host checks and tool-side guards still apply.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><p>Reload or eviction can lose suggestions by design. They are not transcript records and no database migration is needed. Old clients can use ephemeral groups or a single line. An unsuccessful regeneration leaves the previous group usable; a dismissed or edited group cannot be revived by a late reply.</p></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/plugin-retained-composer-suggestions.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const pluginRetainedComposerSuggestions = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  pluginRetainedComposerSuggestions as default
+};

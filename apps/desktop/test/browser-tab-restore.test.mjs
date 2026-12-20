@@ -121,3 +121,28 @@ test("bulk tab closing retains the target and releases Browser resources", () =>
     tabId: remainingBrowser.id,
   });
 });
+
+test("the sessionless initial page can open the work panel and its tool tabs", () => {
+  let state = {
+    activeSessionId: undefined, sessions: [], workPanelOpen: false,
+    workPanelTabs: [], activeWorkPanelTabId: null, workPanelFileRequest: null,
+    workPanelContexts: {}, pluginViews: [],
+  };
+  const get = () => state;
+  const set = (value) => { state = { ...state, ...(typeof value === "function" ? value(state) : value) }; };
+  Object.assign(state, module.exports.createWorkPanelSlice({ get, set, isSessionSelectionPending: () => false }));
+
+  get().openWorkPanel();
+  assert.equal(get().workPanelOpen, true);
+  assert.equal(get().workPanelTabs.length, 1);
+  assert.equal(get().workPanelTabs[0].kind, "new");
+
+  const review = workPanelTabs.toolWorkPanelTab("review");
+  get().openWorkPanelTab(review);
+  assert.deepEqual(get().workPanelTabs, [review]);
+  assert.equal(get().activeWorkPanelTabId, review.id);
+
+  get().collapseWorkPanel();
+  assert.equal(get().workPanelOpen, false);
+  assert.equal(get().workPanelContexts[""].open, false);
+});

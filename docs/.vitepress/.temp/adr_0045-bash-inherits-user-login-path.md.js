@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse(`{"title":"ADR 0045: Bash tool inherits the user's login-shell PATH","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0045-bash-inherits-user-login-path.md","filePath":"adr/0045-bash-inherits-user-login-path.md","lastUpdated":1797749727000}`);
+const _sfc_main = { name: "adr/0045-bash-inherits-user-login-path.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0045-bash-tool-inherits-the-user-s-login-shell-path" tabindex="-1">ADR 0045: Bash tool inherits the user&#39;s login-shell PATH <a class="header-anchor" href="#adr-0045-bash-tool-inherits-the-user-s-login-shell-path" aria-label="Permalink to &quot;ADR 0045: Bash tool inherits the user&#39;s login-shell PATH&quot;">​</a></h1><ul><li>Status: Accepted (amended 2026-09-20, D600 / issue #571)</li><li>Date: 2026-08-02</li><li>Related: D084, D181</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>The Bash tool runs agent commands through <code>bash -lc</code> (D084), which sources only the bash profile. On macOS, where zsh initializes nvm, pnpm, and Homebrew in <code>~/.zshrc</code> / <code>~/.zprofile</code>, commands cannot resolve anything only the user&#39;s own shell exports, and a Finder/Dock launch reduces the environment to a minimal GUI PATH.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>On Unix the first Bash call probes the user&#39;s login shell for its PATH — <code>$SHELL</code> (fallback <code>/bin/zsh</code> → <code>/bin/bash</code> → <code>/bin/sh</code>) running <code>-lic &#39;printf %s &quot;$PATH&quot;&#39;</code> under a time bound, keeping only the last stdout line — and caches it per process, injecting it into every Bash subprocess via <code>cmd.env(&quot;PATH&quot;, ...)</code>. The probe is best-effort: any failure leaves the host PATH unchanged, and Windows keeps <code>bash -c</code> with the host environment. Agent commands remain POSIX bash; only the child PATH is enriched.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li><code>node</code>/<code>npm</code>/<code>pnpm</code>, Homebrew tooling, and other login-shell exports resolve inside Bash calls, matching a fresh terminal.</li><li><code>bash -lc</code> still re-runs the bash profile, so conda/brew hooks may reorder entries on top of the injected login PATH.</li><li>Stdio MCP servers from Electron main use the same login-shell PATH (D600 / issue #571), since they share the Finder/Dock GUI PATH problem.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Run commands in <code>$SHELL</code>: breaks the D084 POSIX-bash contract.</li><li>Source rc files from the wrapper command: each shell&#39;s rc grammar would need a special case.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0045-bash-inherits-user-login-path.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0045BashInheritsUserLoginPath = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0045BashInheritsUserLoginPath as default
+};

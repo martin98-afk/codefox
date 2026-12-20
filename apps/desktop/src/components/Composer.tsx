@@ -24,6 +24,7 @@ import {
   type ShortcutPlatform,
 } from "@pi-desktop/shared";
 import { useAppStore } from "../stores/app-store";
+import { api } from "../lib/api";
 import { latestTurnContextInspector } from "../lib/latest-turn-context";
 import { isActivePlanExecution, pendingRevisionPlan } from "../lib/plan-mode-state";
 import { headAsk, queuedAskCount } from "../lib/pending-asks";
@@ -581,6 +582,24 @@ export function Composer({
   // Plugin draft and attachment actions reach this composer while it takes input.
   usePluginComposerBridge({ ...draft, inputBlocked: inputBlocked || approvalPending, enabled: localToolsAllowed });
 
+  // Browser page annotations append their generated prompt to the active draft.
+  const externalInsertRef = useRef<(payload: { sessionId?: string; text: string }) => void>(() => {});
+  externalInsertRef.current = (payload) => {
+    if (!payload || typeof payload.text !== "string" || !payload.text.trim()) return;
+    if (payload.sessionId) {
+      if (!activeSessionId || payload.sessionId !== activeSessionId) return;
+    } else if (activeSessionId) {
+      return;
+    }
+    if (inputBlocked) return;
+    const current = readLiveDraft();
+    const next = current.trim()
+      ? `${current.replace(/\s+$/, "")}\n\n${payload.text}`
+      : payload.text;
+    applyEditorDraft(next, fileReferencesRef.current, next.length, true);
+  };
+  useEffect(() => api.onComposerInsertText((payload) => externalInsertRef.current(payload)), []);
+
   // Keep the transcript's bottom reserve in sync with the composer's real
   // height (it grows with multi-line input) so the last message sits just
   // above the box instead of far below it.
@@ -649,6 +668,7 @@ export function Composer({
           className={`composer-shell${inputBlocked ? " is-gated" : ""}${
             dropTargetActive ? " is-drop-target" : ""
           }`}
+          hidden={Boolean(pendingAsk)}
           onDragEnter={onComposerDragEnter}
           onDragOver={onComposerDragOver}
           onDragLeave={onComposerDragLeave}

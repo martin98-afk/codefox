@@ -8,6 +8,7 @@ import { Composer } from "./Composer";
 import { HomeMascotLogo } from "./HomeMascotLogo";
 import { HomeProjectSwitcher } from "./HomeProjectSwitcher";
 import { WelcomePluginCards } from "./WelcomePluginCards";
+import { HomeWorkspaceBar } from "./HomeWorkspaceBar";
 import {
   CONVERSATION_WELCOME_TAB,
   WelcomeTabPanel,
@@ -241,6 +242,7 @@ export const ChatSurface = memo(function ChatSurface({
                 onSelect={setWelcomeTabId}
               />
             ) : null}
+            <HomeWorkspaceBar />
             <StableComposer variant="home" />
           </div>
         </div>

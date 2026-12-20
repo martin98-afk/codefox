@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR: Custom storage location with cold migration","description":"","frontmatter":{},"headers":[],"relativePath":"adr/custom-storage-location.md","filePath":"adr/custom-storage-location.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/custom-storage-location.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-custom-storage-location-with-cold-migration" tabindex="-1">ADR: Custom storage location with cold migration <a class="header-anchor" href="#adr-custom-storage-location-with-cold-migration" aria-label="Permalink to &quot;ADR: Custom storage location with cold migration&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-10-01</li><li>Related: issue #1213, ADR 0011, ADR 0094</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Application data and Chromium browser and plugin state accumulate on the default system volume, and moving only the host root strands browser state and absolute attachment and plugin references, while copying a live database or profile risks inconsistent snapshots and late writes.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Use explicit settings confirmation followed by the existing ordered shutdown, journal pending work in the original Electron <code>userData</code> directory, which stays the installation identity and single-instance lock, and show cold migration progress in a sandboxed nonpersistent window before any writer boots. An empty selected destination owns <code>data/</code> and <code>browser/</code>: the filesystem service copies every profile file, preserves links and permissions, verifies bytes, and records ownership for retry, then Rust alone rewrites known host-owned structured paths and the copied SQLite index offline without schema upgrades or startup recovery. The durable pointer is published atomically afterwards, normal startup sets Chromium <code>sessionData</code> before ready, and the selected root reaches every existing service. Source profiles stay as visible backups behind a separate confirmed cleanup action.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Migration needs room for one verified copy plus metadata, and source data is untouched when copying fails.</li><li>A missing custom volume blocks startup with a recovery message rather than creating a misleading empty profile.</li><li>Unknown plugin-private absolute references keep their bytes, and no schema, protocol, or plugin SDK change is required.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Live relocation: rejected, SQLite, plugin processes, browser partitions, and logs share no atomic live-switch boundary.</li><li>Move <code>userData</code> and its lock: rejected, it changes installation identity and admits competing launches during migration.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/custom-storage-location.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const customStorageLocation = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  customStorageLocation as default
+};

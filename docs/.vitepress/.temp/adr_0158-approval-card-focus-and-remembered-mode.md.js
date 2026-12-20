@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0158: Keep approval cards focused and remember the selected mode","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0158-approval-card-focus-and-remembered-mode.md","filePath":"adr/0158-approval-card-focus-and-remembered-mode.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0158-approval-card-focus-and-remembered-mode.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0158-keep-approval-cards-focused-and-remember-the-selected-mode" tabindex="-1">ADR 0158: Keep approval cards focused and remember the selected mode <a class="header-anchor" href="#adr-0158-keep-approval-cards-focused-and-remember-the-selected-mode" aria-label="Permalink to &quot;ADR 0158: Keep approval cards focused and remember the selected mode&quot;">​</a></h1><ul><li>Status: Accepted for implementation</li><li>Date: 2026-08-12</li><li>Amends: D189 · ADR 0053</li><li>Related: D215 · E2E-106</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>The Plan/Goal approval card repeated the question, status, and deadline beside the artifact opener, reset the approval mode to Ask for every proposal, and derived artifact filenames fell back to a generic <code>plan</code>/<code>goal</code> stem for non-ASCII titles.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>The pending card renders only the proposal title, the host-created artifact path and open action, Reject, and the Approve split-button. Choosing Ask, Accept edits, or Auto stores that choice in renderer-local device preferences as the default for later approvals, with Ask as the fallback when storage is unavailable or invalid, and generated filenames keep alphanumeric Unicode title characters, normalize separators to hyphens, and retain the timestamp and collision suffix under <code>.pi/&lt;kind&gt;/</code>. The host approval deadline stays an internal fail-closed boundary rather than card content.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>The card stays compact and keeps attention on the decision and the artifact.</li><li>Auto and Accept edits users do not reselect a mode per proposal on a device.</li><li>Localized titles yield recognizable names while files stay host-owned; the wire and storage contract is unchanged.</li></ul><h2 id="alternatives-considered" tabindex="-1">Alternatives considered <a class="header-anchor" href="#alternatives-considered" aria-label="Permalink to &quot;Alternatives considered&quot;">​</a></h2><ul><li>Persist the mode in host settings: rejected; it is a renderer preference and would widen the protocol boundary.</li><li>Keep a collapsed question and deadline section: rejected; the full Markdown is reachable through the host-created file.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0158-approval-card-focus-and-remembered-mode.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0158ApprovalCardFocusAndRememberedMode = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0158ApprovalCardFocusAndRememberedMode as default
+};

@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0208: Plugin Desktop Control Requires Native User Consent","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0208-plugin-desktop-control-native-consent.md","filePath":"adr/0208-plugin-desktop-control-native-consent.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0208-plugin-desktop-control-native-consent.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0208-plugin-desktop-control-requires-native-user-consent" tabindex="-1">ADR 0208: Plugin Desktop Control Requires Native User Consent <a class="header-anchor" href="#adr-0208-plugin-desktop-control-requires-native-user-consent" aria-label="Permalink to &quot;ADR 0208: Plugin Desktop Control Requires Native User Consent&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-09-10</li><li>Related: D370, D372, D377, ADR 0203</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p><code>desktop.control</code> gives a plugin the reviewed operation catalog of the local MCP control plane, sharing one permission and persistence implementation with MCP, where the controller&#39;s <code>confirm: true</code> is the agent&#39;s own acknowledgement (D372). From plugin code the plugin sets that flag itself, so a holder could delete sessions, switch a session to <code>auto</code> tool approval, or resolve a pending tool permission with no human in the loop.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>A <code>dangerous</code> desktop operation from a plugin needs two answers: the plugin&#39;s <code>confirm: true</code> stays required first (<code>CONFIRMATION_REQUIRED</code> otherwise), and Electron main then asks the user in a native blocking dialog attached to the main window showing the catalog operation id, its description, and a bounded argument preview, never plugin- or model-authored text, so an injected transcript cannot relabel <code>session/delete</code>. Escape, dismissal, and Deny are refusals (<code>PERMISSION_DENIED</code>), the answer is per call with no &quot;allow until quit&quot;, a host without a dialog service refuses every dangerous plugin operation, and every invocation and refusal is audited with plugin id, operation, and risk. <code>read</code> and <code>write</code> operations are unchanged, and <code>ui.microphone</code> stays a separate narrower grant for audio capture inside the plugin&#39;s isolated panel session.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Plugin-originated destructive operations gain the human-in-the-loop guarantee that out-of-scope plugin file access already has (<code>confirmFsAccess</code>).</li><li>The MCP contract is unchanged, so external agents still acknowledge with <code>confirm: true</code> once the user enables the loopback control plane.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0208-plugin-desktop-control-native-consent.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0208PluginDesktopControlNativeConsent = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0208PluginDesktopControlNativeConsent as default
+};

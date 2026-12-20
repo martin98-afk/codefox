@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0273: Git Checkout as a Create Project Source","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0273-git-checkout-create-project-source.md","filePath":"adr/0273-git-checkout-create-project-source.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0273-git-checkout-create-project-source.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0273-git-checkout-as-a-create-project-source" tabindex="-1">ADR 0273: Git Checkout as a Create Project Source <a class="header-anchor" href="#adr-0273-git-checkout-as-a-create-project-source" aria-label="Permalink to &quot;ADR 0273: Git Checkout as a Create Project Source&quot;">​</a></h1><ul><li>Status: Accepted for implementation (amends ADR 0233, ADR 0247)</li><li>Date: 2026-09-17</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>ADR 0233 gave the renderer one Create project surface (name plus local folders), and the home switcher already cloned through <code>project/clone</code> under ADR 0247&#39;s public-host rules, but that switcher only renders inside the hero of a project-bound session, so a fresh installation needed a local folder before any clone entry existed.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>The Create project dialog owns a source selector with two equal peers, This computer and Git repository, where the git source keeps the single name field, adds a repository URL and one clone destination row, and parses the URL with the same <code>parseGitCloneUrl</code> rules as the home switcher. Main exposes additive <code>project/cloneCheckout({ url, parentPath })</code>, which clones into an explicit parent folder and returns <code>{ path, name }</code> without touching the active workspace, and creation still flows through <code>project-group/create</code> so a checkout becomes the primary root of one logical group, exactly like a folder pick. <code>project/clone</code> keeps its behavior for the home switcher.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>A fresh installation can create its first project from a public repository, and the destination is explicit before <code>git clone</code> runs.</li><li>Private, loopback, link-local, credential-bearing, and malformed remotes stay rejected before git runs (ADR 0247).</li><li>A failed group creation leaves the folder on disk for a retry, and no protocol, schema, host RPC, or storage change is needed.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Reuse <code>project/clone</code> in the dialog: it activates a project before the group exists.</li><li>Let main pick the destination silently: a clone should never choose its own folder.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0273-git-checkout-create-project-source.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0273GitCheckoutCreateProjectSource = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0273GitCheckoutCreateProjectSource as default
+};

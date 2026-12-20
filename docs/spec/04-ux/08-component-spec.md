@@ -4211,6 +4211,10 @@ Anatomy:
   binary, image, oversized, or failed reads keep the chip. Ordinary files stay
   compact chips. Unsent images render as the same compact inline chip inside the
   editable draft, at the insertion point, with the image glyph and leaf name.
+  The draft's images also render as large rounded preview tiles above the
+  editable input inside the composer shell, bounded to 200px height; clicking a
+  tile opens the modal preview and a hover/focus remove button detaches the
+  image.
   Hovering one reveals a read-only preview card of its bounded data URL above
   the chip, or below it when the chip sits on the first line; moving the pointer
   away, typing, scrolling, resizing, or opening the modal dismisses the card,
@@ -4228,14 +4232,21 @@ Anatomy:
   the image is horizontally and vertically centered, keeps its aspect ratio,
   and initially fits available space without upscaling small images. The
   preview supports zoom, fit reset, original-image download, and previous/next
-  navigation across the draft's images. Dragging with the primary pointer or
-  scrolling pans the image at any zoom; pointer capture keeps a drag continuous
+  navigation across the draft's images. Dragging with the primary pointer pans
+  the image at any zoom; the mouse wheel zooms by default; pointer capture keeps
+  a drag continuous
   outside the image, and release/cancel ends it without dismissing the modal.
   A visible portion remains in bounds. Fit reset and switching images recenter
   the image; switching images also resets zoom. Escape,
   the close button, or a blank-area click dismisses it and restores the prior
   input focus/caret. Focus remains inside the modal, and native plugin surfaces
   are hidden while it is open. The remove button never opens or submits.
+  A floating annotation capsule offers Annotate (pen, rectangle, arrow, text,
+  pan), six colors, two stroke widths, undo, clipboard copy, and Apply to input;
+  Apply composes the marks into a PNG, replaces the attachment while keeping its
+  inline token, and closes the preview. The same capsule in the transcript
+  viewer injects the annotated PNG into the active composer as a new image
+  attachment.
   Preview cards and the modal use the bounded, contained `fs/readImageDataUrl`
   bridge, including allowed scratch files when no project is open. Missing,
   unsupported, oversized, or undecodable images show a retry state and retain

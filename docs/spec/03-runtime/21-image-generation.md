@@ -145,6 +145,15 @@ The same viewer implementation also serves transcript images (local and
 remote Markdown images and user image attachments, see
 `docs/spec/04-ux/08-component-spec.md`); this gallery keeps its own labels
 ("Generated image N"), download names, and behavior.
+Readable local images in this viewer carry a floating annotation capsule
+(pen, rectangle, arrow, text, pan; six colors; two stroke widths; undo; copy)
+whose Apply action composes the marks into PNG bytes. In the transcript viewer
+Apply injects the annotated PNG into the active composer as a new image
+attachment; in the composer attachment preview it replaces that attachment
+while keeping its inline token. The mouse wheel zooms either viewer by default
+and dragging pans. The composer shows attached images as large preview tiles
+above the input; clicking a tile opens its preview and its remove button
+detaches the image.
 
 The renderer owns successful-result previews in the conversation. The bundled
 imagegen skill confirms generation in text and reports failures, but does not

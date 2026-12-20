@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR: Retain a host-owned browser page per resource tab","description":"","frontmatter":{},"headers":[],"relativePath":"adr/retained-browser-pages-per-tab.md","filePath":"adr/retained-browser-pages-per-tab.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/retained-browser-pages-per-tab.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-retain-a-host-owned-browser-page-per-resource-tab" tabindex="-1">ADR: Retain a host-owned browser page per resource tab <a class="header-anchor" href="#adr-retain-a-host-owned-browser-page-per-resource-tab" aria-label="Permalink to &quot;ADR: Retain a host-owned browser page per resource tab&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-09-26</li><li>Supersedes: ADR 0170 clause 6 (singleton guest)</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Browser resource tabs retained addresses but shared one guest, so switching reloaded pages and discarded form, scroll, and JavaScript state, while mixing session-only navigation with tab addresses let <code>BrowserPreview</code> overwrite the active tab and exposed old state in empty tabs.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Electron Main&#39;s <code>BrowserHost</code> owns pages keyed by session id and tab id. Each page owns its <code>BrowserPane</code>, CDP state, navigation generation, and browser state; only the selected page attaches to the measured browser hole, and hidden pages keep their <code>WebContents</code> under background throttling. The browser partition and existing URL, permission, file-root, and CDP allowlists stay intact. <code>BrowserPreview</code> asks <code>BrowserHost</code> to create and load a resource page before its renderer tab mounts, and background <code>browser.navigate</code> runs in its session&#39;s connected page, so presentation and the tool connection are independent (see <a href="./browser-background-lifecycle">background lifecycle</a>). Bundled chrome tags requests with the owning session and tab, so a delayed reply cannot repaint another tab. Closing a tab releases its page and CDP state, as do session deletion, plugin disposal, and shutdown; a renderer reload only detaches presentation while Main keeps the pages for restoring side-panel tabs.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Tab switching preserves forms, scroll position, and per-tab history without another load, and stale work cannot change another tab.</li><li>Memory grows with open pages and is released by closing tabs; hidden pages idle for 30 minutes are also released (<a href="./browser-idle-page-release">idle page release</a>).</li><li>Restart persists no arbitrary DOM and a crash does not promise unsaved-form recovery; no schema or plugin permission is added.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/retained-browser-pages-per-tab.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const retainedBrowserPagesPerTab = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  retainedBrowserPagesPerTab as default
+};

@@ -2465,6 +2465,8 @@ sklm: {
     pin: "프로젝트 고정",
     unpin: "프로젝트 고정 해제",
     searchPlaceholder: "프로젝트 검색",
+    manage: "프로젝트 관리",
+    isolatedWorktree: "격리된 워크트리",
     clearSearch: "검색 지우기",
     resultCount_one: "프로젝트 {{total}}개 중 {{count}}개",
     resultCount_other: "프로젝트 {{total}}개 중 {{count}}개",

@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0218: Effective Image-Input Overrides Across Composer and Transport","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0218-effective-image-input-overrides.md","filePath":"adr/0218-effective-image-input-overrides.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0218-effective-image-input-overrides.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0218-effective-image-input-overrides-across-composer-and-transport" tabindex="-1">ADR 0218: Effective Image-Input Overrides Across Composer and Transport <a class="header-anchor" href="#adr-0218-effective-image-input-overrides-across-composer-and-transport" aria-label="Permalink to &quot;ADR 0218: Effective Image-Input Overrides Across Composer and Transport&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-09-11</li><li>Amends: ADR 0101, D243</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>A provider binding can override whether an endpoint accepts image input with a three-state <code>supportsImages</code>: <code>null</code> follows the published model record while <code>true</code> and <code>false</code> enable or disable it. Composer model rows read the vision badge from the published catalog alone, so the badge and the transport decision could disagree.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Resolve one effective image-input capability per provider/model binding, where an explicit <code>supportsImages</code> wins and <code>null</code> or absence follows the published model capability, and use that result for the Composer badge, attachment status, and main-process image transport without mutating the shared <code>ModelInfo</code> record. Unknown or custom model ids stay conservative when no binding override exists, because discovery or cache metadata alone cannot promote them to image transport. The attachment boundary is unchanged: eligible images within the app limit become transient image blocks, and disabled, unknown, or oversized images fall back to <code>@path</code>.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>A binding describes a custom or proxied endpoint the same way in the picker and in the request path.</li><li>Resetting an override to <code>null</code> restores published catalog behavior.</li><li>Published catalog metadata stays immutable and authoritative.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Keep the badge catalog-only: rejected, it misreports configured endpoints.</li><li>Mutate the published model record: rejected, it leaks endpoint-local settings into shared catalog state.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0218-effective-image-input-overrides.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0218EffectiveImageInputOverrides = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0218EffectiveImageInputOverrides as default
+};

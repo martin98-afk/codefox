@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0014: Adopt host-owned storage schema v2","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0014-host-owned-storage-schema-v2.md","filePath":"adr/0014-host-owned-storage-schema-v2.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0014-host-owned-storage-schema-v2.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0014-adopt-host-owned-storage-schema-v2" tabindex="-1">ADR 0014: Adopt host-owned storage schema v2 <a class="header-anchor" href="#adr-0014-adopt-host-owned-storage-schema-v2" aria-label="Permalink to &quot;ADR 0014: Adopt host-owned storage schema v2&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-07-26</li><li>Related: ADR 0011, D086</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Durable state was split between a limited SQLite schema and Electron-owned JSON files: session messages kept a lossy text projection, project identity was a singleton workspace, scheduled tasks bypassed the Rust host, and turns, artifacts, task runs, model metadata, and indexed search had no durable model. Those boundaries conflict with the host-ownership rule in ADR 0011 and make protocol behavior depend on which process wrote last.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Adopt schema v2 in the single host-owned <code>pi.sqlite</code> database. The Rust host is the exclusive writer for namespaced configuration, projects and project-scoped sessions, canonical transcript blocks and turn lifecycle, model catalog metadata, artifacts, scheduled tasks with run history, and indexed prunable audit events. Electron reaches that state only through host RPC, and imported scheduled-task JSON stops being authoritative. Migrations are ordered Rust functions keyed by <code>PRAGMA user_version</code>; the v1-to-v2 step takes a one-shot backup, preserves recoverable data, and completes transactionally, with idempotent session, project, and legacy task imports.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Durable state has one ownership boundary and one migration mechanism.</li><li>Transcripts, turns, usage, artifacts, grouping, task history, and search can evolve without renderer-owned persistence.</li><li>A migration failure is surfaced instead of opening a partially upgraded database, at the cost of backup disk space until the user removes it.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Extend the v1 tables in place: rejected because the v1 message shape stays lossy and the split ownership remains.</li><li>Let the renderer write SQLite: rejected because concurrent writers couple UI lifecycle to data integrity and bypass host RPC validation.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0014-host-owned-storage-schema-v2.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0014HostOwnedStorageSchemaV2 = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0014HostOwnedStorageSchemaV2 as default
+};

@@ -37,7 +37,6 @@ import {
 import { api } from "../../lib/api";
 import { dropAskDraft } from "../../lib/pending-asks";
 import { isRemoteSession, safeSessionSummary, sessionAllows } from "../../lib/remote-session-safety";
-import { isAutomationSession } from "../../lib/session-origin";
 import { createRefreshCoordinator } from "../../lib/refresh-coordinator";
 import { openRemoteProjectSession, remoteProjectForSession } from "../../lib/remote-project-session";
 import {
@@ -95,6 +94,17 @@ export type SessionSliceDependencies = StoreAccess & {
     draftConfiguration?: DraftSessionConfiguration | null;
   }) => Promise<string | null>;
 };
+
+function isUnpersistedHomeState(
+  state: Pick<AppState, "activeSessionId" | "page" | "messages" | "retainedSessionIds">,
+): boolean {
+  return (
+    !state.activeSessionId &&
+    state.page === "chat" &&
+    state.messages.length === 0 &&
+    state.retainedSessionIds.length === 0
+  );
+}
 
 function reconcilePendingQueue<T extends { requestId: string }>(
   current: T[],
@@ -715,96 +725,88 @@ export function createSessionSlice({
       const requestedProjectPath =
         options && "projectPath" in options ? options.projectPath ?? null : null;
       const isolated = options?.isolated === true;
-      const scopeKey = `${runtime.newSessionScopeKey(requestedProjectPath)}${isolated ? "\u0000isolated" : ""}`;
-      const pending = runtime.pendingNewSessionRequests.get(scopeKey);
-      if (pending) {
-        await pending;
+      if (isolated) {
+        // Isolation buys a worktree at creation time, so this explicit action
+        // still needs its durable id before the first prompt.
+        const scopeKey = `${runtime.newSessionScopeKey(requestedProjectPath)}\u0000isolated`;
+        const pending = runtime.pendingNewSessionRequests.get(scopeKey);
+        if (pending) {
+          await pending;
+          return;
+        }
+        const intent = runtime.beginNavigationIntent();
+        const request = (async () => {
+          if (
+            requestedProjectPath &&
+            !sessionMatchesProject(
+              { projectPath: get().activeProjectPath },
+              requestedProjectPath,
+            )
+          ) {
+            const workspace = await get().activateProject(requestedProjectPath, {
+              navigationIntent: intent,
+            });
+            if (!runtime.navigationIntentIsCurrent(intent)) return null;
+            if (!workspace) throw new Error(i18n.t("errors.workspaceActivationFailed"));
+          }
+          if (requestedProjectPath === null && get().workspace) {
+            await get().clearProject({ navigationIntent: intent });
+            if (!runtime.navigationIntentIsCurrent(intent)) return null;
+          }
+          return await persistSessionAndSelect({
+            intent,
+            projectPath: requestedProjectPath,
+            draftConfiguration: null,
+            isolated: true,
+          });
+        })();
+        runtime.pendingNewSessionRequests.set(scopeKey, request);
+        try {
+          await request;
+        } finally {
+          if (runtime.pendingNewSessionRequests.get(scopeKey) === request) {
+            runtime.pendingNewSessionRequests.delete(scopeKey);
+          }
+        }
         return;
       }
 
+      // An ordinary New Task is an unpersisted renderer draft: only the first
+      // prompt (or a pasted file) creates a durable session. A durable empty
+      // slot per project would instead accumulate untitled rows in local
+      // storage and resurrect the previous draft when New Task is reopened.
+      const wasHomeDraft = isUnpersistedHomeState(get());
       const intent = runtime.beginNavigationIntent();
-      const request = (async () => {
-        if (
-          requestedProjectPath &&
-          !sessionMatchesProject(
-            { projectPath: get().activeProjectPath },
-            requestedProjectPath,
-          )
-        ) {
-          const workspace = await get().activateProject(requestedProjectPath, {
-            navigationIntent: intent,
-            carryUnsentDraft: !isolated,
-          });
-          if (!runtime.navigationIntentIsCurrent(intent)) return null;
-          if (!workspace) throw new Error(i18n.t("errors.workspaceActivationFailed"));
-        }
-        if (requestedProjectPath === null && get().workspace) {
-          await get().clearProject({ navigationIntent: intent, carryUnsentDraft: !isolated });
-          if (!runtime.navigationIntentIsCurrent(intent)) return null;
-        }
-
-        // The slot the user is looking at is the reuse candidate even when a
-        // background append made another session newer (#2405): prefer the
-        // selected, in-scope, fully eligible slot over the ordinary
-        // latest-session fallback. ADR 0113 keeps other empty rows in
-        // ordinary order — ranking every zero-count row ahead of history
-        // would reopen an unrelated older row when nothing is being composed.
-        const selected = get().sessions.find(
-          (session) => session.id === get().activeSessionId,
-        );
-        if (
-          selected &&
-          !isAutomationSession(selected) &&
-          sessionMatchesProject(selected, requestedProjectPath) &&
-          !sessionIsArchived(selected.id, get().sessionMeta) &&
-          sessionIsReusableEmpty(selected, {
-            isolated,
-            running: get().runningSessions[selected.id] === true,
-            liveMessageCount: runtime.liveMessageCountForSession(selected.id, get()),
-            submitted: runtime.submittedComposerDrafts.has(selected.id),
-          })
-        ) {
-          if (get().activeSessionId === selected.id && get().page === "chat") {
-            return selected.id;
-          }
-          await get().selectSession(selected.id, { navigationIntent: intent });
-          return runtime.navigationIntentIsCurrent(intent) ? selected.id : null;
-        }
-
-        const latest = runtime.latestSessionInScope(
-          get().sessions,
+      if (
+        requestedProjectPath &&
+        !sessionMatchesProject(
+          { projectPath: get().activeProjectPath },
           requestedProjectPath,
-          get().sessionMeta,
-        );
-        if (
-          latest &&
-          sessionIsReusableEmpty(latest, {
-            isolated,
-            running: get().runningSessions[latest.id] === true,
-            liveMessageCount: runtime.liveMessageCountForSession(latest.id, get()),
-            submitted: runtime.submittedComposerDrafts.has(latest.id),
-          })
-        ) {
-          if (get().activeSessionId === latest.id && get().page === "chat") return latest.id;
-          await get().selectSession(latest.id, { navigationIntent: intent });
-          return runtime.navigationIntentIsCurrent(intent) ? latest.id : null;
-        }
-
-        return await persistSessionAndSelect({
-          intent,
-          projectPath: requestedProjectPath,
-          draftConfiguration: null,
-          ...(isolated ? { isolated: true } : {}),
+        )
+      ) {
+        const workspace = await get().activateProject(requestedProjectPath, {
+          navigationIntent: intent,
         });
-      })();
-      runtime.pendingNewSessionRequests.set(scopeKey, request);
-      try {
-        await request;
-      } finally {
-        if (runtime.pendingNewSessionRequests.get(scopeKey) === request) {
-          runtime.pendingNewSessionRequests.delete(scopeKey);
-        }
+        if (!runtime.navigationIntentIsCurrent(intent)) return;
+        if (!workspace) throw new Error(i18n.t("errors.workspaceActivationFailed"));
       }
+      if (requestedProjectPath === null && get().workspace) {
+        await get().clearProject({ navigationIntent: intent });
+        if (!runtime.navigationIntentIsCurrent(intent)) return;
+      }
+      set((state) => {
+        if (wasHomeDraft && isUnpersistedHomeState(state)) return {};
+        return {
+          ...switchWorkPanelSession(state, undefined),
+          ...clearSessionPanes(),
+          activeSessionId: undefined,
+          selectingSessionId: undefined,
+          draftConfiguration: null,
+          messages: [],
+          page: "chat" as const,
+          isRunning: false,
+        };
+      });
     },
 
     forkSession: async (id) => {
@@ -824,13 +826,12 @@ export function createSessionSlice({
         ) {
           const workspace = await get().activateProject(source.projectPath, {
             navigationIntent: intent,
-            carryUnsentDraft: false,
           });
           if (!runtime.navigationIntentIsCurrent(intent)) return;
           if (!workspace) throw new Error(i18n.t("errors.workspaceActivationFailed"));
         }
       } else if (state.workspace) {
-        await get().clearProject({ navigationIntent: intent, carryUnsentDraft: false });
+        await get().clearProject({ navigationIntent: intent });
         if (!runtime.navigationIntentIsCurrent(intent)) return;
       }
 

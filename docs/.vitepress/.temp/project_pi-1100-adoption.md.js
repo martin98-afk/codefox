@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"Pi 1.10.0 adoption","description":"","frontmatter":{},"headers":[],"relativePath":"project/pi-1100-adoption.md","filePath":"project/pi-1100-adoption.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "project/pi-1100-adoption.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="pi-1-10-0-adoption" tabindex="-1">Pi 1.10.0 adoption <a class="header-anchor" href="#pi-1-10-0-adoption" aria-label="Permalink to &quot;Pi 1.10.0 adoption&quot;">​</a></h1><p>Desktop aligns the Pi runtime packages at 1.10.0. The agent loop, provider transports, Codemode sandbox, native Pi session compatibility, and bundled sidecar all use this release group. Host persistence, the public Plugin SDK, and the trusted Desktop extension shim retain their existing contracts.</p><p>Upstream notes: <a href="https://github.com/earendil-works/pi/releases/tag/v1.9.0" target="_blank" rel="noreferrer">Pi 1.9.0</a>, <a href="https://github.com/earendil-works/pi/releases/tag/v1.9.1" target="_blank" rel="noreferrer">Pi 1.9.1</a>, and <a href="https://github.com/earendil-works/pi/releases/tag/v1.10.0" target="_blank" rel="noreferrer">Pi 1.10.0</a>.</p><h2 id="desktop-compatibility" tabindex="-1">Desktop compatibility <a class="header-anchor" href="#desktop-compatibility" aria-label="Permalink to &quot;Desktop compatibility&quot;">​</a></h2><ul><li>GPT-6.3 Astra comes from Pi&#39;s official OpenAI and Codex wire catalogs. The bundled models.dev snapshot supplies published chat metadata. ChatGPT discovery requests Codex 0.177.1 and uses the official deployment&#39;s default window. The account response determines which IDs the user can choose. Copilot&#39;s Pi catalog no longer pins Grok 4.6. A live account can still return it, in which case the existing Grok family mapping uses OpenAI Responses.</li><li>The opted-in Desktop Codemode tool uses Pi&#39;s <code>api()</code> function to look up callable tools and their schemas. Older discovery functions remain available. Desktop admits active tools through its existing session lifecycle. The coding-agent CLI&#39;s pending namespace and <code>reachesTools</code> changes do not change when a Desktop MCP tool can run or which permission checks it receives.</li><li>Native Pi sessions inherit upstream model identity and model-switch fixes. Desktop&#39;s own renderer and system-prompt pipeline remain independently owned.</li><li>Pi&#39;s Google AI Ultra provider requires an application-owned OAuth client. Desktop has no registered client for that provider. TUI rendering, the llama.cpp CLI router and its template discovery, and the CLI&#39;s Radius introduction are managed by upstream entry points outside Desktop.</li></ul><h2 id="patch-audit" tabindex="-1">Patch audit <a class="header-anchor" href="#patch-audit" aria-label="Permalink to &quot;Patch audit&quot;">​</a></h2><p>The agent-core patch applies without changes. The Pi AI and coding-agent patches were rebased from the pristine package archives. Anthropic&#39;s new stream factory and default simple stream share Desktop&#39;s local request-error projection. Hosted search, Responses request options, subscription OAuth, transcript projection, and native compaction retain their Desktop contracts.</p></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("project/pi-1100-adoption.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const pi1100Adoption = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  pi1100Adoption as default
+};

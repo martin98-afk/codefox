@@ -2421,6 +2421,8 @@ export const ptBR = {
     pin: "Fixar projeto",
     unpin: "Desafixar projeto",
     searchPlaceholder: "Pesquisar projetos",
+    manage: "Gerenciar projetos",
+    isolatedWorktree: "Worktree isolado",
     clearSearch: "Limpar pesquisa",
     resultCount_one: "{{count}} de {{total}} projeto",
     resultCount_other: "{{count}} de {{total}} projetos",

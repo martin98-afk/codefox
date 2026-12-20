@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR: Device-local project lists in configuration sync","description":"","frontmatter":{},"headers":[],"relativePath":"adr/device-local-project-lists-in-config-sync.md","filePath":"adr/device-local-project-lists-in-config-sync.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/device-local-project-lists-in-config-sync.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-device-local-project-lists-in-configuration-sync" tabindex="-1">ADR: Device-local project lists in configuration sync <a class="header-anchor" href="#adr-device-local-project-lists-in-configuration-sync" aria-label="Permalink to &quot;ADR: Device-local project lists in configuration sync&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-10-11</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Project and project-group names, pinning, root lists, and ordering describe a device&#39;s workspace, so synchronizing them can register unwanted local workspaces, while project-scoped capabilities still need portable logical bindings and explicit local folder mappings without synchronizing the workspace list.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Remove <code>projects</code> from the public <code>ConfigSyncCategory</code> contract, category UI, adapter registry, capture, and application, normalize saved configuration and draft categories to the supported set, filter retired project entities from local baselines and pending imports, and validate and authenticate existing remote revisions completely before ignoring their <code>projects</code> entities during sync or restore. Local project records and remote revision history stay intact, project deletions are not published, and logical identities and local folder mappings are preserved for project-scoped MCP, skills, instructions, memory, and automation.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>New clients no longer capture, preview, activate, or restore workspace-list metadata, and consumers of <code>ConfigSyncCategory</code> stop requesting <code>projects</code>.</li><li>Saved category selections and retired local imports are normalized without user action, and other domains in old revisions remain restorable after full validation.</li><li>Older clients can still publish project entities that new clients ignore, which neither revokes their behavior nor erases cloud history.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Disable projects by default but keep the category: still permits workspace-list synchronization.</li><li>Delete old project entities from cloud history: immutable revisions remain valid restore points.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/device-local-project-lists-in-config-sync.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const deviceLocalProjectListsInConfigSync = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  deviceLocalProjectListsInConfigSync as default
+};

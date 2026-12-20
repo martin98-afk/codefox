@@ -51,7 +51,7 @@
         font: inherit;
         color: inherit;
       }
-      button, .icon-wrap {
+      button, [data-icon] {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -76,13 +76,16 @@
       svg { width: 16px; height: 16px; flex-shrink: 0; pointer-events: none; }
       input { flex: 1; min-width: 0; padding: 0 4px; outline: none; }
       .line { display: flex; align-items: center; min-width: 0; }
+      .ellipsis, .note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .app {
+        position: relative;
         display: flex;
-        flex-direction: column;
         height: 100%;
         min-height: 0;
+        flex-direction: column;
       }
       .nav {
+        position: relative;
         height: 45px;
         flex: 0 0 auto;
         gap: 2px;
@@ -91,15 +94,37 @@
         background: var(--surface);
       }
       .nav > button { padding: 0 6px; }
-      #omnibox {
-        height: 33px;
+      #mute[aria-pressed="false"][data-audible="false"] { display: none; }
+      #mute[data-audible="true"], #mute[aria-pressed="true"] { color: var(--ink); }
+      #mute[aria-pressed="true"] .mute-on,
+      #mute:not([aria-pressed="true"]) .mute-off { display: none; }
+      #pick { width: 32px; height: 32px; min-width: 32px; padding: 0; border-radius: 16px; color: var(--muted); }
+      #pick[aria-pressed="true"] { color: var(--accent); background: var(--tint); }
+      #share, #menu {
+        padding: 0;
+        min-width: 32px;
+        height: 32px;
+        border-radius: 16px;
+        color: var(--muted);
+      }
+      #share:hover:not(:disabled), #menu:hover:not(:disabled) { color: var(--ink); }
+      #form {
+        display: flex;
+        min-width: 0;
         flex: 1;
+      }
+      #omnibox {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        height: 33px;
         margin: 0 5px;
         padding: 0 1px 0 10px;
         border: 1px solid transparent;
         border-radius: 16px;
         background: var(--wash);
         font-size: 0.95em;
+        transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
       }
       #omnibox:focus-within, .search:focus-within {
         border-color: var(--accent);
@@ -107,25 +132,37 @@
         box-shadow: 0 0 0 3px var(--tint);
       }
       #protocol {
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
+        flex: 0 0 auto;
         margin-right: 4px;
         color: var(--muted);
       }
       #protocol svg { width: 14px; height: 14px; }
       #external {
+        color: var(--muted);
         height: 28px;
         min-width: 28px;
         padding: 0 4px;
         flex-shrink: 0;
-        color: var(--muted);
       }
-      #mute { padding: 0 6px; }
-      #mute[data-audible="true"], #mute[aria-pressed="true"] { color: var(--ink); }
-      #mute[aria-pressed="true"] .mute-on,
-      #mute:not([aria-pressed="true"]) .mute-off { display: none; }
+      #notice {
+        position: absolute;
+        z-index: 5;
+        top: 4px;
+        left: 8px;
+        max-width: calc(100% - 16px);
+        padding: 6px 12px;
+        border-radius: 8px;
+        background: var(--ink);
+        color: var(--surface);
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        pointer-events: none;
+      }
+      #notice:empty { display: none; }
       .guest {
         position: relative;
         flex: 1;
@@ -153,26 +190,25 @@
       #orbit .orbit-dot { fill: var(--accent); }
       .start h1 {
         margin: 6px 0 27px;
-        font-size: 32px;
-        line-height: 1.2;
-        font-weight: 600;
-        letter-spacing: -1.5px;
         color: var(--ink);
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -1.5px;
       }
       .search {
-        padding: 7px 9px 7px 18px;
+        display: flex;
+        align-items: center;
         gap: 7px;
+        padding: 7px 9px 7px 18px;
         border: 1px solid var(--border);
         border-radius: 18px;
         background: var(--surface);
         box-shadow: 0 5px 22px #182a220b, 0 1px 4px #182a220a;
       }
-      .search > span { color: var(--muted); }
+      .search > span { display: inline-flex; color: var(--muted); }
       .search svg { width: 19px; height: 19px; }
-      .search input {
-        height: 36px;
-        font-size: 1.08em;
-      }
+      .search input { height: 36px; font-size: 1.08em; }
       .search input::placeholder { color: var(--muted); }
       #go {
         height: 34px;
@@ -182,11 +218,40 @@
         color: var(--surface);
       }
       #go:hover { background: var(--ink); opacity: 0.85; }
-      .home-hint {
-        margin: 18px 0 0;
+      #quick {
+        justify-content: center;
+        gap: 10px;
+        margin: 18px auto 32px;
+        color: var(--muted);
+        font-size: 0.9em;
+      }
+      #quick button { color: var(--muted); }
+      #quick button:hover { color: var(--ink); }
+      #recent { text-align: left; }
+      #recent h3 {
+        margin: 0 0 9px;
+        padding: 0 9px;
+        color: var(--muted);
+        font-size: 0.87em;
+        font-weight: 500;
+      }
+      #recent button {
+        width: 100%;
+        height: 40px;
+        min-width: 0;
+        justify-content: flex-start;
+        gap: 12px;
+      }
+      #recent button span:not(.recent-domain) { flex: 1; min-width: 0; text-align: left; }
+      #recent small, #recent .recent-domain {
+        max-width: 40%;
+        overflow: hidden;
         color: var(--muted);
         font-size: 0.88em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
+      #privacy { color: var(--muted); font-size: 0.88em; }
       .empty {
         position: absolute;
         inset: 0;
@@ -200,13 +265,70 @@
         color: var(--muted);
         text-align: center;
       }
-      .empty h1 {
-        margin: 0;
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--ink);
-      }
+      .empty h1 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
       .empty p { margin: 0; max-width: 280px; }
+      #shade {
+        position: absolute;
+        z-index: 3;
+        top: 45px;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        background: rgba(10, 18, 15, 0.12);
+      }
+      #panel {
+        position: absolute;
+        top: 5px;
+        right: 8px;
+        width: 420px;
+        max-width: calc(100% - 16px);
+        max-height: calc(100% - 13px);
+        padding: 13px;
+        overflow: auto;
+        overflow-wrap: anywhere;
+        border: 1px solid var(--border);
+        border-radius: 15px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        text-align: left;
+      }
+      #panel.compact { width: 252px; padding: 6px; }
+      #panel .line { gap: 6px; }
+      #panel .heading {
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font-weight: 600;
+        font-size: 1.08em;
+      }
+      #panel .row {
+        width: 100%;
+        height: 34px;
+        justify-content: flex-start;
+        gap: 10px;
+        font-size: 0.96em;
+      }
+      #panel .item {
+        width: 100%;
+        height: auto;
+        min-width: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding: 7px;
+        overflow: hidden;
+        text-align: left;
+      }
+      #panel .item > div { min-width: 0; width: 100%; text-align: left; }
+      #panel .note { display: block; color: var(--muted); font-size: 0.88em; }
+      #panel input {
+        height: 30px;
+        padding: 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--wash);
+      }
+      #panel p { margin: 8px 2px; color: var(--muted); font-size: 0.88em; line-height: 1.55; }
+      #panel hr { margin: 6px; border: 0; border-top: 1px solid var(--border); }
       @media (max-width: 520px) {
         .nav { gap: 0; padding-left: 4px; padding-right: 4px; }
         #omnibox { margin: 0 2px; }
@@ -223,28 +345,38 @@
     <div class="app">
       <header class="line nav">
         <button type="button" id="back" disabled title="Back" aria-label="Back">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
         </button>
         <button type="button" id="forward" disabled title="Forward" aria-label="Forward">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </button>
         <button type="button" id="reload" disabled title="Reload" aria-label="Reload">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" id="reload-icon"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg>
+        </button>
+        <button type="button" id="pick" disabled aria-pressed="false" title="Select element or position to annotate" aria-label="Select element or position to annotate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m2-11 11 4-5 2-2 5Z"/></svg>
         </button>
         <form class="line" id="form">
           <div class="line" id="omnibox">
             <span id="protocol" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path id="protocol-path" d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6"/></svg>
             </span>
-            <input id="url" spellcheck="false" autocapitalize="off" autocorrect="off" />
+            <input id="url" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" />
             <button type="button" id="external" disabled title="Open externally" aria-label="Open externally">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5"/><path d="M19 5l-9 9"/><path d="M5 9v10h10"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H4v16h16v-8M14 3h7v7M10 14 21 3"/></svg>
             </button>
           </div>
         </form>
         <button type="button" id="mute" disabled aria-pressed="false" title="Mute tab" aria-label="Mute tab">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="mute-on" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="mute-off" d="M16 9l5 6M21 9l-5 6"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path class="mute-on" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="mute-off" d="M16 9l5 6M21 9l-5 6"/></svg>
         </button>
+        <button type="button" id="share" disabled title="Hand to AI" aria-label="Hand to AI">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9ZM19 2v6m-3-3h6"/></svg>
+        </button>
+        <button type="button" id="menu" title="More actions" aria-label="More actions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <span id="notice" role="status"></span>
       </header>
       <div class="guest" id="guest">
         <main class="home" id="home" hidden>
@@ -260,17 +392,28 @@
               <circle class="orbit-dot" cx="137" cy="56" r="4.5" stroke="none"/>
               <path d="M39 8q0 12 12 12-12 0-12 12 0-12-12-12 12 0 12-12M145 75q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9" fill="currentColor" stroke="none"/>
             </svg>
-            <h1 id="home-title">CodeFox</h1>
+            <h1 id="home-title">DriFox</h1>
             <form class="line search" id="homeForm">
               <span aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6"/></svg>
               </span>
               <input id="homeSearch" autocomplete="off" spellcheck="false" />
               <button type="submit" id="go" title="Go" aria-label="Go">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
               </button>
             </form>
-            <p class="home-hint" id="homeHint"></p>
+            <div id="quick" class="line">
+              <button type="button" id="homeHistory">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v6l4 2"/></svg>
+                <span id="homeHistoryLabel">History</span>
+              </button>
+              <button type="button" id="homeDownloads">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+                <span id="homeDownloadsLabel">Downloads</span>
+              </button>
+            </div>
+            <p id="privacy" hidden></p>
+            <section id="recent"></section>
           </div>
         </main>
         <div class="empty" id="empty" hidden>
@@ -278,7 +421,11 @@
           <p id="empty-body">Enter an address, or preview an HTML file from the conversation.</p>
         </div>
       </div>
+      <div id="shade" hidden>
+        <section id="panel" role="dialog"></section>
+      </div>
     </div>
+    <script src="annot.js"></script>
     <script>
       const bridge = window.pluginBridge;
       const back = document.getElementById("back");
@@ -286,6 +433,9 @@
       const reload = document.getElementById("reload");
       const external = document.getElementById("external");
       const mute = document.getElementById("mute");
+      const pick = document.getElementById("pick");
+      const share = document.getElementById("share");
+      const menuButton = document.getElementById("menu");
       const form = document.getElementById("form");
       const input = document.getElementById("url");
       const guest = document.getElementById("guest");
@@ -296,11 +446,47 @@
       const homeForm = document.getElementById("homeForm");
       const homeSearch = document.getElementById("homeSearch");
       const homeTitle = document.getElementById("home-title");
-      const homeHint = document.getElementById("homeHint");
+      const homeHistory = document.getElementById("homeHistory");
+      const homeDownloads = document.getElementById("homeDownloads");
+      const homeHistoryLabel = document.getElementById("homeHistoryLabel");
+      const homeDownloadsLabel = document.getElementById("homeDownloadsLabel");
+      const recent = document.getElementById("recent");
+      const protocolPath = document.getElementById("protocol-path");
+      const notice = document.getElementById("notice");
+      const shade = document.getElementById("shade");
+      const panel = document.getElementById("panel");
+
+      const PATH = {
+        search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
+        lock: "M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3",
+        globe: "M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20",
+      };
+      const HISTORY_KEY = "pi.browser.history.v1";
+      const MAX_HISTORY = 40;
+
       let inputFocused = false;
       let started = false;
       let muted = false;
       let locale = "en";
+      let currentState = null;
+      let picking = false;
+      let annotationTimer = null;
+      let annotationPolling = false;
+      let annotationContext = null;
+      let annotationUrl = "";
+      let annotationGeneration = 0;
+      let noticeTimer;
+      let activePanel = "";
+      let historyRecords = [];
+      try {
+        const stored = typeof localStorage !== "undefined" ? localStorage.getItem(HISTORY_KEY) : null;
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) historyRecords = parsed.filter((item) => item && typeof item.url === "string");
+        }
+      } catch {
+        historyRecords = [];
+      }
 
       const copy = {
         en: {
@@ -311,10 +497,16 @@
           external: "Open externally",
           mute: "Mute tab",
           unmute: "Unmute tab",
+          pick: "Select element or position to annotate",
+          pickExit: "Exit annotation · Esc",
+          share: "Hand to AI",
+          menu: "More actions",
           placeholder: "Search or enter a URL",
           homePlaceholder: "Search or enter a URL",
-          homeHint: "Search the web or type an address to start browsing.",
           go: "Go",
+          history: "History",
+          downloads: "Downloads",
+          recent: "Recent visits",
           loadingTitle: "Loading page…",
           loadingBody: "Waiting for the website to respond. You can stop or enter another address.",
           stoppedTitle: "Loading stopped",
@@ -324,19 +516,45 @@
           localFileBody: "Only existing local files can be opened.",
           emptyTitle: "No page open",
           emptyBody: "Enter an address, or preview an HTML file from the conversation.",
+          panelClose: "Close",
+          panelHistory: "History",
+          panelFilterHistory: "Filter history",
+          panelEmptyHistory: "No history yet",
+          panelNoMatch: "No matching entries",
+          panelClear: "Clear history",
+          panelDownloads: "Downloads",
+          panelEmptyDownloads: "No downloads yet",
+          panelAi: "Hand to AI",
+          panelCopyLink: "Copy page link",
+          panelCopyText: "Copy page text",
+          panelMenu: "Menu",
+          panelOpenExternal: "Open in external browser",
+          panelHistoryOpen: "History",
+          panelDownloadsOpen: "Downloads",
+          annotSent: "Annotations sent to the input",
+          annotFailed: "Could not send annotations",
+          pickHint: "Click an element or position in the page to annotate · Esc to exit",
+          copied: "Copied",
+          copyFailed: "Could not copy",
         },
         zh: {
           back: "后退",
           forward: "前进",
-          reload: "重新加载",
+          reload: "刷新",
           stop: "停止",
           external: "在外部打开",
           mute: "静音此标签页",
           unmute: "取消静音",
+          pick: "选择元素或位置进行标注",
+          pickExit: "退出标注 · Esc",
+          share: "交给 AI",
+          menu: "更多操作",
           placeholder: "搜索或输入网址",
           homePlaceholder: "搜索或输入网址",
-          homeHint: "搜索网页，或输入网址开始浏览。",
           go: "前往",
+          history: "历史记录",
+          downloads: "下载",
+          recent: "最近访问",
           loadingTitle: "正在加载网页…",
           loadingBody: "正在等待网站响应，可以停止加载或输入其他地址。",
           stoppedTitle: "已停止加载",
@@ -346,6 +564,26 @@
           localFileBody: "只能打开已存在的本地文件。",
           emptyTitle: "尚未打开页面",
           emptyBody: "输入地址，或从对话预览 HTML 文件。",
+          panelClose: "关闭",
+          panelHistory: "历史记录",
+          panelFilterHistory: "筛选历史记录",
+          panelEmptyHistory: "暂无历史记录",
+          panelNoMatch: "没有匹配项",
+          panelClear: "清空记录",
+          panelDownloads: "下载管理",
+          panelEmptyDownloads: "暂无下载记录",
+          panelAi: "交给 AI",
+          panelCopyLink: "复制页面链接",
+          panelCopyText: "复制页面文字",
+          panelMenu: "更多操作",
+          panelOpenExternal: "在系统浏览器中打开",
+          panelHistoryOpen: "历史记录",
+          panelDownloadsOpen: "下载管理",
+          annotSent: "已将批注发送到输入框",
+          annotFailed: "批注发送失败",
+          pickHint: "点击页面元素或位置添加批注（Esc 退出）",
+          copied: "已复制",
+          copyFailed: "复制失败",
         },
       };
 
@@ -353,6 +591,15 @@
       let displayedContext = "";
       let navigationContext;
       const t = (key) => copy[locale]?.[key] ?? copy.en[key] ?? key;
+      const esc = (value) =>
+        String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const host = (url) => {
+        try { return new URL(url).hostname.replace(/^www\./, "") || "Local file"; }
+        catch { return url; }
+      };
+      const iconMarkup = (name, size) =>
+        `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATH[name] || PATH.globe}"/></svg>`;
+      const buttonLabel = (glyph) => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${PATH[glyph] || PATH.globe}"/></svg>`;
 
       const applyMuteCopy = () => {
         mute.title = muted ? t("unmute") : t("mute");
@@ -367,10 +614,17 @@
         forward.setAttribute("aria-label", t("forward"));
         external.title = t("external");
         external.setAttribute("aria-label", t("external"));
+        pick.title = picking ? t("pickExit") : t("pick");
+        pick.setAttribute("aria-label", pick.title);
+        share.title = t("share");
+        share.setAttribute("aria-label", t("share"));
+        menuButton.title = t("menu");
+        menuButton.setAttribute("aria-label", t("menu"));
         input.placeholder = t("placeholder");
         homeSearch.placeholder = t("homePlaceholder");
         homeSearch.setAttribute("aria-label", t("homePlaceholder"));
-        homeHint.textContent = t("homeHint");
+        homeHistoryLabel.textContent = t("history");
+        homeDownloadsLabel.textContent = t("downloads");
         emptyTitle.textContent = t("emptyTitle");
         emptyBody.textContent = t("emptyBody");
       };
@@ -384,12 +638,17 @@
         const next = String(appearance?.locale ?? navigator.language).toLowerCase();
         locale = next.startsWith("zh") ? "zh" : "en";
         document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
-        homeTitle.textContent = "CodeFox";
         applyCopy();
+        if (activePanel) renderPanel(activePanel);
       };
 
-      // DriFox omnibox: URLs/paths go straight to the guest; anything else is
-      // a web search. Local paths and explicit schemes stay untouched.
+      const showNotice = (text) => {
+        if (!notice || typeof notice.textContent !== "string") return;
+        notice.textContent = text;
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => { notice.textContent = ""; }, 2600);
+      };
+
       const addressTarget = (raw) => {
         const value = String(raw || "").trim();
         if (!value) return "";
@@ -413,16 +672,363 @@
         });
       };
 
+      const saveHistory = () => {
+        try {
+          if (typeof localStorage !== "undefined") localStorage.setItem(HISTORY_KEY, JSON.stringify(historyRecords.slice(0, MAX_HISTORY)));
+        } catch { /* storage can be unavailable */ }
+      };
+
+      const rememberVisit = (state) => {
+        if (!state?.url || state.loadError || state.isLoading) return;
+        const url = String(state.url);
+        if (!/^(?:https?|file):/i.test(url)) return;
+        const title = state.title ? String(state.title) : host(url);
+        if (historyRecords[0]?.url === url && historyRecords[0]?.title === title) return;
+        historyRecords = [{ url, title, visitedAt: Date.now() }, ...historyRecords.filter((item) => item.url !== url)].slice(0, MAX_HISTORY);
+        saveHistory();
+      };
+
+      const renderHome = () => {
+        if (!recent || typeof recent.replaceChildren !== "function" || typeof document.createElement !== "function") return;
+        recent.replaceChildren();
+        const seen = new Set();
+        const items = [];
+        for (const item of historyRecords) {
+          const domain = host(item.url);
+          if (seen.has(domain)) continue;
+          seen.add(domain);
+          const title = item.title && item.title.length < 80 && !item.title.includes("://") ? item.title : domain;
+          items.push({ url: item.url, title, domain });
+          if (items.length === 5) break;
+        }
+        if (!items.length) return;
+        const heading = document.createElement("h3");
+        heading.textContent = t("recent");
+        recent.append(heading);
+        for (const item of items) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.title = item.url;
+          button.innerHTML = `${iconMarkup("globe", 16)}<span class="ellipsis"></span><span class="recent-domain"></span>`;
+          button.children[1].textContent = item.title;
+          button.children[2].textContent = item.domain;
+          button.addEventListener("click", () => navigateTo(item.url));
+          recent.append(button);
+        }
+      };
+
+      const syncProtocolIcon = (state) => {
+        if (!protocolPath || typeof protocolPath.setAttribute !== "function") return;
+        const name = !state?.url
+          ? "search"
+          : String(state.url).startsWith("https:") ? "lock" : "globe";
+        protocolPath.setAttribute("d", PATH[name]);
+      };
+
+      const closePanel = () => {
+        activePanel = "";
+        shade.hidden = true;
+        panel.innerHTML = "";
+      };
+
+      const panelHeading = (text) =>
+        `<div class="line heading"><span>${esc(text)}</span><button type="button" class="line" data-close="1" title="${esc(t("panelClose"))}" aria-label="${esc(t("panelClose"))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>`;
+
+      const copyText = (text) => {
+        if (!text) return;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          void navigator.clipboard.writeText(text).then(
+            () => showNotice(t("copied")),
+            () => showNotice(t("copyFailed")),
+          );
+        } else {
+          showNotice(t("copyFailed"));
+        }
+      };
+
+      const renderPanel = (name) => {
+        activePanel = name;
+        shade.hidden = false;
+        panel.className = name === "menu" ? "compact" : "";
+        if (name === "history") {
+          const rows = historyRecords.map((item) =>
+            `<button type="button" class="item" data-url="${esc(item.url)}"><div><div class="ellipsis">${esc(item.title || host(item.url))}</div><div class="note">${esc(item.url)}</div></div></button>`).join("");
+          panel.innerHTML = `${panelHeading(t("panelHistory"))}
+            <div class="line" style="gap:6px;margin-bottom:8px"><input id="panelFilter" placeholder="${esc(t("panelFilterHistory"))}" /><button type="button" class="line" data-clear-history="1" title="${esc(t("panelClear"))}" aria-label="${esc(t("panelClear"))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg></button></div>
+            <div id="panelList">${rows || `<p>${esc(t("panelEmptyHistory"))}</p>`}</div>`;
+          const filter = panel.querySelector?.("#panelFilter");
+          const list = panel.querySelector?.("#panelList");
+          if (filter && list) {
+            filter.addEventListener("input", () => {
+              const query = filter.value.toLowerCase();
+              const matches = historyRecords.filter((item) => `${item.title} ${item.url}`.toLowerCase().includes(query));
+              list.innerHTML = matches.length
+                ? matches.map((item) => `<button type="button" class="item" data-url="${esc(item.url)}"><div><div class="ellipsis">${esc(item.title || host(item.url))}</div><div class="note">${esc(item.url)}</div></div></button>`).join("")
+                : `<p>${esc(query ? t("panelNoMatch") : t("panelEmptyHistory"))}</p>`;
+            });
+          }
+        } else if (name === "downloads") {
+          panel.innerHTML = `${panelHeading(t("panelDownloads"))}<p>${esc(t("panelEmptyDownloads"))}</p>`;
+        } else if (name === "share") {
+          panel.innerHTML = `${panelHeading(t("panelAi"))}
+            <button type="button" class="row" data-action="copy-link">${buttonLabel("copy")}<span>${esc(t("panelCopyLink"))}</span></button>
+            <button type="button" class="row" data-action="copy-text">${buttonLabel("globe")}<span>${esc(t("panelCopyText"))}</span></button>`;
+        } else if (name === "menu") {
+          panel.innerHTML = `${panelHeading(t("panelMenu"))}
+            <button type="button" class="row" data-action="copy-link" ${started ? "" : "disabled"}>${buttonLabel("copy")}<span>${esc(t("panelCopyLink"))}</span></button>
+            <button type="button" class="row" data-action="history">${buttonLabel("search")}<span>${esc(t("panelHistoryOpen"))}</span></button>
+            <button type="button" class="row" data-action="downloads">${buttonLabel("globe")}<span>${esc(t("panelDownloadsOpen"))}</span></button>
+            <hr />
+            <button type="button" class="row" data-action="external" ${started ? "" : "disabled"}>${buttonLabel("globe")}<span>${esc(t("panelOpenExternal"))}</span></button>`;
+        }
+      };
+
+      const openPanel = (name) => {
+        if (activePanel === name && !shade.hidden) {
+          closePanel();
+          return;
+        }
+        renderPanel(name);
+      };
+
+      const ANNOT_POLL_MS = 120;
+      const ANNOT_GONE = "__piAnnotGone";
+      const ANNOT_POLL_EXPRESSION =
+        "(function(){var a=window.__piAnnot;if(!a||!a.poll)return '__piAnnotGone';try{return a.poll();}catch(e){return null;}})()";
+      const ANNOT_STOP_EXPRESSION =
+        "(function(){var a=window.__piAnnot;if(a&&a.stop){try{a.stop();}catch(e){}}return true;})()";
+
+      const annotationContextPayload = (context) =>
+        context && context.sessionId && context.tabId
+          ? { sessionId: context.sessionId, tabId: context.tabId }
+          : {};
+
+      const stopAnnotation = (options = {}) => {
+        if (!picking && annotationTimer === null && annotationContext === null) return;
+        const context = annotationContext || (navigationContext ? { ...navigationContext } : null);
+        annotationGeneration += 1;
+        picking = false;
+        annotationContext = null;
+        annotationUrl = "";
+        annotationPolling = false;
+        if (annotationTimer !== null) {
+          clearInterval(annotationTimer);
+          annotationTimer = null;
+        }
+        pick.setAttribute("aria-pressed", "false");
+        applyCopy();
+        if (context) {
+          void bridge.invoke("browser.evaluate", {
+            expression: ANNOT_STOP_EXPRESSION,
+            ...annotationContextPayload(context),
+          }).catch(() => undefined);
+        }
+      };
+
+      const buildAnnotationsPrompt = (url, title, rawItems) => {
+        const items = Array.isArray(rawItems)
+          ? rawItems.filter((item) => item && typeof item === "object")
+          : [];
+        const parts = [`页面批注（${items.length} 处）`, `页面：${url || ""}`];
+        if (title) parts.push(`标题：${title}`);
+        const labels = {
+          text: "文本",
+          color: "文本颜色",
+          "background-color": "背景",
+          opacity: "Opacity",
+          "font-family": "字体",
+          "font-size": "字号",
+        };
+        items.forEach((item, i) => {
+          const index = item.index || i + 1;
+          const kind = item.kind === "point" ? "位置" : "元素";
+          parts.push("", `## 批注 ${index}（${kind}）`);
+          const comment = String(item.comment || "").trim();
+          if (comment) parts.push(`备注：${comment}`);
+          const changes = item.changes;
+          if (changes && typeof changes === "object") {
+            const keys = Object.keys(changes).filter((key) => String(changes[key] ?? "").trim() !== "");
+            if (keys.length) {
+              parts.push("修改项：");
+              for (const key of keys) parts.push(`- ${labels[key] || key}：${changes[key]}`);
+            }
+          }
+          if (kind === "元素") {
+            const selector = String(item.selector || "").trim();
+            if (selector) parts.push(`元素：${selector}`);
+            const text = String(item.text || "").trim();
+            if (text) parts.push(`文本：${text.slice(0, 2000)}`);
+            const rect = item.rect;
+            if (rect && typeof rect === "object") {
+              parts.push(
+                `区域：x=${Math.round(Number(rect.x) || 0)} y=${Math.round(Number(rect.y) || 0)} w=${Math.round(Number(rect.w) || 0)} h=${Math.round(Number(rect.h) || 0)}`,
+              );
+            }
+            const html = String(item.html || "");
+            if (html) parts.push("```html", html.slice(0, 4000), "```");
+            const styles = item.styles;
+            if (styles && typeof styles === "object") {
+              const pairs = Object.entries(styles).slice(0, 24).map(([key, value]) => `${key}: ${value}`);
+              if (pairs.length) parts.push("```css", pairs.join("; "), "```");
+            }
+          } else {
+            parts.push(
+              `位置：x=${Math.round(Number(item.clientX) || 0)} y=${Math.round(Number(item.clientY) || 0)}`,
+            );
+          }
+        });
+        return parts.join("\n");
+      };
+
+      const handleAnnotationSend = (event, context) => {
+        const items = Array.isArray(event.items)
+          ? event.items.filter((item) => item && typeof item === "object")
+          : [];
+        const url = String(event.url || currentState?.url || "");
+        const title = String(event.title || "");
+        stopAnnotation({ silent: true });
+        if (!items.length) return;
+        const text = buildAnnotationsPrompt(url, title, items);
+        void bridge.invoke("browser.annotateSend", {
+          ...annotationContextPayload(context),
+          text,
+        }).then(() => showNotice(t("annotSent"))).catch(() => showNotice(t("annotFailed")));
+      };
+
+      const pollAnnotation = async (generation) => {
+        if (!picking || generation !== annotationGeneration || annotationPolling) return;
+        annotationPolling = true;
+        const context = annotationContext;
+        let events;
+        try {
+          events = await bridge.invoke("browser.evaluate", {
+            expression: ANNOT_POLL_EXPRESSION,
+            ...annotationContextPayload(context),
+          });
+        } catch {
+          if (generation === annotationGeneration && picking) stopAnnotation({ silent: true });
+          return;
+        } finally {
+          annotationPolling = false;
+        }
+        if (generation !== annotationGeneration || !picking) return;
+        if (events === ANNOT_GONE) {
+          stopAnnotation({ silent: true });
+          return;
+        }
+        if (!Array.isArray(events)) return;
+        for (const event of events) {
+          if (!event || typeof event !== "object") continue;
+          if (event.type === "send") {
+            handleAnnotationSend(event, context);
+            return;
+          }
+          if (event.type === "close") {
+            stopAnnotation({ silent: true });
+            return;
+          }
+        }
+      };
+
+      const startAnnotation = () => {
+        if (picking) {
+          stopAnnotation({ silent: true });
+          return;
+        }
+        if (!started || !currentState) return;
+        if (typeof window.__piAnnotationBootstrap !== "function") return;
+        picking = true;
+        annotationGeneration += 1;
+        const generation = annotationGeneration;
+        annotationContext = navigationContext ? { ...navigationContext } : null;
+        annotationUrl = String(currentState.url || "");
+        annotationPolling = false;
+        pick.setAttribute("aria-pressed", "true");
+        applyCopy();
+        showNotice(t("pickHint"));
+        const expression = `(${window.__piAnnotationBootstrap.toString()})()`;
+        void bridge.invoke("browser.evaluate", {
+          expression,
+          ...annotationContextPayload(annotationContext),
+        }).then(() => {
+          if (generation !== annotationGeneration || !picking) return;
+          if (annotationTimer !== null) clearInterval(annotationTimer);
+          annotationTimer = setInterval(() => { void pollAnnotation(generation); }, ANNOT_POLL_MS);
+        }).catch(() => {
+          if (generation === annotationGeneration) stopAnnotation({ silent: true });
+        });
+      };
+
+      const copyCurrentLink = () => {
+        if (currentState?.url) copyText(String(currentState.url));
+      };
+
+      const copyPageText = () => {
+        void bridge.invoke("browser.evaluate", {
+          expression: "document.body ? document.body.innerText : ''",
+          ...navigationContext,
+        }).then((text) => copyText(typeof text === "string" ? text : "")).catch(() => showNotice(t("copyFailed")));
+      };
+
+      panel.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!target || typeof target.closest !== "function") return;
+        if (target.closest("[data-close]")) {
+          closePanel();
+          return;
+        }
+        if (target.closest("[data-clear-history]")) {
+          historyRecords = [];
+          saveHistory();
+          renderPanel("history");
+          renderHome();
+          return;
+        }
+        const row = target.closest("[data-url]");
+        if (row) {
+          const url = row.getAttribute("data-url");
+          closePanel();
+          if (url) navigateTo(url);
+          return;
+        }
+        const action = target.closest("[data-action]")?.getAttribute("data-action");
+        if (!action) return;
+        if (action === "copy-link") { closePanel(); copyCurrentLink(); }
+        else if (action === "copy-text") { closePanel(); copyPageText(); }
+        else if (action === "history") renderPanel("history");
+        else if (action === "downloads") renderPanel("downloads");
+        else if (action === "external") { closePanel(); void bridge.invoke("browser.openExternal", navigationContext); }
+      });
+      shade.addEventListener("click", (event) => {
+        if (event.target === shade) closePanel();
+      });
+
       const paint = (state) => {
-        const context = state?.sessionId && state?.tabId
-          ? JSON.stringify([state.sessionId, state.tabId]) : displayedContext;
+        currentState = state;
+        const context = state == null
+          ? ""
+          : state.tabId
+            ? JSON.stringify([state.sessionId ?? "", state.tabId])
+            : displayedContext;
         const contextChanged = context !== displayedContext;
         displayedContext = context;
         if (contextChanged) {
           navigationRequest += 1;
-          navigationContext = { sessionId: state.sessionId, tabId: state.tabId };
+          if (picking) stopAnnotation({ silent: true });
+          navigationContext = state?.tabId
+            ? { ...(state.sessionId ? { sessionId: state.sessionId } : {}), tabId: state.tabId }
+            : undefined;
+          closePanel();
         }
         started = Boolean(state?.url) && !state?.loadError;
+        if (
+          picking &&
+          (!started ||
+            state?.loadError ||
+            (annotationUrl && state?.url && String(state.url) !== annotationUrl))
+        ) {
+          stopAnnotation({ silent: true });
+        }
         const phase = state?.loadError === "ERR_ABORTED"
           ? "stopped"
           : state?.loadError ? "failed" : state?.isLoading ? "loading" : "empty";
@@ -435,7 +1041,10 @@
         back.disabled = !state?.canGoBack;
         forward.disabled = !state?.canGoForward;
         reload.disabled = !started;
+        reload.setAttribute("data-loading", String(state?.isLoading === true));
         external.disabled = !state?.url;
+        pick.disabled = !started;
+        share.disabled = !started;
         muted = state?.audioMuted === true;
         mute.disabled = !state?.sessionId || !state?.tabId || typeof state.audioMuted !== "boolean";
         mute.setAttribute("aria-pressed", String(muted));
@@ -443,7 +1052,11 @@
         applyMuteCopy();
         reload.title = state?.isLoading ? t("stop") : t("reload");
         reload.setAttribute("aria-label", reload.title);
+        syncProtocolIcon(started ? state : null);
         if (contextChanged || !inputFocused) input.value = state?.url ?? "";
+        if (contextChanged) homeSearch.value = "";
+        if (started && !state?.loadError) rememberVisit(state);
+        if (homeVisible) renderHome();
         reportHole();
       };
 
@@ -467,6 +1080,16 @@
         event.preventDefault();
         navigateTo(homeSearch.value);
       });
+      homeHistory.addEventListener("click", () => openPanel("history"));
+      homeDownloads.addEventListener("click", () => openPanel("downloads"));
+      pick.addEventListener("click", () => startAnnotation());
+      window.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !picking) return;
+        event.preventDefault();
+        stopAnnotation({ silent: true });
+      });
+      share.addEventListener("click", () => openPanel("share"));
+      menuButton.addEventListener("click", () => openPanel("menu"));
       back.addEventListener("click", () => void bridge.invoke("browser.action", { action: "back", ...navigationContext }));
       forward.addEventListener("click", () => void bridge.invoke("browser.action", { action: "forward", ...navigationContext }));
       reload.addEventListener("click", () => {
@@ -478,7 +1101,7 @@
       external.addEventListener("click", () => void bridge.invoke("browser.openExternal", navigationContext));
       input.addEventListener("focus", () => {
         inputFocused = true;
-        input.select();
+        input.select?.();
       });
       input.addEventListener("blur", () => {
         inputFocused = false;
@@ -498,6 +1121,7 @@
         reportHole();
       });
       applyCopy();
+      renderHome();
     </script>
   </body>
 </html>

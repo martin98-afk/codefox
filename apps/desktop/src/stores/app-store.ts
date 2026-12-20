@@ -66,6 +66,7 @@ import {
   type InteractionRuntime,
 } from "./runtime/interaction-runtime";
 import {
+  isUntitledEmptyRow,
   untitledTaskTitle,
 } from "../lib/session-title-utils";
 import { createInteractivePromptNotifier } from "./runtime/notification-runtime";
@@ -344,7 +345,20 @@ export const useAppStore = create<AppState>((set, get) => {
       const hydratedProjects = currentWorkspace
         ? upsertWorkspace(openProjects, currentWorkspace)
         : openProjects;
-      const hydratedSessions = decorateSessions(sessions.sessions, get().sessionMeta);
+      // Old builds persisted a durable empty slot for every New Task. Those
+      // rows carry no messages and would otherwise sit in local storage (and
+      // the sidebar) forever now that New Task is an unpersisted draft.
+      const legacyEmptyIds = sessions.sessions
+        .filter((session) =>
+          isUntitledEmptyRow(session) &&
+          !(sessions.runningSessionIds ?? []).includes(session.id),
+        )
+        .map((session) => session.id);
+      const legacyEmptySet = new Set(legacyEmptyIds);
+      const hydratedSessions = decorateSessions(
+        sessions.sessions.filter((session) => !legacyEmptySet.has(session.id)),
+        get().sessionMeta,
+      );
       const latestPlanCheckpoints = Object.fromEntries(
         hydratedSessions.flatMap((session) => {
           const proposal = latestPlanProposal(
@@ -394,6 +408,9 @@ export const useAppStore = create<AppState>((set, get) => {
         unreadNotificationCount: notifications.unreadCount,
         sessionOutcomes: latestSessionOutcomes(notifications.notifications),
       }));
+      for (const legacyId of legacyEmptyIds) {
+        void api.deleteSession(legacyId).catch(() => undefined);
+      }
       if (settings?.sessionAutoArchiveDays) get().scanSessionAutoArchive({ force: true });
 
       // The artifact's surface depends on which plugin views are launchable, and

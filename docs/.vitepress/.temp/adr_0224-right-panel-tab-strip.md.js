@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0224: Right Panel Tab Strip and Data-Driven Add Menu","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0224-right-panel-tab-strip.md","filePath":"adr/0224-right-panel-tab-strip.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0224-right-panel-tab-strip.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0224-right-panel-tab-strip-and-data-driven-add-menu" tabindex="-1">ADR 0224: Right Panel Tab Strip and Data-Driven Add Menu <a class="header-anchor" href="#adr-0224-right-panel-tab-strip-and-data-driven-add-menu" aria-label="Permalink to &quot;ADR 0224: Right Panel Tab Strip and Data-Driven Add Menu&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-09-11</li><li>Related: Issue #229</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>The right work panel used one header menu for both tool launchers and conversation-opened resources, so open resources were hard to scan, close actions sat far from their tabs, and the menu could become a second scrolling surface.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>The work-panel header becomes a horizontally scrollable tab strip followed by a fixed <code>+</code> trigger, with every open Review, file, or plugin view as one ARIA tab that activates on click, closes from its own button or middle-click, reorders by pointer drag or <code>Alt+ArrowLeft</code>/<code>Alt+ArrowRight</code>, keeps keyboard navigation and Delete/Backspace closing, and auto-scrolls near the edges while dragging. Closing the final tab keeps the panel open and shows a New launcher in the body.</p><p>The <code>+</code> menu has one <strong>Tools &amp; panels</strong> group whose only host-owned entry is Review, every other entry coming from the plugin-view metadata in <code>contributes.views</code>, so the renderer hardcodes neither Files nor Browser. Plugin views stay singleton tabs, and the viewport-fixed toggle remains the sole collapse control with a tooltip naming the resolved <code>Mod+J</code> binding. No protocol, persisted tab schema, or native-window reservation is introduced.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>The active resource and its close affordance are visible without losing panel width or the native-surface occlusion boundary.</li><li>The New launcher offers an intentional next action after the last tab closes.</li><li>Plugin authors get a launcher from their view contribution, so the host list cannot drift from plugin metadata.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Keep one header menu for launchers and resources — rejected: it hides open resources and grows into a second scrolling surface.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0224-right-panel-tab-strip.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0224RightPanelTabStrip = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0224RightPanelTabStrip as default
+};

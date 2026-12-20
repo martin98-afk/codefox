@@ -29,7 +29,7 @@ test("menus opened inside the Settings dialog mount above it", async () => {
   assert.match(anchoredMenu, /portalToBody\(/);
   // The host stacks above the dialog layer and never eats clicks itself.
   const host = zIndex(styles, ".modal-layer-host");
-  assert.ok(host > zIndex(styles, ".settings-dialog-overlay"), `host z ${host}`);
+  assert.ok(host > zIndex(styles, ".settings-page"), `host z ${host}`);
   assert.ok(host > zIndex(styles, ".startup-guide-overlay"), `host z ${host}`);
   assert.match(styles, /\.modal-layer-host\s*\{[^}]*pointer-events:\s*none;/);
   assert.match(styles, /\.modal-layer-host > \*\s*\{\s*pointer-events:\s*auto;/);

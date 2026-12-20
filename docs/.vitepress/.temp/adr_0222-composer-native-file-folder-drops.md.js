@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0222: Native File and Folder Drops in the Composer","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0222-composer-native-file-folder-drops.md","filePath":"adr/0222-composer-native-file-folder-drops.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0222-composer-native-file-folder-drops.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0222-native-file-and-folder-drops-in-the-composer" tabindex="-1">ADR 0222: Native File and Folder Drops in the Composer <a class="header-anchor" href="#adr-0222-native-file-and-folder-drops-in-the-composer" aria-label="Permalink to &quot;ADR 0222: Native File and Folder Drops in the Composer&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-09-11</li><li>Amends: ADR 0101 (drag/drop scope)</li><li>Related: D397, ADR 0059, ADR 0070</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>The Composer handled clipboard and picker-selected files through the session-scoped scratch flow, but native file-system drops still fell to the browser default, which could open or navigate away from the app. Folders need different treatment: their path is useful for <code>@</code> completion, while traversing or copying one would be unbounded and would violate scratch ownership.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>The Composer shell accepts native drops and prevents the browser default for transfers containing file items, drawing a non-layout-affecting accent outline during drag-over. The preload exposes only <code>webUtils.getPathForFile</code> for the user-originated dropped <code>File</code>, and the renderer classifies folders from <code>webkitGetAsEntry()</code> while keeping OS item order. Regular files travel as bounded bytes through <code>composer/pasteFiles</code> into the session&#39;s scratch directory and appear as removable leaf-name chips, while dropped folders are never read, traversed, or copied: their complete native path is inserted at the caret as the literal <code>@&lt;path&gt;/</code> form. This is a renderer/preload change only.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Users can drag files and folders straight into the chat input, with folders kept as visible references instead of copies.</li><li>Files keep the same bounded scratch lifecycle and validation as pasted files.</li><li>The renderer gains a path only for a native user drop and uses it as prompt text, so no filesystem capability widens.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Traverse and copy dropped folders — rejected: unbounded, and a path-display gesture would mutate scratch contents.</li><li>Insert only the folder leaf name — rejected: it loses the path needed for <code>@</code> completion.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0222-composer-native-file-folder-drops.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0222ComposerNativeFileFolderDrops = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0222ComposerNativeFileFolderDrops as default
+};

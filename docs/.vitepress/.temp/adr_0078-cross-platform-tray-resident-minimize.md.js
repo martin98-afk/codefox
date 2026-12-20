@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0078: Cross-platform tray-resident minimize","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0078-cross-platform-tray-resident-minimize.md","filePath":"adr/0078-cross-platform-tray-resident-minimize.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0078-cross-platform-tray-resident-minimize.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0078-cross-platform-tray-resident-minimize" tabindex="-1">ADR 0078: Cross-platform tray-resident minimize <a class="header-anchor" href="#adr-0078-cross-platform-tray-resident-minimize" aria-label="Permalink to &quot;ADR 0078: Cross-platform tray-resident minimize&quot;">​</a></h1><ul><li>Status: Accepted for implementation (amended by ADR 0117, ADR 0123, and ADR tray-session-shortcuts)</li><li>Date: 2026-08-12</li><li>Related: D216, D252, D256, ADR 0117, ADR 0123</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Minimize used native window minimization on every platform, so the app disappeared into different window surfaces with no consistent way to stay resident for background work. Electron Main already owns window lifecycle and shutdown.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Electron Main creates one tray icon per supported platform, using the product PNG on Windows/Linux and a transparent monochrome template asset on macOS. Only macOS traffic-light minimize hides the window to the tray; Windows/Linux minimize stays ordinary OS minimization so the taskbar entry remains, and hiding never closes the window or disposes a backend. Tray click and double-click, the Show item, and macOS app activation restore and focus the existing window or create one through the existing factory, and Quit goes through <code>app.quit()</code> and <code>before-quit</code>.</p><p><a href="./tray-session-shortcuts">ADR tray-session-shortcuts</a> extends the restore and menu clauses with bounded session groups and opens the macOS menu on single-click.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>macOS keeps tray-resident minimize while Windows/Linux keep taskbar minimize/restore; close-to-tray remains a configurable close behavior.</li><li>No new privileged IPC surface is added, and a missing tray asset is logged rather than fatal.</li><li>Window bounds persistence is unaffected because a hidden window keeps its bounds.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Leave minimize entirely native — rejected: background work then has no resident surface and macOS loses its traffic-light behavior.</li><li>Hide to tray on every platform — rejected: Windows/Linux users lose the taskbar affordance.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0078-cross-platform-tray-resident-minimize.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0078CrossPlatformTrayResidentMinimize = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0078CrossPlatformTrayResidentMinimize as default
+};

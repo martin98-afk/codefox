@@ -65,7 +65,6 @@ export function AppShell() {
     platform,
     ready,
     page,
-    activeSessionId,
     workPanelOpen,
     searchOpen,
     setSearchOpen,
@@ -343,7 +342,6 @@ export function AppShell() {
             tooltip={workPanelToggleTooltip}
             ariaLabel={workPanelToggleTooltip}
             aria-pressed={workPanelOpen || presentedWorkPanelOpen}
-            disabled={!activeSessionId && !presentedWorkPanelOpen && !workPanelExiting}
             onClick={togglePresentedWorkPanel}
           >
             <span className="app-work-panel-toggle-icon" aria-hidden>

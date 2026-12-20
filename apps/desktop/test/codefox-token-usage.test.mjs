@@ -62,14 +62,42 @@ test("token usage plugin aggregates completed turns into sparse daily rows", asy
   const pages = [
     {
       turns: [
-        { turnId: "t1", sessionId: "s1", endedAt: now - 1000, inputTokens: 100, outputTokens: 20 },
-        { turnId: "t2", sessionId: "s2", endedAt: now - 500, inputTokens: 50, outputTokens: 10 },
+        {
+          turnId: "t1",
+          sessionId: "s1",
+          sessionTitle: "Alpha",
+          modelId: "model-a",
+          endedAt: now - 1000,
+          inputTokens: 100,
+          outputTokens: 20,
+          cacheReadTokens: 30,
+          cacheWriteTokens: 5,
+          reasoningTokens: 2,
+        },
+        {
+          turnId: "t2",
+          sessionId: "s2",
+          sessionTitle: "Beta",
+          modelId: "model-b",
+          endedAt: now - 500,
+          inputTokens: 50,
+          outputTokens: 10,
+          cacheReadTokens: 2,
+        },
       ],
       nextCursor: "cursor-1",
     },
     {
       turns: [
-        { turnId: "t3", sessionId: "s1", endedAt: now - 40 * DAY_MS, inputTokens: 7, outputTokens: 3 },
+        {
+          turnId: "t3",
+          sessionId: "s1",
+          sessionTitle: "Alpha",
+          modelId: "model-a",
+          endedAt: now - 40 * DAY_MS,
+          inputTokens: 7,
+          outputTokens: 3,
+        },
       ],
       nextCursor: null,
     },
@@ -103,6 +131,17 @@ test("token usage plugin aggregates completed turns into sparse daily rows", asy
   assert.deepEqual(byDay.get(today), [150, 30, 2]);
   assert.deepEqual(byDay.get(earlier), [7, 3, 1]);
   assert.equal(data.daily.length, 2, "rows stay sparse: only days with activity");
+  assert.deepEqual(data.models, [
+    ["model-a", 100, 20, 1],
+    ["model-b", 50, 10, 1],
+  ]);
+  assert.deepEqual(data.sessionTop, [
+    ["s1", "Alpha", 120],
+    ["s2", "Beta", 60],
+  ]);
+  assert.equal(data.hours.length, 24);
+  assert.equal(data.hours.reduce((sum, value) => sum + value, 0), 180);
+  assert.deepEqual(data.cache, { read: 32, write: 5, reasoning: 2 });
 
   assert.equal(calls.length, 2, "the second page is fetched through its cursor");
   assert.equal(calls[1].cursor, "cursor-1");
@@ -243,6 +282,71 @@ test("token usage dashboard computes the 30-day totals and the year heatmap", as
   assert.equal(older?.requests, 4);
   assert.ok(view.thresholds.length > 0 && view.thresholds.length <= 4);
   assert.ok(view.monthLabels.length >= 12);
+
+  const charts = renderer.buildView(
+    [
+      [key(0), 100, 20, 2],
+      [key(1), 50, 10, 1],
+      [key(29), 7, 3, 1],
+      [key(30), 999, 999, 9],
+    ],
+    3,
+    {
+      models: [
+        ["model-a", 100, 20, 2],
+        ["model-b", 50, 10, 1],
+        ["model-c", 6, 4, 1],
+        ["model-d", 2, 2, 1],
+        ["model-e", 1, 1, 1],
+      ],
+      sessionTop: [
+        ["s1", "Alpha", 120],
+        ["s2", "Beta", 60],
+        ["s3", "", 7],
+      ],
+      hours: Array.from({ length: 24 }, (_, hour) => hour),
+      cache: { read: 30, write: 3, reasoning: 2 },
+    },
+  );
+  assert.equal(charts.trend.length, 30);
+  assert.equal(charts.trend[0].total, 10);
+  assert.equal(charts.trend[28].total, 60);
+  assert.equal(charts.trend[29].total, 120);
+  assert.deepEqual(
+    charts.models.map((model) => [model.name, model.total, model.other]),
+    [
+      ["model-a", 120, false],
+      ["model-b", 60, false],
+      ["model-c", 10, false],
+      ["", 6, true],
+    ],
+  );
+  assert.deepEqual(
+    charts.topSessions.map((session) => [session.title, session.total]),
+    [
+      ["Alpha", 120],
+      ["Beta", 60],
+      ["", 7],
+    ],
+  );
+  assert.equal(charts.hours.length, 24);
+  assert.equal(charts.hours[23], 23);
+  assert.equal(charts.cache.read, 30);
+  assert.ok(Math.abs(charts.cache.rate - 30 / 187) < 1e-9);
+});
+
+test("token usage dashboard drops extra rows when the viewport is short", async (t) => {
+  const ssr = await slotSsr(t);
+  const renderer = await ssr.load("/resources/plugins/pi.token-usage/renderer.js");
+  assert.equal(typeof renderer.pickDashboardTier, "function");
+  assert.equal(renderer.pickDashboardTier(null), "core");
+  assert.equal(renderer.pickDashboardTier(329), "minimal");
+  assert.equal(renderer.pickDashboardTier(330), "core");
+  assert.equal(renderer.pickDashboardTier(489), "core");
+  assert.equal(renderer.pickDashboardTier(490), "medium");
+  assert.equal(renderer.pickDashboardTier(679), "medium");
+  assert.equal(renderer.pickDashboardTier(680), "full");
+  assert.equal(renderer.pickDashboardTier(1200), "full");
 });
 
 test("bundled token usage plugin loads in the real plugin runtime and answers renderer calls", async (t) => {

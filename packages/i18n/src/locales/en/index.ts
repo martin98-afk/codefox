@@ -2475,6 +2475,8 @@ sklm: {
     pin: "Pin project",
     unpin: "Unpin project",
     searchPlaceholder: "Search projects",
+    manage: "Manage projects",
+    isolatedWorktree: "Isolated worktree",
     clearSearch: "Clear search",
     resultCount_one: "{{count}} of {{total}} project",
     resultCount_other: "{{count}} of {{total}} projects",

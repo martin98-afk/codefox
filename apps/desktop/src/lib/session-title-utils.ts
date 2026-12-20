@@ -49,6 +49,29 @@ export function isDefaultSessionTitle(title?: string | null): boolean {
 }
 
 /**
+ * A durable row an old eager New Task left behind before its first prompt.
+ * Such a row carries no user content and should never surface as a conversation
+ * now that New Task is an unpersisted renderer draft.
+ */
+export function isUntitledEmptyRow(session: {
+  title?: string | null;
+  messageCount?: number;
+  scheduledRun?: boolean;
+  worktree?: unknown;
+  remoteHostKey?: string;
+  source?: string;
+}): boolean {
+  return (
+    session.messageCount === 0 &&
+    !session.scheduledRun &&
+    !session.worktree &&
+    !session.remoteHostKey &&
+    session.source !== "pi-native" &&
+    isDefaultSessionTitle(session.title)
+  );
+}
+
+/**
  * Deterministic title for the first prompt of a still-untitled session.
  * The host keeps the session eligible for an automatic plugin title, so this
  * text is only the immediate, offline-readable fallback.

@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0160: Shipped locale registry and searchable language picker","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0160-shipped-locale-registry-and-language-picker.md","filePath":"adr/0160-shipped-locale-registry-and-language-picker.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0160-shipped-locale-registry-and-language-picker.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0160-shipped-locale-registry-and-searchable-language-picker" tabindex="-1">ADR 0160: Shipped locale registry and searchable language picker <a class="header-anchor" href="#adr-0160-shipped-locale-registry-and-searchable-language-picker" aria-label="Permalink to &quot;ADR 0160: Shipped locale registry and searchable language picker&quot;">​</a></h1><ul><li>Status: Accepted (amended by ADR 0182)</li><li>Date: 2026-09-05</li><li>Related: D012, D073, ADR 0009</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Language was a row of preview cards (Auto / 简体中文 / English), so every new locale needed a hard-coded card, sample glyph, and catalog keys for its name. The product now ships more than two UI locales, starting with Turkish.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p><code>@pi-desktop/i18n</code> owns a <code>supportedLocales</code> registry of id, native name, and English name, <code>resolveLocale</code> maps OS tags onto it, and <code>catalogs[locale]</code> is the lookup for the renderer, application menu, tray, and native dialogs. <code>AppSettings.language</code> is <code>&quot;auto&quot;</code> plus every registry id, where auto follows <code>app.getLocale()</code> through the sandboxed preload bridge, and Settings → General → Appearance keeps Theme as preview cards but shows Language as a searchable picker that pins Auto with the detected native name. Plugin <code>PluginLocalizedString</code> still requires <code>en</code> and <code>zh-CN</code> with English fallback, and the changelog follows shipped shell locales when a translation exists.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Adding a UI locale is a catalog file, a registry row, an <code>AppSettings.language</code> member, and an Electron locale pack.</li><li>Native names stay findable even when the current UI language is unknown.</li><li>Plugins and release notes need not ship every new shell locale on day one.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Keep wrapping preview cards: rejected, they are unreadable past a few options.</li><li>Require plugins to add every shipped locale: rejected, it breaks existing manifests for a shell translation.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0160-shipped-locale-registry-and-language-picker.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0160ShippedLocaleRegistryAndLanguagePicker = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0160ShippedLocaleRegistryAndLanguagePicker as default
+};

@@ -5,6 +5,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
@@ -189,6 +190,7 @@ export const IconPanelMaximize = icon(Maximize2);
 export const IconPanelRestore = icon(Minimize2);
 export const IconDiff = icon(FileDiff);
 export const IconSidebar = icon(PanelLeft);
+export const IconArrowLeft = icon(ArrowLeft);
 export const IconArrowUp = icon(ArrowUp);
 export const IconArrowDown = icon(ArrowDown);
 export const IconCopy = icon(Copy);

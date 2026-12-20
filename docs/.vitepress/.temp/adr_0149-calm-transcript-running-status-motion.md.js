@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0149: Calm transcript running-status motion","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0149-calm-transcript-running-status-motion.md","filePath":"adr/0149-calm-transcript-running-status-motion.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0149-calm-transcript-running-status-motion.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0149-calm-transcript-running-status-motion" tabindex="-1">ADR 0149: Calm transcript running-status motion <a class="header-anchor" href="#adr-0149-calm-transcript-running-status-motion" aria-label="Permalink to &quot;ADR 0149: Calm transcript running-status motion&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-09-04</li><li>Amended: 2026-10-21</li><li>Related: D071, D290</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>The transcript clipped a fast gradient shimmer into the text of the pre-stream Working indicator and active thinking/tool labels, so the status copy changed contrast continuously and was hard to scan during a long run. The tool spinner and streaming rail already supply motion for the concrete live states.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Running transcript copy keeps a static, readable semantic text color. The pre-stream Working indicator adds a compact three-dot marker with a staggered one-second opacity and scale pulse, active thinking and tool labels use one small status marker with a one-second opacity pulse, and tool spinners, run-row status dots, and the assistant streaming rail keep their existing feedback.</p><p>The Thinking indicator is the explicit exception: the collapsed live label uses a whole-run <code>TextShimmer</code> with a 1.2s sweep and 220ms fade, defined by <code>turn-process-and-thinking-display</code> (2026-10-21), never moving the highlight glyph by glyph. All motion is disabled under <code>prefers-reduced-motion: reduce</code> while the text and static marker stay visible, so state is never conveyed by motion alone.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Working and active tool labels stay legible at every animation frame.</li><li>The transcript has one restrained loading language, without a moving highlight over text.</li><li>No protocol, persistence, runtime, or localization contract changes.</li></ul><h2 id="alternatives-rejected" tabindex="-1">Alternatives rejected <a class="header-anchor" href="#alternatives-rejected" aria-label="Permalink to &quot;Alternatives rejected&quot;">​</a></h2><ul><li>Keep the shimmer and slow it down: the label itself stays unstable and gains little state information.</li><li>Replace the status with a large card or progress timeline: it adds decorative density to a transient wait signal.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0149-calm-transcript-running-status-motion.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0149CalmTranscriptRunningStatusMotion = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0149CalmTranscriptRunningStatusMotion as default
+};

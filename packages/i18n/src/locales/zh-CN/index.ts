@@ -2443,6 +2443,8 @@ sklm: {
     pin: "置顶项目",
     unpin: "取消置顶",
     searchPlaceholder: "搜索项目",
+    manage: "管理项目",
+    isolatedWorktree: "独立工作树",
     clearSearch: "清除搜索",
     resultCount_one: "{{total}} 个项目中的 {{count}} 个",
     resultCount_other: "{{total}} 个项目中的 {{count}} 个",

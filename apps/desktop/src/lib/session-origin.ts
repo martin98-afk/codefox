@@ -1,4 +1,5 @@
 import type { SessionSummary } from "@pi-desktop/shared";
+import { isUntitledEmptyRow } from "./session-title-utils";
 
 /**
  * A scheduled-task run owns its transcript: `scheduled.run` creates the session
@@ -27,8 +28,14 @@ export function isAutomationSession(
  * place — so the SessionList's groups, search's recents view, and the tray drop
  * them before they can be listed or switched to.
  */
-export function listableSessions<T extends Pick<SessionSummary, "scheduledRun">>(
-  sessions: readonly T[],
-): T[] {
-  return sessions.filter((session) => !isAutomationSession(session));
+export function listableSessions<
+  T extends Pick<SessionSummary, "scheduledRun" | "title" | "messageCount"> & {
+    worktree?: unknown;
+    remoteHostKey?: string;
+    source?: string;
+  },
+>(sessions: readonly T[]): T[] {
+  return sessions.filter(
+    (session) => !isAutomationSession(session) && !isUntitledEmptyRow(session),
+  );
 }

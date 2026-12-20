@@ -101,6 +101,8 @@ test("a viewport-fixed toggle is the sole pointer collapse control", () => {
   assert.match(appSource, /className="app-work-panel-toggle no-drag"/);
   assert.match(appSource, /aria-pressed=\{workPanelOpen \|\| presentedWorkPanelOpen\}/);
   assert.match(appSource, /togglePresentedWorkPanel/);
+  // The toggle stays available on the sessionless initial page as well.
+  assert.doesNotMatch(appSource, /disabled=\{!activeSessionId/);
   assert.doesNotMatch(appSource, /onCollapse=/);
   // The dock-only subagent branch is gone; the toggle routes through the
   // panel's own open/collapse path.
@@ -577,8 +579,8 @@ test("background panel updates do not replace or resize the visible session", ()
   assert.ok(openForSessionBlock, "session-scoped tab action exists");
   assert.match(
     openForSessionBlock,
-    /const affectsVisibleSession\s*=\s*state\.activeSessionId\s*===\s*sessionId\s*&&\s*\(\s*!isSessionSelectionPending\(sessionId\)\s*\)/,
-    "visible-session updates require the active session and matching pending selection",
+    /const affectsVisibleSession = isVisiblePanelSession\(\s*state,\s*sessionId,\s*isSessionSelectionPending,\s*\)/,
+    "visible-session updates treat the sessionless home as its own visible context",
   );
   assert.match(openForSessionBlock, /workPanelContexts/);
   assert.match(openForSessionBlock, /openWorkPanelTabReplacingStartState/);

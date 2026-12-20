@@ -27,6 +27,7 @@ const LEVEL_COLORS = [
   "var(--tu-l5)",
 ];
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MODEL_COLORS = ["#378ADD", "#7F77DD", "#1D9E75", "#BA7517", "#888780"];
 
 const STRINGS = {
   zh: {
@@ -42,12 +43,31 @@ const STRINGS = {
     input: "输入 Token",
     output: "输出 Token",
     requests: "请求次数",
+    cacheHit: "缓存命中",
     daily: "每日活动",
     year: "过去一年",
     less: "少",
     more: "多",
     tip: (date, total, requests) => `${date} · 总 ${total} · ${requests} 次请求`,
     month: (month) => `${month}月`,
+    trend: "每日趋势",
+    trendRange: "近 30 天",
+    models: "模型分布",
+    byToken: "按 Token",
+    totalLabel: "总计",
+    unknownModel: "未知模型",
+    otherModels: "其他",
+    sessionsTop: "会话 Top 5",
+    hours: "活跃时段",
+    byHour: "按小时",
+    untitledSession: "未命名会话",
+    noData: "暂无数据",
+    hourAxis: ["0 时", "12 时", "23 时"],
+    trendTip: (date, input, output, requests) =>
+      `${date} · 输入 ${input} · 输出 ${output} · ${requests} 次请求`,
+    modelTip: (name, total, pct) => `${name} · ${total} · ${pct}`,
+    sessionTip: (title, total) => `${title} · ${total} Token`,
+    hourTip: (hour, total) => `${hour}:00 · ${total} Token`,
   },
   en: {
     title: "Token usage",
@@ -62,12 +82,31 @@ const STRINGS = {
     input: "Input tokens",
     output: "Output tokens",
     requests: "Requests",
+    cacheHit: "Cache hit",
     daily: "Daily activity",
     year: "Past year",
     less: "Less",
     more: "More",
     tip: (date, total, requests) => `${date} · ${total} total · ${requests} requests`,
     month: (month) => MONTHS_EN[month - 1],
+    trend: "Daily trend",
+    trendRange: "Last 30 days",
+    models: "Models",
+    byToken: "By tokens",
+    totalLabel: "Total",
+    unknownModel: "Unknown model",
+    otherModels: "Other",
+    sessionsTop: "Top sessions",
+    hours: "Active hours",
+    byHour: "By hour",
+    untitledSession: "Untitled session",
+    noData: "No data",
+    hourAxis: ["0h", "12h", "23h"],
+    trendTip: (date, input, output, requests) =>
+      `${date} · ${input} in · ${output} out · ${requests} requests`,
+    modelTip: (name, total, pct) => `${name} · ${total} · ${pct}`,
+    sessionTip: (title, total) => `${title} · ${total} tokens`,
+    hourTip: (hour, total) => `${hour}:00 · ${total} tokens`,
   },
 };
 
@@ -79,6 +118,8 @@ const CSS = `
   --tu-l3: rgba(43, 125, 233, 0.64);
   --tu-l4: rgba(33, 105, 215, 0.85);
   --tu-l5: #1450b4;
+  --tu-in: #378add;
+  --tu-out: #185fa5;
   color: var(--ds-text-primary, #ededed);
   font-family: inherit;
   padding: 2px 0 4px;
@@ -135,23 +176,30 @@ const CSS = `
   opacity: 0.55;
   cursor: default;
 }
-.tu-panel {
+.tu-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tu-card {
+  min-width: 0;
   border: 1px solid var(--ds-border-subtle, rgba(128, 128, 128, 0.18));
   border-radius: 12px;
   background: var(--ds-bg-secondary, rgba(128, 128, 128, 0.06));
-  padding: 14px 16px 16px;
+  padding: 12px 14px;
 }
 .tu-window {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   color: var(--ds-text-secondary, #b0b0b0);
   font-size: var(--text-sm-plus, 12.5px);
 }
 .tu-metrics {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .tu-metric {
-  flex: 1 1 0;
+  flex: 1 1 92px;
   min-width: 0;
 }
 .tu-metric-label {
@@ -168,28 +216,204 @@ const CSS = `
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tu-divider {
-  height: 1px;
-  margin: 14px 0 12px;
-  background: var(--ds-border-subtle, rgba(128, 128, 128, 0.18));
+.tu-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 10px;
 }
-.tu-heat-head {
+@media (max-width: 560px) {
+  .tu-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.tu-card-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 8px;
+  gap: 8px;
 }
-.tu-heat-title {
+.tu-card-title {
   font-size: var(--text-sm-plus, 12.5px);
   font-weight: 600;
 }
-.tu-heat-range {
-  font-size: var(--text-xs, 11px);
+.tu-card-range {
   color: var(--ds-text-muted, #8a8a8a);
+  font-size: var(--text-2xs, 11px);
+  white-space: nowrap;
+}
+.tu-empty-card {
+  padding: 16px 4px;
+  text-align: center;
+  color: var(--ds-text-muted, #8a8a8a);
+  font-size: var(--text-xs, 11px);
+}
+.tu-trend {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 72px;
+  margin-top: 10px;
+}
+.tu-trend-bar {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 2px 2px 0 0;
+  overflow: hidden;
+}
+.tu-bar-out {
+  display: block;
+  flex: none;
+  background: var(--tu-out);
+}
+.tu-bar-in {
+  display: block;
+  flex: 1 1 auto;
+  background: var(--tu-in);
+}
+.tu-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--ds-text-muted, #8a8a8a);
+  font-size: var(--text-2xs, 11px);
+}
+.tu-keyrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--ds-text-muted, #8a8a8a);
+  font-size: var(--text-2xs, 11px);
+}
+.tu-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tu-key i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.tu-donut-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.tu-donut {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+}
+.tu-donut-hole {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--ds-bg-secondary, #f9f9f9);
+}
+.tu-donut-hole b {
+  font-size: var(--text-base, 13px);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.tu-donut-hole span {
+  color: var(--ds-text-muted, #8a8a8a);
+  font-size: var(--text-2xs, 11px);
+}
+.tu-models {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.tu-model-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--text-xs, 11px);
+}
+.tu-model-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.tu-model-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tu-model-pct {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tu-srow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--text-xs, 11.5px);
+}
+.tu-srow span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tu-srow b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tu-track {
+  height: 5px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--tu-empty);
+}
+.tu-track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tu-in);
+}
+.tu-hours {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 46px;
+  margin-top: 10px;
+}
+.tu-hour-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 2px 2px 0 0;
+  background: var(--tu-in);
+  opacity: 0.9;
 }
 .tu-months {
   display: flex;
   height: 15px;
+  margin-top: 8px;
   overflow: hidden;
 }
 .tu-month {
@@ -279,6 +503,11 @@ function dayKey(date) {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+function shortDate(key) {
+  const parts = String(key).split("-");
+  return parts.length === 3 ? `${Number(parts[1])}/${Number(parts[2])}` : key;
+}
+
 function compact(value) {
   const n = Math.max(0, Math.round(Number(value) || 0));
   if (n >= 1e9) return trimUnit(n / 1e9) + "B";
@@ -325,7 +554,65 @@ function levelOf(value, thresholds) {
 }
 
 /** Pure view model over the sparse daily rows; exported for tests. */
-export function buildView(dailyRows, sessions) {
+const MODEL_SLICES = 4;
+
+/** Fold the main-process model rows into legend slices; overflow becomes 其他. */
+function modelSlices(rows) {
+  const list = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!Array.isArray(row)) continue;
+    const input = Math.max(0, Number(row[1]) || 0);
+    const output = Math.max(0, Number(row[2]) || 0);
+    const total = input + output;
+    if (total <= 0) continue;
+    list.push({
+      name: typeof row[0] === "string" ? row[0] : "",
+      total,
+      other: false,
+    });
+  }
+  list.sort((a, b) => b.total - a.total);
+  if (list.length <= MODEL_SLICES) return list;
+  const head = list.slice(0, MODEL_SLICES - 1);
+  const rest = list.slice(MODEL_SLICES - 1).reduce((sum, item) => sum + item.total, 0);
+  head.push({ name: "", total: rest, other: true });
+  return head;
+}
+
+function sessionSlices(rows) {
+  const list = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!Array.isArray(row)) continue;
+    const total = Math.max(0, Number(row[2]) || 0);
+    if (total <= 0) continue;
+    list.push({
+      id: typeof row[0] === "string" ? row[0] : "",
+      title: typeof row[1] === "string" ? row[1] : "",
+      total,
+    });
+  }
+  list.sort((a, b) => b.total - a.total);
+  return list.slice(0, 5);
+}
+
+function normalizeHours(raw) {
+  const hours = new Array(24).fill(0);
+  if (!Array.isArray(raw)) return hours;
+  for (let hour = 0; hour < 24; hour++) hours[hour] = Math.max(0, Number(raw[hour]) || 0);
+  return hours;
+}
+
+/** Cache reads against everything that went into the prompt (sum as reported). */
+function cacheSummary(raw, input) {
+  const read = Math.max(0, Number(raw && raw.read) || 0);
+  const write = Math.max(0, Number(raw && raw.write) || 0);
+  const reasoning = Math.max(0, Number(raw && raw.reasoning) || 0);
+  const denominator = read + input;
+  return { read, write, reasoning, rate: denominator > 0 ? read / denominator : null };
+}
+
+/** Pure view model over the sparse daily rows; exported for tests. */
+export function buildView(dailyRows, sessions, extras = {}) {
   const map = new Map();
   for (const row of dailyRows) {
     if (!Array.isArray(row) || typeof row[0] !== "string") continue;
@@ -334,14 +621,19 @@ export function buildView(dailyRows, sessions) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const summary = { input: 0, output: 0, total: 0, requests: 0, activeDays: 0 };
-  for (let offset = 0; offset < METRIC_DAYS; offset++) {
+  const trend = [];
+  for (let offset = METRIC_DAYS - 1; offset >= 0; offset--) {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
-    const slot = map.get(dayKey(date));
-    if (!slot) continue;
-    summary.input += slot[0];
-    summary.output += slot[1];
-    summary.requests += slot[2];
-    if (slot[2] > 0) summary.activeDays += 1;
+    const key = dayKey(date);
+    const slot = map.get(key);
+    const input = slot ? slot[0] : 0;
+    const output = slot ? slot[1] : 0;
+    const requests = slot ? slot[2] : 0;
+    summary.input += input;
+    summary.output += output;
+    summary.requests += requests;
+    if (requests > 0) summary.activeDays += 1;
+    trend.push({ key, input, output, total: input + output, requests });
   }
   summary.total = summary.input + summary.output;
 
@@ -377,7 +669,18 @@ export function buildView(dailyRows, sessions) {
     weeks.flat().filter((cell) => cell.inRange).map((cell) => cell.total),
     4,
   );
-  return { summary, weeks, monthLabels, thresholds, sessions };
+  return {
+    summary,
+    weeks,
+    monthLabels,
+    thresholds,
+    sessions,
+    trend,
+    models: modelSlices(extras.models),
+    topSessions: sessionSlices(extras.sessionTop),
+    hours: normalizeHours(extras.hours),
+    cache: cacheSummary(extras.cache, summary.input),
+  };
 }
 
 function metric(label, value) {
@@ -389,6 +692,18 @@ function metric(label, value) {
   );
 }
 
+/**
+ * Which dashboard rows fit the current viewport: the totals and the year
+ * heatmap always stay, the two chart rows come back as height allows.
+ */
+export function pickDashboardTier(availableHeight) {
+  if (availableHeight === null || availableHeight === undefined) return "core";
+  if (availableHeight >= 680) return "full";
+  if (availableHeight >= 490) return "medium";
+  if (availableHeight >= 330) return "core";
+  return "minimal";
+}
+
 function TokenUsageTab() {
   const strings = resolveStrings();
   const [snapshot, setSnapshot] = useState({ status: "loading" });
@@ -397,6 +712,8 @@ function TokenUsageTab() {
   const alive = useRef(true);
   const timer = useRef(0);
   const pollGeneration = useRef(0);
+  const rootRef = useRef(null);
+  const [availableHeight, setAvailableHeight] = useState(null);
 
   const startPolling = useCallback(() => {
     const generation = ++pollGeneration.current;
@@ -443,6 +760,28 @@ function TokenUsageTab() {
     };
   }, [startPolling]);
 
+  // The welcome card gets the scroll viewport minus the stack padding; when
+  // the window is too short for every row the tier drops the extra charts.
+  useEffect(() => {
+    const root = rootRef.current;
+    console.warn("TU_DEBUG effect", !!root, root && typeof root.closest);
+    const scroller = root && typeof root.closest === "function" ? root.closest(".home-scroll") : null;
+    console.warn("TU_DEBUG scroller", !!scroller, scroller && scroller.clientHeight);
+    if (!scroller) return;
+    const measure = () => {
+      window.__tuRoCount = (window.__tuRoCount || 0) + 1;
+      console.warn("TU_DEBUG measure", scroller.clientHeight);
+      setAvailableHeight(Math.max(0, Math.round(scroller.clientHeight - 52)));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    window.__tuObs = (window.__tuObs || []).concat(observer);
+    window.__tuScroller = scroller;
+    return () => observer.disconnect();
+  }, []);
+
   const refresh = useCallback(async () => {
     if (refreshing) return;
     setRefreshing(true);
@@ -467,13 +806,18 @@ function TokenUsageTab() {
     const daily = Array.isArray(snapshot.data.daily) ? snapshot.data.daily : [];
     const hasUsage = daily.some((row) => Array.isArray(row) && Number(row[3]) > 0);
     if (!hasUsage) return { empty: true };
-    return buildView(daily, Number(snapshot.data.sessions) || 0);
+    return buildView(daily, Number(snapshot.data.sessions) || 0, {
+      models: snapshot.data.models,
+      sessionTop: snapshot.data.sessionTop,
+      hours: snapshot.data.hours,
+      cache: snapshot.data.cache,
+    });
   }, [snapshot.data]);
 
   const showTipFromEvent = useCallback((event) => {
     const target = event.target;
     if (!(target && typeof target.closest === "function")) return;
-    const cell = target.closest(".tu-cell[data-tip]");
+    const cell = target.closest("[data-tip]");
     if (!cell) {
       setTip(null);
       return;
@@ -488,12 +832,13 @@ function TokenUsageTab() {
   }, []);
 
   const clearTip = useCallback(() => setTip(null), []);
+  const tier = pickDashboardTier(availableHeight);
 
   let body;
   if (view && view.empty) {
     body = h(
       "div",
-      { className: "tu-panel tu-state" },
+      { className: "tu-card tu-state" },
       h("div", { className: "tu-state-title" }, strings.empty),
       h("div", { className: "tu-state-hint" }, strings.emptyHint),
     );
@@ -536,53 +881,251 @@ function TokenUsageTab() {
         style: { background: color },
       }),
     );
-    body = h(
-      "div",
-      { className: "tu-panel" },
+
+    const trendMax = Math.max(1, ...view.trend.map((day) => day.total));
+    const trendBars = view.trend.map((day) => {
+      const height = Math.round((day.total / trendMax) * 100);
+      const outShare = day.total > 0 ? Math.round((day.output / day.total) * 100) : 0;
+      return h(
+        "span",
+        {
+          key: day.key,
+          className: "tu-trend-bar",
+          "data-tip":
+            day.total > 0
+              ? strings.trendTip(
+                  shortDate(day.key),
+                  compact(day.input),
+                  compact(day.output),
+                  day.requests,
+                )
+              : undefined,
+          style: { height: `${height}%` },
+        },
+        h("span", { className: "tu-bar-out", style: { height: `${outShare}%` } }),
+        h("span", { className: "tu-bar-in" }),
+      );
+    });
+    const trendCard = h(
+      "section",
+      { className: "tu-card", key: "trend" },
       h(
         "div",
-        { className: "tu-window" },
-        strings.stats(METRIC_DAYS, view.summary.activeDays, view.sessions),
+        { className: "tu-card-head" },
+        h("span", { className: "tu-card-title" }, strings.trend),
+        h("span", { className: "tu-card-range" }, strings.trendRange),
+      ),
+      h("div", { className: "tu-trend" }, trendBars),
+      h(
+        "div",
+        { className: "tu-axis" },
+        h("span", null, shortDate(view.trend[0].key)),
+        h("span", null, shortDate(view.trend[Math.floor(view.trend.length / 2)].key)),
+        h("span", null, shortDate(view.trend[view.trend.length - 1].key)),
       ),
       h(
         "div",
-        { className: "tu-metrics" },
-        metric(strings.total, compact(view.summary.total)),
-        metric(strings.input, compact(view.summary.input)),
-        metric(strings.output, compact(view.summary.output)),
-        metric(strings.requests, countText(view.summary.requests)),
-      ),
-      h("div", { className: "tu-divider" }),
-      h(
-        "div",
-        { className: "tu-heat-head" },
-        h("span", { className: "tu-heat-title" }, strings.daily),
-        h("span", { className: "tu-heat-range" }, strings.year),
-      ),
-      h(
-        "div",
-        { className: "tu-heat", onMouseOver: showTipFromEvent, onMouseOut: clearTip },
-        h("div", { className: "tu-months" }, monthSpans),
-        h("div", { className: "tu-grid" }, weekColumns),
+        { className: "tu-keyrow" },
         h(
-          "div",
-          { className: "tu-legend" },
-          h("span", { className: "tu-legend-label" }, strings.less),
-          legendCells,
-          h("span", { className: "tu-legend-label" }, strings.more),
+          "span",
+          { className: "tu-key" },
+          h("i", { style: { background: "var(--tu-in)" } }),
+          strings.input,
+        ),
+        h(
+          "span",
+          { className: "tu-key" },
+          h("i", { style: { background: "var(--tu-out)" } }),
+          strings.output,
         ),
       ),
+    );
+
+    const modelTotal = view.models.reduce((sum, model) => sum + model.total, 0);
+    let modelAccum = 0;
+    let modelPctAccum = 0;
+    const modelStops = [];
+    const modelRows = view.models.map((model, index) => {
+      const color = MODEL_COLORS[index % MODEL_COLORS.length];
+      const share = modelTotal > 0 ? model.total / modelTotal : 0;
+      const from = modelAccum;
+      modelAccum += share;
+      modelStops.push(`${color} ${(from * 100).toFixed(2)}% ${(modelAccum * 100).toFixed(2)}%`);
+      const name = model.other ? strings.otherModels : model.name || strings.unknownModel;
+      const pctValue = Math.round(modelAccum * 100) - modelPctAccum;
+      modelPctAccum += pctValue;
+      const pct = `${pctValue}%`;
+      return h(
+        "div",
+        {
+          key: index,
+          className: "tu-model-row",
+          "data-tip": strings.modelTip(name, compact(model.total), pct),
+        },
+        h("i", { className: "tu-model-dot", style: { background: color } }),
+        h("span", { className: "tu-model-name" }, name),
+        h("b", { className: "tu-model-pct" }, pct),
+      );
+    });
+    const modelsCard = h(
+      "section",
+      { className: "tu-card", key: "models" },
+      h(
+        "div",
+        { className: "tu-card-head" },
+        h("span", { className: "tu-card-title" }, strings.models),
+        h("span", { className: "tu-card-range" }, strings.byToken),
+      ),
+      view.models.length === 0
+        ? h("div", { className: "tu-empty-card" }, strings.noData)
+        : h(
+            "div",
+            { className: "tu-donut-row" },
+            h(
+              "div",
+              {
+                className: "tu-donut",
+                style: { background: `conic-gradient(${modelStops.join(", ")})` },
+              },
+              h(
+                "div",
+                { className: "tu-donut-hole" },
+                h("b", null, compact(modelTotal)),
+                h("span", null, strings.totalLabel),
+              ),
+            ),
+            h("div", { className: "tu-models" }, modelRows),
+          ),
+    );
+
+    const sessionMax = Math.max(1, ...view.topSessions.map((session) => session.total));
+    const sessionRows = [];
+    view.topSessions.forEach((session, index) => {
+      const title = session.title || strings.untitledSession;
+      sessionRows.push(
+        h(
+          "div",
+          {
+            key: `${index}-label`,
+            className: "tu-srow",
+            "data-tip": strings.sessionTip(title, compact(session.total)),
+          },
+          h("span", null, title),
+          h("b", null, compact(session.total)),
+        ),
+        h(
+          "div",
+          { key: `${index}-track`, className: "tu-track" },
+          h("i", { style: { width: `${Math.round((session.total / sessionMax) * 100)}%` } }),
+        ),
+      );
+    });
+    const sessionsCard = h(
+      "section",
+      { className: "tu-card", key: "sessions" },
+      h(
+        "div",
+        { className: "tu-card-head" },
+        h("span", { className: "tu-card-title" }, strings.sessionsTop),
+        h("span", { className: "tu-card-range" }, strings.trendRange),
+      ),
+      view.topSessions.length === 0
+        ? h("div", { className: "tu-empty-card" }, strings.noData)
+        : h("div", null, sessionRows),
+    );
+
+    const hourMax = Math.max(1, ...view.hours);
+    const hourBars = view.hours.map((value, hour) =>
+      h("span", {
+        key: hour,
+        className: "tu-hour-bar",
+        "data-tip": value > 0 ? strings.hourTip(hour, compact(value)) : undefined,
+        style: {
+          height: value > 0 ? `${Math.max(3, Math.round((value / hourMax) * 100))}%` : "0%",
+        },
+      }),
+    );
+    const hoursCard = h(
+      "section",
+      { className: "tu-card", key: "hours" },
+      h(
+        "div",
+        { className: "tu-card-head" },
+        h("span", { className: "tu-card-title" }, strings.hours),
+        h("span", { className: "tu-card-range" }, strings.byHour),
+      ),
+      h("div", { className: "tu-hours" }, hourBars),
+      h(
+        "div",
+        { className: "tu-axis" },
+        h("span", null, strings.hourAxis[0]),
+        h("span", null, strings.hourAxis[1]),
+        h("span", null, strings.hourAxis[2]),
+      ),
+    );
+
+    const heatCard = h(
+      "section",
+      { className: "tu-card", key: "heat" },
+      h(
+        "div",
+        { className: "tu-card-head" },
+        h("span", { className: "tu-card-title" }, strings.daily),
+        h("span", { className: "tu-card-range" }, strings.year),
+      ),
+      h("div", { className: "tu-months" }, monthSpans),
+      h("div", { className: "tu-grid" }, weekColumns),
+      h(
+        "div",
+        { className: "tu-legend" },
+        h("span", { className: "tu-legend-label" }, strings.less),
+        legendCells,
+        h("span", { className: "tu-legend-label" }, strings.more),
+      ),
+    );
+
+    body = h(
+      "div",
+      { className: "tu-cards", onMouseOver: showTipFromEvent, onMouseOut: clearTip },
+      h(
+        "section",
+        { className: "tu-card", key: "overview" },
+        h(
+          "div",
+          { className: "tu-window" },
+          strings.stats(METRIC_DAYS, view.summary.activeDays, view.sessions),
+        ),
+        h(
+          "div",
+          { className: "tu-metrics" },
+          metric(strings.total, compact(view.summary.total)),
+          metric(strings.input, compact(view.summary.input)),
+          metric(strings.output, compact(view.summary.output)),
+          metric(strings.requests, countText(view.summary.requests)),
+          metric(
+            strings.cacheHit,
+            view.cache.rate === null ? "—" : `${Math.round(view.cache.rate * 100)}%`,
+          ),
+        ),
+      ),
+      tier === "minimal" ? null : heatCard,
+      tier === "medium" || tier === "full"
+        ? h("div", { className: "tu-row", key: "charts" }, trendCard, modelsCard)
+        : null,
+      tier === "full"
+        ? h("div", { className: "tu-row", key: "activity" }, sessionsCard, hoursCard)
+        : null,
     );
   } else if (snapshot.status === "error") {
     body = h(
       "div",
-      { className: "tu-panel tu-state" },
+      { className: "tu-card tu-state" },
       h("div", { className: "tu-state-hint" }, `${strings.failed}${snapshot.message || ""}`),
     );
   } else {
     body = h(
       "div",
-      { className: "tu-panel tu-state" },
+      { className: "tu-card tu-state" },
       h("div", { className: "tu-state-title" }, strings.loading),
       h("div", { className: "tu-state-hint" }, strings.loadingHint),
     );
@@ -591,7 +1134,7 @@ function TokenUsageTab() {
   const busy = refreshing || (!snapshot.data && snapshot.status === "loading");
   return h(
     "div",
-    { className: "tu-wrap" },
+    { className: "tu-wrap", ref: rootRef },
     h(
       "div",
       { className: "tu-head" },

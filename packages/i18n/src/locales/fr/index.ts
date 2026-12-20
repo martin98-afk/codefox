@@ -2452,6 +2452,8 @@ sklm: {
     "pin": "Épingler le projet",
     "unpin": "Désépingler le projet",
     "searchPlaceholder": "Rechercher des projets",
+    "manage": "Gérer les projets",
+    "isolatedWorktree": "Worktree isolé",
     "clearSearch": "Effacer la recherche",
     "resultCount_one": "{{count}} de {{total}} projet",
     "resultCount_other": "{{count}} sur {{total}} projets",

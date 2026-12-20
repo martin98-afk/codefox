@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0192: Alias a configured model and make model ids copyable","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0192-model-alias.md","filePath":"adr/0192-model-alias.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0192-model-alias.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0192-alias-a-configured-model-and-make-model-ids-copyable" tabindex="-1">ADR 0192: Alias a configured model and make model ids copyable <a class="header-anchor" href="#adr-0192-alias-a-configured-model-and-make-model-ids-copyable" aria-label="Permalink to &quot;ADR 0192: Alias a configured model and make model ids copyable&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-09-08</li><li>Amends: D266</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Settings lists models by wire id while the composer shows the catalog&#39;s published <code>displayName</code>, so a user cannot attach a short personal label to one model, and model ids could not be copied because the shell disables text selection globally and the id sits inside a row <code>&lt;label&gt;</code>.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p><code>ModelBinding</code> gains an optional <code>alias?: string</code> persisted with the provider&#39;s <code>models</code> array as a display label only, while <code>id</code> remains the wire identity. The alias is edited in the selected model&#39;s Advanced body, shown as a chip beside the id, and used wherever the composer names a model when it is non-empty after trimming; an absent or blank alias leaves the published name unchanged. Model ids and names in the configuration page opt back into text selection so drag-to-copy and click-to-toggle coexist. Host-core normalizes the alias inside the existing provider <code>config_json</code> <code>models</code> array, dropping blanks and rejecting an alias longer than 60 characters with <code>MODEL_ALIAS_TOO_LONG</code>, with no protocol, RPC, or schema change.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>One provider can host several models under short personal labels without renaming anything the catalog owns.</li><li>The composer, its search, and the model picker show the alias, while the configuration page and transcript badge keep the real id.</li><li>Storage schema stays v13 and copying a model id no longer requires retyping.</li></ul><h2 id="rejected-alternatives" tabindex="-1">Rejected alternatives <a class="header-anchor" href="#rejected-alternatives" aria-label="Permalink to &quot;Rejected alternatives&quot;">​</a></h2><ul><li>Rename <code>displayName</code> on the binding: it duplicates catalog data and loses the published name once the alias is cleared.</li><li>A separate alias registry keyed by model id: aliases belong to one provider row and would collide across providers serving the same id.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0192-model-alias.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0192ModelAlias = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0192ModelAlias as default
+};

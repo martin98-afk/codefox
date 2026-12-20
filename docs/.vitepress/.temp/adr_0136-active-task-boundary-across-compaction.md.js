@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0136: Preserve the active task boundary across context compaction","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0136-active-task-boundary-across-compaction.md","filePath":"adr/0136-active-task-boundary-across-compaction.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0136-active-task-boundary-across-compaction.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0136-preserve-the-active-task-boundary-across-context-compaction" tabindex="-1">ADR 0136: Preserve the active task boundary across context compaction <a class="header-anchor" href="#adr-0136-preserve-the-active-task-boundary-across-context-compaction" aria-label="Permalink to &quot;ADR 0136: Preserve the active task boundary across context compaction&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-08-31</li><li>Amends: ADR 0064 / D203</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>Codex-shaped compaction kept several recent user prompts while dropping the assistant and tool messages that established whether they were completed, so after a finished task the next prompt could look like another bare user message and the model resumed the old task (issue #22).</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Checkpoints carry an opaque <code>details.retainedTailMode</code> of <code>active_turn</code> or <code>completed_turn</code>. An active-turn checkpoint, used when the provider must continue after a tool result, <code>toolUse</code>, or overflow recovery, retains only the latest user message under the existing 20,000-token cap; a completed-turn checkpoint, used at a terminal boundary, before a new prompt, and for manual compaction, retains an empty tail so the summary is authoritative. The <code>fresh_window</code> family stays the ADR 0064 no-summary exception, and legacy checkpoints without the field normalize to their latest user message, leaving the transcript and checkpoint chain unchanged.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Completed requests cannot be replayed as naked historical context after compaction or restart.</li><li>Active tool loops keep the one prompt needed to continue, with assistant and tool messages represented by the summary.</li><li>Existing checkpoints stay readable without a migration.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Retain multiple recent user messages: more literal prompt text, but the task boundary is lost once completion messages are compacted away.</li><li>Retain assistant and tool messages: more context, but it can strand incomplete tool calls and breaks the Codex-shaped checkpoint form.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0136-active-task-boundary-across-compaction.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0136ActiveTaskBoundaryAcrossCompaction = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0136ActiveTaskBoundaryAcrossCompaction as default
+};

@@ -696,7 +696,12 @@ function LocalWorkPanel({
   );
   const closeAllTabsAndFocus = useCallback(() => {
     closeAllTabs();
-    requestAnimationFrame(() => newTabButtonRef.current?.focus());
+    requestAnimationFrame(() => {
+      const activeId = useAppStore.getState().activeWorkPanelTabId;
+      const target = activeId ? tabButtonRefs.current[activeId] : null;
+      if (target) target.focus();
+      else newTabButtonRef.current?.focus();
+    });
   }, [closeAllTabs]);
   const openNativeTabMenu = useCallback(
     (
@@ -720,7 +725,7 @@ function LocalWorkPanel({
         x: point.x,
         y: point.y,
       }).then((action) => {
-        if (!action || !sessionId) return;
+        if (!action) return;
         const current = useAppStore.getState();
         if (
           current.activeSessionId !== sessionId ||

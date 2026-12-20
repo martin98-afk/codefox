@@ -1,0 +1,19 @@
+import { ssrRenderAttrs } from "vue/server-renderer";
+import { useSSRContext } from "vue";
+import { _ as _export_sfc } from "./plugin-vue_export-helper.1tPrXgE0.js";
+const __pageData = JSON.parse('{"title":"ADR 0092: Use a plugin-owned surface with a host window-control capsule","description":"","frontmatter":{},"headers":[],"relativePath":"adr/0092-plugin-owned-panel-surface.md","filePath":"adr/0092-plugin-owned-panel-surface.md","lastUpdated":1797749727000}');
+const _sfc_main = { name: "adr/0092-plugin-owned-panel-surface.md" };
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs, $props, $setup, $data, $options) {
+  _push(`<div${ssrRenderAttrs(_attrs)}><h1 id="adr-0092-use-a-plugin-owned-surface-with-a-host-window-control-capsule" tabindex="-1">ADR 0092: Use a plugin-owned surface with a host window-control capsule <a class="header-anchor" href="#adr-0092-use-a-plugin-owned-surface-with-a-host-window-control-capsule" aria-label="Permalink to &quot;ADR 0092: Use a plugin-owned surface with a host window-control capsule&quot;">​</a></h1><ul><li>Status: Accepted</li><li>Date: 2026-08-17</li><li>Related: D234, ADR 0081, ADR 0082</li></ul><h2 id="context" tabindex="-1">Context <a class="header-anchor" href="#context" aria-label="Permalink to &quot;Context&quot;">​</a></h2><p>The first plugin-panel chrome revision made the host render a full titlebar, kept native traffic lights on macOS while giving Windows and Linux a flat control band, and drew the manifest title plus a development reminder. That chrome owns the visual hierarchy of a panel, so authors cannot build their own toolbar without competing with the host.</p><h2 id="decision" tabindex="-1">Decision <a class="header-anchor" href="#decision" aria-label="Permalink to &quot;Decision&quot;">​</a></h2><p>Plugin panels use frameless windows on every platform without native traffic lights or panel menus, and the sandboxed preload reserves a transparent 46px safe area holding one fixed top-right capsule with minimize, maximize/restore, and close. The plugin owns its title, toolbar, background, and content, with normal-flow content offset automatically, fixed or sticky UI anchored to <code>--pi-plugin-titlebar-height: 46px</code>, and drag regions opted into through <code>-webkit-app-region: drag</code> with interactive children opting out. The capsule stays in a closed preload-owned Shadow DOM behind a sender-validated private window-control channel, and <code>window.pluginBridge</code> gains no window primitives.</p><h2 id="consequences" tabindex="-1">Consequences <a class="header-anchor" href="#consequences" aria-label="Permalink to &quot;Consequences&quot;">​</a></h2><ul><li>Every platform shows the same compact control grammar while the plugin owns its entire visible header.</li><li>The 46px safe area remains a stable layout contract for panels and fixed toolbars, while the manifest title survives only as window identity.</li><li>Documentation must teach the safe-area variable and the drag-region contract.</li></ul><h2 id="alternatives" tabindex="-1">Alternatives <a class="header-anchor" href="#alternatives" aria-label="Permalink to &quot;Alternatives&quot;">​</a></h2><ul><li>Keep native macOS controls plus a host titlebar: rejected, it preserves the platform split and spends the plugin&#39;s hierarchy on host chrome.</li><li>Expose window controls to the plugin bridge: rejected, plugin JavaScript needs no generic native-window authority.</li></ul></div>`);
+}
+const _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("adr/0092-plugin-owned-panel-surface.md");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+const _0092PluginOwnedPanelSurface = /* @__PURE__ */ _export_sfc(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+export {
+  __pageData,
+  _0092PluginOwnedPanelSurface as default
+};
