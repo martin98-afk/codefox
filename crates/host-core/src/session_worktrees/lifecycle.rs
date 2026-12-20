@@ -295,10 +295,7 @@ pub async fn create_session_worktree(
     let project = Path::new(project_path);
     // The git probes and the checkout are independent of the pre-flight
     // status scan; run them together so the session appears sooner.
-    let (repo, status) = tokio::join!(
-        probe(git, project),
-        merge::worktree_status(git, project),
-    );
+    let (repo, status) = tokio::join!(probe(git, project), merge::worktree_status(git, project),);
     let repo = repo?;
     let project_had_uncommitted_changes = !status?.is_empty();
     let _guard = repo_lock::lock(&repo.common_dir).await;

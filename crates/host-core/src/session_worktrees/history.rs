@@ -116,7 +116,6 @@ pub struct BranchList {
     pub current: Option<String>,
 }
 
-
 pub async fn read(git: &GitRunner, root: &Path) -> Result<Option<Context>, WorktreeError> {
     with_deadline(snapshot(git, root)).await
 }

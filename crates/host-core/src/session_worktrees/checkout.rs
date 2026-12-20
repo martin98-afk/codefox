@@ -34,7 +34,12 @@ where
         .map_err(|error| WorktreeError::new("WORKTREE_INTERNAL", error.to_string()))?
 }
 
-fn run_switch(git: &GitRunner, root: &Path, args: &[&str], what: &str) -> Result<SwitchOutcome, WorktreeError> {
+fn run_switch(
+    git: &GitRunner,
+    root: &Path,
+    args: &[&str],
+    what: &str,
+) -> Result<SwitchOutcome, WorktreeError> {
     let output = git.output_blocking(root, args)?;
     if output.success() {
         return Ok(SwitchOutcome {
@@ -162,7 +167,10 @@ mod tests {
         git_cmd(&repo, &["commit", "--allow-empty", "-qm", "base"]);
         let outcome = create(&git, &repo, "feature/x").await.unwrap();
         assert_eq!(outcome.branch, "feature/x");
-        let current = git.run(&repo, &["rev-parse", "--abbrev-ref", "HEAD"]).await.unwrap();
+        let current = git
+            .run(&repo, &["rev-parse", "--abbrev-ref", "HEAD"])
+            .await
+            .unwrap();
         assert_eq!(current.trim(), "feature/x");
         for bad in ["", " ", "-x", "a..b", "a b", "a:b"] {
             let error = create(&git, &repo, bad).await.unwrap_err();

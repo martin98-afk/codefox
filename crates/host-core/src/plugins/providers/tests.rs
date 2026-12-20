@@ -564,7 +564,11 @@ fn the_user_owns_a_plugin_rows_switch_models_and_account_fields() {
     assert_eq!(updated.models[0].id, "demo-small");
     assert_eq!(updated.oauth_account_label.as_deref(), Some("my-account"));
     assert_eq!(
-        updated.headers.as_ref().and_then(|headers| headers.get("X-Test")).map(String::as_str),
+        updated
+            .headers
+            .as_ref()
+            .and_then(|headers| headers.get("X-Test"))
+            .map(String::as_str),
         Some("1")
     );
 
@@ -576,7 +580,11 @@ fn the_user_owns_a_plugin_rows_switch_models_and_account_fields() {
     assert_eq!(reloaded.models.len(), 2);
     assert_eq!(reloaded.oauth_account_label.as_deref(), Some("my-account"));
     assert_eq!(
-        reloaded.headers.as_ref().and_then(|headers| headers.get("X-Test")).map(String::as_str),
+        reloaded
+            .headers
+            .as_ref()
+            .and_then(|headers| headers.get("X-Test"))
+            .map(String::as_str),
         Some("1")
     );
 }
