@@ -133,6 +133,7 @@ try {
     platform: "browser",
     format: "esm",
     jsx: "automatic",
+    loader: { ".css": "empty", ".svg": "file", ".png": "file", ".gif": "file" },
     define: { "process.env.NODE_ENV": '"production"', "import.meta.env.DEV": "false" },
     alias: {
       react: join(root, "apps/desktop/node_modules/react"),
