@@ -3,7 +3,6 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -204,10 +203,6 @@ export function ContextUsageInspector({
   // the center carries the cache hit rate instead, coloured by its tier.
   const cacheRate = contextCacheRate(usage);
   const cacheLevel = contextCacheRateLevel(cacheRate);
-  const composition = useMemo(
-    () => contextComposition(sessionMessages, context.usedTokens),
-    [sessionMessages, context.usedTokens],
-  );
   const waterRatio = cacheRate === undefined ? 0 : Math.min(1, Math.max(0, cacheRate / 100));
   // The water level is a liquid column anchored to the bottom of the inner
   // circle and clipped to the circle's disc, so a low hit rate is a shallow
@@ -668,7 +663,7 @@ export function ContextUsageInspector({
                 usedTokens={context.usedTokens}
                 contextWindow={contextWindow}
                 contextWindowEstimated={contextWindowEstimated}
-                composition={composition}
+                composition={contextComposition(sessionMessages, context.usedTokens)}
               />
             </div>,
           )

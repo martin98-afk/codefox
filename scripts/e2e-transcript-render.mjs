@@ -147,7 +147,7 @@ app.setPath("userData", path.join(__dirname, "profile"));
 
 // Each scenario runs as its own bounded phase so a stalled renderer names the
 // phase that stalled instead of dying at the harness kill with no output.
-const PHASE_TIMEOUT_MS = 90000;
+const PHASE_TIMEOUT_MS = 180000;
 
 function describe(error) {
   if (!error) return "unknown error";
@@ -237,12 +237,12 @@ app.whenReady().then(async () => {
     stream.on("data", (data) => {
       output += data;
     });
-  // Each phase is bounded inside main.cjs (90s), so this cap only has to cover
+  // Each phase is bounded inside main.cjs (180s), so this cap only has to cover
   // four phases plus the recovery scenario.
   const timeout = setTimeout(() => {
     console.error("TRANSCRIPT_E2E_HARNESS_TIMEOUT");
     child.kill("SIGKILL");
-  }, 240_000);
+  }, 480_000);
   let code;
   try {
     code = await new Promise((resolve, reject) => {

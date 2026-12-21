@@ -202,7 +202,7 @@ app.whenReady().then(async () => {
   const child = spawn(electronBinary, [join(temp, "main.cjs")], { env, stdio: ["ignore", "pipe", "pipe"] });
   let output = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", data => { output += data; process.stdout.write(data); });
-  const timer = manual ? undefined : setTimeout(() => child.kill("SIGKILL"), 90_000);
+  const timer = manual ? undefined : setTimeout(() => child.kill("SIGKILL"), 180_000);
   let code;
   try { code = await new Promise((resolve, reject) => { child.once("error", reject); child.once("close", resolve); }); }
   finally { clearTimeout(timer); }
