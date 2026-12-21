@@ -25,6 +25,11 @@ async function until(condition: () => boolean, message: string) {
   while (!condition() && performance.now() < deadline) await painted();
   assert(condition(), message);
 }
+/** Let an async save's provider refresh finish before the fixture mutates state again. */
+async function settle() {
+  await painted();
+  await painted();
+}
 
 globalThis.imageGenerationProbe = async () => {
   const i18n = createInstance();
@@ -168,6 +173,7 @@ globalThis.imageGenerationProbe = async () => {
           !document.querySelector(".provider-setup"),
         "saved image model candidates missing",
       );
+      await settle();
       const imageRow = [...container.querySelectorAll<HTMLElement>(".settings-row")].find(
         (element) => element.textContent?.includes(i18n.t("settings.imageModel")),
       )!;
@@ -207,6 +213,7 @@ globalThis.imageGenerationProbe = async () => {
           !document.querySelector(".provider-setup"),
         "additional image model candidate did not persist",
       );
+      await settle();
       click(row.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]'));
       await until(() => !!document.querySelector('[role="option"]'), "image candidate picker did not reopen");
       const alternateImageOption = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
@@ -289,7 +296,13 @@ globalThis.imageGenerationProbe = async () => {
       await until(() => !!imageModelToggle(i18n.t("settings.imageModelSelected")), "selected checkbox did not reopen");
       click(imageModelToggle(i18n.t("settings.imageModelSelected")));
       click(button(i18n.t("settings.saveProvider")));
-      await until(() => !document.querySelector(".provider-setup-dialog"), "unmark save did not finish");
+      await until(
+        () =>
+          settings.imageGeneration === null &&
+          !document.querySelector(".provider-setup-inline, .provider-setup-dialog"),
+        "unmark save did not finish",
+      );
+      await settle();
       assert(useAppStore.getState().toasts.at(-1)?.message === i18n.t("settings.providerUpdated"),
         "unmark save incorrectly claims an image model was selected");
       assert(settings.imageGeneration === null, "unmark kept the old image default");
@@ -336,7 +349,13 @@ globalThis.imageGenerationProbe = async () => {
         editImages();
         await removeImage();
         click(button(i18n.t("settings.saveProvider")));
-        await until(() => !document.querySelector(".provider-setup-dialog"), "model removal save did not finish");
+        await until(
+          () =>
+            !providers[0].models.some((model) => model.id === "image-one") &&
+            !document.querySelector(".provider-setup-inline, .provider-setup-dialog"),
+          "model removal save did not finish",
+        );
+        await settle();
         assert(!providers[0].models.some((model) => model.id === "image-one"), "model was not removed");
         assert(settings.imageGeneration?.providerId === undefined,
           "removed provider model kept the image default");

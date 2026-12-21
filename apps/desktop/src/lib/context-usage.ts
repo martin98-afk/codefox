@@ -408,6 +408,28 @@ function messageTextTokens(value: string | undefined): number {
  * last request reported (e.g. after a compaction), the three visible buckets
  * scale down to the occupancy so the split still sums to the used tokens.
  */
+type CompositionWeight = { user: number; assistant: number; tools: number };
+/**
+ * Per-message composition weights. Messages are immutable records, so the
+ * text/result sizes measured for a settled row never change; caching them
+ * keeps a large loaded transcript from re-reading every completed body each
+ * time a live row appends and the inspector recomputes.
+ */
+const compositionWeights = new WeakMap<UiMessage, CompositionWeight>();
+function compositionWeight(message: UiMessage): CompositionWeight {
+  const cached = compositionWeights.get(message);
+  if (cached) return cached;
+  const weight: CompositionWeight =
+    message.role === "user"
+      ? { user: messageTextTokens(message.content), assistant: 0, tools: 0 }
+      : message.role === "assistant"
+        ? { user: 0, assistant: messageTextTokens(message.content) + messageTextTokens(message.thinking), tools: 0 }
+        : message.role === "tool"
+          ? { user: 0, assistant: 0, tools: toolTokenUsage(message).resultTokens }
+          : { user: 0, assistant: 0, tools: 0 };
+  compositionWeights.set(message, weight);
+  return weight;
+}
 export function contextComposition(
   messages: readonly UiMessage[],
   usedTokens: number,
@@ -416,13 +438,10 @@ export function contextComposition(
   let assistant = 0;
   let tools = 0;
   for (const message of messages) {
-    if (message.role === "user") {
-      user += messageTextTokens(message.content);
-    } else if (message.role === "assistant") {
-      assistant += messageTextTokens(message.content) + messageTextTokens(message.thinking);
-    } else if (message.role === "tool") {
-      tools += toolTokenUsage(message).resultTokens;
-    }
+    const weight = compositionWeight(message);
+    user += weight.user;
+    assistant += weight.assistant;
+    tools += weight.tools;
   }
   const total = user + assistant + tools;
   const used = Math.max(0, Math.round(usedTokens));

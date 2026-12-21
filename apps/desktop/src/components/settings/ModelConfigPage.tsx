@@ -477,8 +477,10 @@ export function ModelConfigPage() {
 
   const closeSetup = () => {
     const active = login;
-    closeLogin();
-    if (active) void active.session.cancel().catch(() => undefined);
+    if (active) {
+      closeLogin();
+      void active.session.cancel().catch(() => undefined);
+    }
     resetSetupState();
   };
 

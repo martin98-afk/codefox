@@ -1375,7 +1375,7 @@ Status: Automated (unit / component / Electron E2E):
 - Click New task (or the project row's `+`). Expect the empty home as an
   unpersisted draft with no new sidebar row and no durable empty session.
 - Type half a draft, open an existing conversation to chat, then click New task
-  again. Expect a blank draft, not the abandoned text.
+  again. Expect the unsent home draft restored, not an empty composer.
 - Start a New Task, type text, and switch projects (sidebar row, empty-home
   switcher, Temporary). Expect the draft text to survive and no session row to
   be created or moved. Send; expect exactly one session materialized in the

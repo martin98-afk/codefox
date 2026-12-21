@@ -4,8 +4,42 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { deflateSync } from "node:zlib";
 import paths from "./pi-ui-paths.cjs";
 import { findBrowser, generateUiDemo, selectPair } from "./pi-ui-demo.mjs";
+
+/** Two distinct 192x192 PNGs so the before/after pair never depends on unpacked brand assets. */
+function capturePng(tone) {
+  const width = 192;
+  const height = 192;
+  const pixels = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    pixels[y * (width * 4 + 1)] = 0;
+    for (let x = 0; x < width; x++) {
+      const offset = y * (width * 4 + 1) + 1 + x * 4;
+      pixels.set(tone === "light" ? [244, 246, 248, 255] : [28, 30, 33, 255], offset);
+    }
+  }
+  const chunk = (type, data) => {
+    const payload = Buffer.concat([Buffer.from(type), data]);
+    let crc = 0xffffffff;
+    for (const byte of payload) {
+      crc ^= byte;
+      for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+    }
+    const result = Buffer.alloc(data.length + 12);
+    result.writeUInt32BE(data.length);
+    payload.copy(result, 4);
+    result.writeUInt32BE((crc ^ 0xffffffff) >>> 0, result.length - 4);
+    return result;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  header[9] = 6;
+  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", header), chunk("IDAT", deflateSync(pixels)), chunk("IEND", Buffer.alloc(0))]);
+}
 
 const base = "b".repeat(40);
 const head = "a".repeat(40);
@@ -85,9 +119,8 @@ function fixture(context) {
     JSON.stringify({ sha, frames: { appearance: [items] } }));
   setFrames("before", base, [font]);
   setFrames("after", head, [font, codeFont]);
-  const image = tone => readFileSync(new URL(`../apps/desktop/src/assets/brand/logo-${tone}.png`, import.meta.url));
-  const before = image("light");
-  const after = image("dark");
+  const before = capturePng("light");
+  const after = capturePng("dark");
   const writeImage = (side, buffer) => writeFileSync(join(root, side, "appearance-0.png"), buffer);
   writeImage("before", before);
   writeImage("after", after);

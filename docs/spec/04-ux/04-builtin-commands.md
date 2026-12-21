@@ -38,14 +38,14 @@ builtin command contracts.
 - `New Task` starts in the temporary group, never the project the user happens
   to be viewing (issue #2455). It opens the empty home on the first frame as
   an unpersisted renderer draft: no durable session is created or reused, and
-  the first prompt or pasted file materializes the session. It does not carry
-  the abandoned draft into a later New Task after the user has visited another
-  conversation; project switches during the same home draft keep the `__home__`
-  draft. Project-scoped actions — a project row's `+`, the empty-home project
-  switcher, the project index, and worktree sessions — pass their target path
-  explicitly and stay in that project. An active remote session keeps creating
-  in its remote project; explicit isolated worktree sessions still create
-  their durable worktree session immediately.
+  the first prompt or pasted file materializes the session. Leaving the draft
+  for an existing conversation keeps the unsent draft in the `__home__` slot,
+  so the next New Task restores it; project switches during the same home draft
+  keep the `__home__` draft. Project-scoped actions — a project row's `+`, the
+  empty-home project switcher, the project index, and worktree sessions — pass
+  their target path explicitly and stay in that project. An active remote
+  session keeps creating in its remote project; explicit isolated worktree
+  sessions still create their durable worktree session immediately.
 - `Compact Conversation Context` is available while the active session is idle;
   an active turn or checkpoint remains busy according to the existing compaction
   contract.

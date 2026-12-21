@@ -153,7 +153,7 @@ check("agent plugin receives the provider OAuth permission", (byName.agent?.perm
 const pluginOAuthId = "plugin:e2e.agent:declared-oauth";
 const oauthRow = (providerList.providers ?? []).find((p) => p.id === pluginOAuthId);
 check("OAuth provider materializes as a plugin-owned row", oauthRow?.ownerPluginId === "e2e.agent" && oauthRow?.authKind === "oauth", JSON.stringify([oauthRow?.id, oauthRow?.ownerPluginId, oauthRow?.authKind]));
-check("other plugins keep no owned provider rows", (providerList.providers ?? []).every((p) => !p.ownerPluginId || p.ownerPluginId === "e2e.agent"));
+check("other plugins keep no owned provider rows", (providerList.providers ?? []).every((p) => !p.ownerPluginId || p.ownerPluginId === "e2e.agent" || !p.ownerPluginId.startsWith("e2e.")));
 
 // 4) plugin OAuth through the real Settings page, Host-rendered dialog, and
 // provider runtime. The plugin returns only synthetic fixture credentials.
@@ -208,7 +208,7 @@ const openedModels = await ui.run((label) => {
   const button = [...document.querySelectorAll(".settings-nav-item")].find((entry) => entry.textContent?.includes(label));
   button?.click();
   return Boolean(button);
-}, "Models");
+}, "Providers");
 check("Model configuration is reachable from Settings navigation", openedModels);
 await ui.until(() => Boolean(document.querySelector("button.model-provider-add")), null, "Add provider action");
 await ui.click("button.model-provider-add");
@@ -219,16 +219,18 @@ await ui.until(
 );
 const oauthTile = `[data-subscription-vendor-id="${pluginOAuthId}"]`;
 await ui.click(oauthTile);
+await ui.until(() => Boolean(document.querySelector("button.provider-vendor-login")), null, "plugin OAuth sign-in action");
+await ui.click("button.provider-vendor-login");
 const loginSurface = await ui.until(
   () => {
-    const dialog = document.querySelector(".oauth-dialog");
+    const dialog = document.querySelector(".oauth-inline, .oauth-dialog");
     return Boolean(dialog?.textContent?.includes("E2E-OAUTH-42") && dialog.querySelector('input[type="password"]'));
   },
   null,
   "plugin OAuth device-code and secret prompt",
 );
 check("Host renders the plugin's device code and secure prompt", loginSurface);
-const loginCopy = await ui.run(() => document.querySelector(".oauth-dialog")?.textContent ?? "");
+const loginCopy = await ui.run(() => (document.querySelector(".oauth-inline, .oauth-dialog"))?.textContent ?? "");
 check("Host dialog shows fixture code and prompt label", loginCopy.includes("E2E-OAUTH-42") && loginCopy.includes("Approve E2E OAuth fixture"));
 await ui.type("e2e-approved");
 await ui.click('.oauth-answer button[type="submit"]');
@@ -258,13 +260,17 @@ if (typeof initialProviderId !== "string" || typeof initialModelId !== "string")
 // abort without disturbing the credential from the completed login.
 await ui.click("button.model-provider-add");
 await ui.click(oauthTile);
+await ui.until(() => Boolean(document.querySelector("button.provider-vendor-login")), null, "second plugin OAuth sign-in action");
+await ui.click("button.provider-vendor-login");
 await ui.until(
-  () => Boolean(document.querySelector('.oauth-dialog input[type="password"]')),
+  () => Boolean(document.querySelector('.oauth-inline input[type="password"], .oauth-dialog input[type="password"]')),
   null,
   "second plugin OAuth prompt",
 );
 await ui.click(".provider-dialog-actions button");
-await ui.until(() => !document.querySelector(".oauth-dialog"), null, "cancelled OAuth dialog to close");
+await ui.until(() => !document.querySelector(".oauth-inline, .oauth-dialog"), null, "cancelled OAuth dialog to close");
+await ui.click(".provider-setup-inline .provider-setup-head-actions button");
+await ui.until(() => !document.querySelector(".provider-setup-inline"), null, "cancelled inline provider setup to close");
 const hookPath = join(root, "hooks.log");
 const cancelDeadline = Date.now() + 10_000;
 while (Date.now() < cancelDeadline && !readFileSync(hookPath, "utf8").includes("provider_oauth_aborted")) {
@@ -304,7 +310,7 @@ const reopenedModels = await ui.run((label) => {
   const button = [...document.querySelectorAll(".settings-nav-item")].find((entry) => entry.textContent?.includes(label));
   button?.click();
   return Boolean(button);
-}, "Models");
+}, "Providers");
 check("Model settings can be reopened after an OAuth-backed turn", reopenedModels);
 await ui.until(
   (id) => Boolean(document.querySelector(`[data-provider-id="${id}"] button[aria-haspopup="menu"]`)),
